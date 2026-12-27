@@ -93,7 +93,14 @@ const panels={
   [['1','Previous'],['2','Next']],
   [['3','Page back'],['4','Page ahead']],
   [['5','First'],['0','Latest'],back]
- ]]
+ ]],
+ 40:['Outs',[[back]]],
+ 41:['Outs',[[['1','Previous'],['2','Next']],[back]]]
+}
+// Bit 6 comes from the Spectrum only when this decision allows Outs.
+for(const mode of [2,11,12,13,33,34,35,36]){
+ const [title,[actions,controls,menu]]=panels[mode]
+ panels[mode|64]=[title,[actions,[...controls,['O','Outs','yellow']],menu]]
 }
 export function keypad(send){
  const pad=document.querySelector('#pad'),legend=pad.querySelector('h2'),board=pad.querySelector('#keys')

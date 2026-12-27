@@ -115,6 +115,11 @@ u16 scoreTemp(u8 n) __naked {
  jp 0xdd03
  __endasm;
 }
+u16 outScore(u8 n){
+ u16 value=scoreTemp(n);
+ page(4);
+ return value;
+}
 u16 score(u8 who){
  temp[0]=h[who][0];temp[1]=h[who][1];
  copy(temp+2,board,street);
@@ -550,6 +555,7 @@ void target(void){
  else if(k==2)s=street==4&&distinct==3?"FULL HOUSE DRAW  6 OUTS":"FULL HOUSE DRAW  4 OUTS";
  else if(k==1)s="TRIPS DRAW  2 OUTS";
  if(s)centred(153,s,SMALL|CYAN);
+ put(209,153,SMALL|112,"O=OUTS");
 }
 void odds(void){
  u8 a,b;
@@ -661,14 +667,15 @@ u8 human(void){
  for(;;){
   actionTable();details();actions();
   if(oddsOn){
-   // Both views pause the same public cards and sample pool.
-   if((k=='H'||k=='G')&&tries){target();odds();}
+   // Secondary screens pause the public cards and sample pool.
+   if((k=='H'||k=='G'||k=='O')&&tries){target();odds();}
    else assistance();
   }
   swap();
   u8 group=price?(ceiling>high?PLAY:FACING_ALL):high?CHECK:OPEN;
   if(eventId)group=(eventId==FLYING_BLIND?BLIND_PLAY:EVENT_PLAY)+
                      (price?(ceiling>high?0:1):high?2:3);
+  if(oddsOn&&(street==3||street==4))group|=HAS_OUTS;
   panel=group;
   u16 since=frames;
   u8 tick=(u8)(hand+stage),interval=58;
@@ -680,6 +687,9 @@ u8 human(void){
    else if(oddsOn)tips();else vsync();
   }
   k=get(panel);
+  if(k=='O'&&(group&HAS_OUTS)){
+   proc(0x6070);showOuts();page(6);continue;
+  }
   if(k=='F'&&price)return 'F';
   if(k=='C')return 'C';
   if(k=='R'&&ceiling>high){

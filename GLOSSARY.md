@@ -20,6 +20,14 @@ One of 169 groups of two starting cards. Pairs form 13 groups. Each of the other
 
 The player's chances of winning outright, losing or splitting against a random legal hand while the opponent's cards are hidden.
 
+**Out**
+
+An unseen next card that improves the player's made hand, excluding a change to kickers alone. Each card counts once, even if it completes several draws. An out can improve the shared board and still leave the player behind.
+
+**Unbeaten on this board**
+
+No legal opposing hand can beat the player's best five cards on this board. A tie is possible and a later card can change the result.
+
 **Equity**
 
 The expected share of the pot at showdown. A win counts in full and a split counts half.

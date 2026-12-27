@@ -29,6 +29,7 @@ On touch devices and narrow tabs, tap the keys below the picture in portrait or 
 | O, I in the editor | Decrease or increase by one big blind |
 | Enter, Space in the editor | Confirm or cancel |
 | B | Toggle Show Odds, including draw targets |
+| O on the flop or turn | See the cards that can improve your hand when Show Odds is on |
 | M at the table | Toggle music |
 
 A raise is the total amount you are committing for this betting round. The game works out the pot after you call, rounds the chosen fraction down to whole chips and adds it to the current high bet. If you face 20 with 10 already in and a pot of 30, three quarters of the pot raises to 50. The minimum legal raise and the shorter stack limit every preset. You can fine-tune the amount before confirming.
@@ -72,6 +73,19 @@ Four-round events start each match with fresh stacks. A loss ends the run. Space
 Press H at the title, during your turn or after a hand. The guide opens on **1 Hands**, with the strongest hand at the top. Every row has an example in your suit colours. **2 Ties** explains kickers, split pots and the ace-low straight. **3 Keys** shows the controls and odds information. The same choices are on the touch keypad.
 
 Space returns to your hand or result. During play the cards, pot and current odds samples are preserved. When you open Help from the title, Space deals the first hand.
+
+### Identify outs
+
+On your turn after the flop or turn, press **O** or tap **Outs**. Use **1** and **2** to change pages when the list is long. **Space** returns to the same decision and resumes the odds calculation. **B** switches the assistance on or off. Flying Blind keeps it off. In the bet editor **O** still reduces the bet.
+
+The table names a particular draw. The Outs screen includes every unseen next card that improves your made hand. It checks 47 cards on the flop and 46 on the turn. A higher straight, for example, counts. A better kicker alone does not. **Board Pair** means the new pair is on the shared board. Both players can use it.
+
+Each card appears once under the strongest hand it makes. For example, with 6♠ 7♠ on 8♠ 9♠ K♦, the 5♠ and 10♠ each complete both draws. The 15 distinct straight or flush cards comprise two straight flushes, seven other flushes and six other straights. Another 14 cards make a pair.
+
+- **Unbeaten** means no legal opposing hand could beat you immediately after that card. You may still tie. If the river is still to come, you may lose later.
+- **Can lose** means a stronger opposing hand is possible. In the example, the 10♠ makes a straight flush but an opponent with J♠ Q♠ would have a higher one. The 5♠ makes an unbeaten straight flush.
+
+The improvement count and your chance of winning answer different questions. The separate all-in display uses both hands once they are exposed.
 
 ## Reading the table
 
@@ -166,7 +180,8 @@ Pasmo assembles the bootstrap, keyboard, AY interrupt service, paging, random ge
 | RAM bank | Purpose |
 | --- | --- |
 | 0 | Starting hand tables at C000h–CC8Ah, Match Stats code from CC8Bh, drawing resources at DB00h–E3FFh, match counters in EFE0h–EFFFh and stack history at F000h–FFFFh |
-| 3 and 4 | Entirely free. The tape loader and game leave these banks untouched. |
+| 3 | Entirely free. The tape loader and game leave this bank untouched. |
+| 4 | Outs analysis and screen from C000h, with drawing resources copied to DB00h–E3FFh on entry |
 | 1 | Dealing, match scoring, opponents, likelihood tables, table effects and Expert scratch space and three board grids at FC00h–FFFFh |
 | 2 | Fixed upper program code, playlist and two additional scores, state, card masks, IM 2 vectors and stack |
 | 5 | Standard ULA picture, scratch and saved records, bootstrap and lower program code |
@@ -199,23 +214,30 @@ The native game records a hand once, immediately after settlement. Reopening a r
 
 On opening the graph, fixed code copies the fonts, text routine and header art from bank 6 to bank 0 through the hidden screen. This keeps the existing lettering without adding another copy to the tape. Moving within a page redraws only the changed columns and balances before flipping the screen. It took six frames (about 120 ms) to move one hand in the browser emulator on both a short and a full page.
 
-### RAM budget for v22
+### Next-card analysis
+
+`native/outs.c` tries each unseen card with the evaluator in bank 7. It has no need to read the CPU cards, the shuffled deck or the future board. To check whether a stronger hand exists, it tests which ranks and suits an opponent could supply with at most two legal cards. For a straight flush, for instance, any missing card held by the player rules out that run for the opponent. This gives an exact answer for the resulting board without scoring up to 1,035 opposing pairs for every improvement on the Spectrum.
+
+The lists use the idle Help buffer. The live simulation keeps its own cards, counters and sample pool. The player can browse without changing the wager or saved profile.
+
+### RAM budget for v23
 
 The tape builder measures free space in bytes. It excludes the stack, display buffers, interrupt vectors and holes inside lookup tables.
 
-| Region | v21 | v22 |
+| Region | v22 | v23 |
 | --- | ---: | ---: |
-| Bank 0 | 13,173 | 4,021 |
-| Banks 3 and 4 | 32,768 | 32,768 |
-| Fixed program | 103 | 120 |
+| Bank 0 | 4,021 | 4,021 |
+| Bank 3 | 16,384 | 16,384 |
+| Bank 4 | 16,384 | 10,907 |
+| Fixed program | 120 | 6 |
 | Opponents, match code and effects | 540 | 540 |
-| Events | 38 | 35 |
+| Events | 35 | 35 |
 | Setup and showdown | 53 | 53 |
 | Space beside banked tables and pictures | 2,217 | 2,217 |
-| Smaller gaps and reserved format padding | 597 | 554 |
-| **Total spare** | **49,489** | **40,308** |
+| Smaller gaps and reserved format padding | 554 | 521 |
+| **Total spare** | **40,308** | **34,684** |
 
-Of the 40,308 spare bytes, 39,754 are in the first seven rows. Banks 3 and 4 each provide a separate 16 KiB span at C000h–FFFFh. The Z80 can map one bank into that window at a time. All 83 spare profile bytes remain available.
+Of the 34,684 spare bytes, 34,163 are in the first eight rows. Bank 3 provides an uninterrupted 16 KiB span at C000h–FFFFh. The Z80 can map one bank into that window at a time. All 83 spare profile bytes remain available.
 
 Until the hands are revealed each seat can use only its own two cards and the public board. The physical deck count is 48 minus the board size. The unseen set includes the two unknown hole cards. There are no burns. On the flop and turn the live estimate refines in batches until the player acts or 16,384 deals are sampled. On the river, a shuffled ring of 45 cards with offsets 1 through 22 covers all 990 unordered pairs once, without favouring low ranks in the early samples. With both hands exposed on the turn the 44 possible rivers are enumerated exactly. Other earlier all-in estimates use sampling. Percentages are rounded, and a draw completing need not win.
 
@@ -239,7 +261,7 @@ One attribute byte controls all 64 pixels in each 8 by 8 cell. All artwork is en
 
 The browser has a dedicated Z80 and RAM/port model, with a fast loader for the supplied blocks, a 256 by 192 picture inside a 320 by 240 raster, keyboard matrix, frame interrupts, approximate contention and AY tone channels. The canvas clips the hardware border and scales the complete 256 by 192 active picture to the largest centred 4:3 rectangle that fits the tab. Pixelated rendering preserves the sharp edges of the original artwork. This is a purpose-built emulator with no embedded ROM. It models the hardware used by this program. The browser does not calculate odds, choose actions or draw any extra game elements. The browser rolls off the sharp upper harmonics of an ideal square wave with a 1.3 kHz low-pass filter.
 
-The byte at 5B13h identifies which keyboard group is useful. The web keypad mirrors that group and feeds taps through the same keyboard matrix as physical keys. Letter and number taps wait for the preceding key to be consumed by the interrupt handler. The game only writes the group byte, except to re-use its own setting during live odds. It never requires a response from a browser.
+The byte at 5B13h identifies the current keyboard group. Bit 6 adds the Outs button to an eligible table prompt. The web keypad mirrors that group and feeds taps through the same keyboard matrix as physical keys. Letter and number taps wait for the preceding key to be consumed by the interrupt handler. The game only writes the group byte, except to re-use its own setting during live odds. It never requires a response from a browser.
 
 The title uses the same 6,912-byte ULA format as gameplay. Its illustration uses solid inks on black, with a two-colour exception for the heart. The build step draws the lettering at native resolution and corrects mixed-colour cells at contact points between objects. The packed background in bank 7 supplies the table rail and dividers. The status bands, labels and action keys are drawn in Z80 code.
 
@@ -281,6 +303,8 @@ The motion suite in `motion-test.mjs` captures the visible screen at each swap. 
 The Expert suite in `expert-test.mjs` intercepts memory reads during a decision, guards the human hole cards, private score, future board and undealt pack, and verifies how the same samples are reweighted. It tests bet sizes, draw classification, traps, turn plans, saved tendencies and short stacks.
 
 The Match Stats suite in `stats-test.mjs` checks payouts, hand navigation, long matches, reset behaviour and hidden cards. The tape builder checks that the code and data fit the regions listed in the [native engine](#native-engine) table.
+
+`outs-test.mjs` independently scores five-card subsets and checks every legal opposing pair for each improvement in its test deals. It also verifies the ranks, suit graphics, risk labels, page navigation, privacy and return to play on the emulated Spectrum.
 
 The event suite in `events-test.mjs` drives all eight events, including victory, defeat, retry, mid-match confirmation, blind increases and separate profiles. It checks the three bet shortcuts and all 24 opponent and skill combinations. An independent five-card scorer checks the exact winning rivers, with assertions on the actual animated bar, every card tile, colour and suit, and the Flying Blind lock.
 

@@ -23,7 +23,7 @@ for(const i of [0,2,4]){
  assert.equal(m.tape[i].readUInt16LE(12),m.tape[i+1].length-2)
 }
 // Start with dirty memory so a dependency on blank banks cannot hide.
-const unused=[3,4]
+const unused=[3]
 for(const i of unused)m.banks[i].fill(0xa5)
 const writePort=m.writePort.bind(m)
 m.writePort=(port,v)=>{
@@ -33,7 +33,7 @@ m.writePort=(port,v)=>{
 const original=m.screen.slice()
 run(50)
 assert.equal(m.block,m.tape.length)
-assert.equal(m.block,10)
+assert.equal(m.block,11)
 for(const i of unused)assert(m.banks[i].every(b=>b===0xa5))
 assert.equal(r.im,2)
 assert.equal(m.ula,7)

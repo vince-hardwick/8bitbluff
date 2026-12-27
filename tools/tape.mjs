@@ -409,15 +409,19 @@ image.copy(gfx,0,lobby,lobby+size('LOBBY'))
 image.copy(gfx,menu-0xc000,menu,menu+size('MENU'))
 const bin=image.subarray(0,fixedEnd)
 const openings=fs.readFileSync('build/openings.bin')
-const stats=start('STATS')
+const stats=start('STATS'),statsEnd=stats+size('STATS')
 if(openings.length!==169*19||stats!==0x2c000+openings.length||
-   stats+size('STATS')!==image.length||image.length>0x2db00)
+   statsEnd>0x2db00)
  throw Error('Bank 0 code overlaps the opening table or text renderer')
-const bank0=Buffer.concat([openings,image.subarray(stats)])
+const bank0=Buffer.concat([openings,image.subarray(stats,statsEnd)])
+if(start('OUTS')!==0x3c000||start('OUTS')+size('OUTS')!==image.length||image.length>0x3db00)
+ throw Error('Bank 4 code overlaps text resources')
+const outs=image.subarray(start('OUTS'))
 // Give the loader exactly the occupied bank spans. The first tape file
 // stays the standard Spectrum BASIC auto-loader.
 execFileSync('pasmo',['--equ','EXPERT_SIZE='+brain,'--equ','DATA_SIZE='+(end7-0x1b00),
  '--equ','BANK0_SIZE='+bank0.length,
+ '--equ','OUTS_SIZE='+outs.length,
  '--equ','TITLE_DATA='+(0xc000+titleOffset),'native/boot.asm','build/boot.bin','build/boot.sym'])
 const boot=fs.readFileSync('build/boot.bin')
 // Pasmo emits zero padding between its two ORGs. Leave the SDCC code in
@@ -445,7 +449,7 @@ boot.copy(bin,extraMusic,extraMusic-0x6000)
 // Count each independently usable span once. Keep format-specific
 // padding separate. Do not count stack, vectors or gaps inside tables.
 const gaps={
- bank0:0x1b00-bank0.length+0xefe0-0xe400,bank3:16384,bank4:16384,
+ bank0:0x1b00-bank0.length+0xefe0-0xe400,bank3:16384,bank4:16384-outs.length-0x900,
  fixed:extraMusic-0x6800-size('CODE'),opponents:brainLimit-brain,
  events:lobbyLimit-size('LOBBY'),menus:dealer-menu-size('MENU'),
  bank7:16384-end7
@@ -462,11 +466,11 @@ console.log('Total spare across all regions (bytes)',sum(gaps)+sum(slack))
 bin.fill(0,0xb800,0xb800+size('DATA'))
 const tap=Buffer.concat([file(0,'HEADS UP',basic,10,basic.length),file(3,"HOLD 'EM",title,16384),
  file(3,'128K',bin.subarray(0x6000),0x6000),blk(255,fast.subarray(0x1b00,end7)),blk(255,gfx),
- blk(255,image.subarray(brainBase,brainBase+brain)),blk(255,bank0)])
+ blk(255,image.subarray(brainBase,brainBase+brain)),blk(255,bank0),blk(255,outs)])
 fs.writeFileSync('dist/HeadsUpHoldEm128K.tap',tap)
 console.log(tap.length+' byte tape')
 // Test-only symbols. The web runtime has no access to the game's state.
-const refs=Object.fromEntries([...map.matchAll(/^\s*([\dA-F]{8})  _(\w+)\s+(?:main|effects|expert|match|events|reveal|setup|chips|stats)$/gm)].map(m=>[m[2],parseInt(m[1],16)&0xffff]))
+const refs=Object.fromEntries([...map.matchAll(/^\s*([\dA-F]{8})  _(\w+)\s+(?:main|effects|expert|match|events|reveal|setup|chips|stats|outs)$/gm)].map(m=>[m[2],parseInt(m[1],16)&0xffff]))
 if(asm.brainBytes!==brain)throw Error('Tape length mismatch')
 console.log('Expert bank code and constants:',brain,'bytes')
 fs.writeFileSync('tools/symbols.json',JSON.stringify(refs,null,2)+'\n')

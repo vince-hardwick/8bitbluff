@@ -4,7 +4,7 @@
         di
         ld sp,0bff0h
 ; The visible loading screen is still in bank 5. Load just the space
-; above the shadow screen. Banks 3 and 4 stay completely untouched.
+; above the shadow screen. Bank 3 stays completely untouched.
         ld a,17h
         ld ix,0db00h
         ld de,DATA_SIZE
@@ -18,6 +18,9 @@ brainBytes equ EXPERT_SIZE
         call tape
         ld a,10h
         ld de,BANK0_SIZE
+        call tape
+        ld a,14h
+        ld de,OUTS_SIZE
         call tape
         jr setup
 loaderEnd equ $
@@ -39,6 +42,8 @@ loaderEnd equ $
         jp mirror
         jp statsPage
         jp statsFlip
+        jp outsPage
+        jp outsFlip
 
 tape:   ld ix,0c000h
 tapeAt: ld bc,07ffdh
@@ -111,13 +116,20 @@ waitframe:
         halt
         ret
 ; On entry the visible screen is in 7. Ferry the typefaces, renderer
-; and header from 6 to 0 through the hidden bitmap, then redraw it.
+; and header from 6 to 0 or 4 through the hidden bitmap, then redraw it.
 statsPage:
+        ld a,018h
+        jr copyArt
+outsPage:
+        ld a,01ch
+copyArt:
+        push af
         ld hl,0db00h
         ld de,04000h
         ld bc,0900h
         ldir
-        call selectStats
+        pop af
+        call mapram
         ld hl,04000h
         ld de,0db00h
         ld bc,0900h
@@ -125,8 +137,11 @@ statsPage:
         ret
 statsFlip:
         call present
-selectStats:
         ld a,018h
+        jp mapram
+outsFlip:
+        call present
+        ld a,01ch
         jp mapram
 ; Use shadow page 7 as the stable front buffer during edits to page 5.
 ; At vblank expose 5, mirror it into 7, and switch back at vblank.

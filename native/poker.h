@@ -16,7 +16,8 @@ typedef unsigned long u32;
 enum { BUSY, TITLE, PLAY, SIZE, NUMERIC, SETUP, NAME, BOARD, CONFIRM, AGAIN, BACK, CHECK, FACING_ALL, OPEN,
        RESUME, NEW_MATCH, BLINDS, STACKS, SUITS, HELP, TITLE_HELP, EVENTS, EVENT_PREVIEW,
        EVENT_PAUSE, EVENT_END, EVENT_NEXT, BLIND_PLAY, BLIND_ALL, BLIND_CHECK, BLIND_OPEN, EVENT_DONE, EVENT_HAND, BLIND_HAND,
-       EVENT_PLAY, EVENT_ALL, EVENT_CHECK, EVENT_OPEN, LINEUP, TABLE_STYLE, GRAPH };
+       EVENT_PLAY, EVENT_ALL, EVENT_CHECK, EVENT_OPEN, LINEUP, TABLE_STYLE, GRAPH, OUTS_VIEW, OUTS_PAGES };
+#define HAS_OUTS 64
 #define music byte(0x5b04)
 #define fx byte(0x5b05)
 #define seed (*(volatile u32*)0x5b06)
@@ -169,6 +170,11 @@ void resetStats(void);
 void recordStats(void);
 void matchStats(void);
 void showStats(void);
+// Bank 4 analyses public draws. Scoring runs in 7 via fixed code.
+extern u8 temp[7];
+u16 outScore(u8 n);
+u8 identifyOuts(void);
+void showOuts(void);
 u8 casual(u8 power);
 u8 eventMenu(void);
 void eventResult(void);
