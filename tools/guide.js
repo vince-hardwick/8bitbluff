@@ -1,5 +1,5 @@
-// Build-time tape data only. Each Help tab fits in 512 bytes after the
-// prime-product table in bank 3. The Spectrum draws the actual cards.
+// The hand examples take one 256-byte page in bank 7, then two
+// pages each for the remaining tabs. The Spectrum draws the cards.
 import {faces} from './tiles.js'
 import {five} from './kev.js'
 
@@ -55,9 +55,12 @@ const play=[
 ]
 export function writeGuide(bank){
  const caps=[1,10,166,322,1599,1609,2467,3325,6185,7462]
+ let spare=0
  function store(tab,bytes){
-  if(bytes.length>512)throw Error('Help tab exceeds 512 bytes: '+tab+' ('+bytes.length+')')
-  bank.set(bytes,0x3a00+tab*512)
+  const capacity=tab?512:256
+  if(bytes.length>capacity)throw Error('Help tab exceeds '+capacity+' bytes: '+tab+' ('+bytes.length+')')
+  spare+=capacity-bytes.length
+  bank.set(bytes,tab?0x1f00+tab*512:0x2000)
  }
  function label(s,width,attr){
   const face=faces[(attr&small)?1:0]
@@ -84,4 +87,5 @@ export function writeGuide(bank){
   }
   store(i+1,[...bytes,255])
  }
+ return spare
 }

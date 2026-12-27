@@ -3,16 +3,12 @@
         org 06000h
         di
         ld sp,0bff0h
+; The visible loading screen is still in bank 5. Load just the space
+; above the shadow screen. Banks 0, 3 and 4 stay completely untouched.
         ld a,17h
-        ld de,16384
-        call tape
-        ld a,13h
-; The 2,444 product records are followed by the three Help tabs at FA00h.
-        ld de,16384
-        call tape
-        ld a,14h
-        ld de,16384
-        call tape
+        ld ix,0db00h
+        ld de,DATA_SIZE
+        call tapeAt
         ld a,16h
         ld de,16384
         call tape
@@ -24,7 +20,7 @@ brainBytes equ EXPERT_SIZE
 loaderEnd equ $
 
         org 06040h
-        jp eval
+        jp title
         jp random
         jp present
         jp unhide
@@ -38,10 +34,10 @@ loaderEnd equ $
         jp fillrow
         jp savepatch
 
-tape:   ld bc,07ffdh
+tape:   ld ix,0c000h
+tapeAt: ld bc,07ffdh
         ld (05b5ch),a
         out (c),a
-        ld ix,0c000h
         ld a,255
         scf
         call 0556h
@@ -66,76 +62,9 @@ src     equ 05b0eh
 cols    equ 05b10h
 rows    equ 05b11h
 tile    equ 05b12h
-work    equ 05b20h
-hands   equ 05b80h
 
 setup:  xor a
         out (0feh),a
-        ld a,010h
-        call clearpage
-        ld hl,0c000h
-        ld de,1287
-; Sparse mask tables from bank 7, kept below the simulation table.
-expand: ld a,017h
-        call mapram
-        ld c,(hl)
-        inc hl
-        ld b,(hl)
-        inc hl
-        push de
-        push bc
-        ld e,(hl)
-        inc hl
-        ld d,(hl)
-        inc hl
-        ld c,(hl)
-        inc hl
-        ld b,(hl)
-        inc hl
-        ex (sp),hl
-        ld a,010h
-        call mapram
-        ld (hl),e
-        inc hl
-        ld (hl),d
-        dec hl
-; Five ranks set exactly five bits. Their 13-bit complements set eight
-; and can never be addressed by a non-flush (even with repeated ranks).
-; Both Kev tables now share bank 0, leaving all of bank 1 for Expert.
-        ld a,h
-        xor 03fh
-        ld h,a
-        ld a,l
-        xor 0feh
-        ld l,a
-        ld (hl),c
-        inc hl
-        ld (hl),b
-        pop hl
-        pop de
-        dec de
-        ld a,d
-        or e
-        jr nz,expand
-
-; Build the highest-set-bit table in place once the sparse input has
-; been consumed. This frees 512 bytes of the graphics bank for the UI.
-        ld a,017h
-        call mapram
-        ld hl,0db00h
-        ld c,0
-selector:
-        ld a,c
-        dec a
-        and c
-        jr nz,samebit
-        ld e,c
-samebit:ld (hl),e
-        inc hl
-        ld (hl),0
-        inc hl
-        inc c
-        jr nz,selector
         ld hl,05b00h
         ld de,05b01h
         ld bc,02ffh
@@ -167,14 +96,6 @@ samebit:ld (hl),e
         call ay
         ei
         jp 06800h
-clearpage:
-        call mapram
-        ld hl,0c000h
-        ld de,0c001h
-        ld bc,16383
-        ld (hl),0
-        ldir
-        ret
 mapram: push bc
         ld bc,07ffdh
         out (c),a
@@ -196,31 +117,42 @@ present:
         halt
 unhide: ld a,01eh
         jp mapram
-; The idle tail after the last prime product holds a compressed rail.
+; Both pictures are packed above the shadow screen in bank 7.
 ; Unpack into the hidden screen, keeping bank 7 visible throughout.
-back:   ld a,01ch
+title:  ld hl,TITLE_DATA
+        jr unpack
+back:   ld hl,0e500h
+unpack: ld a,01fh
         call mapram
-        ld hl,0f948h
         ld de,04000h
-        ld b,0
+; Bit 7 selects a match. The low six bits specify how many of the
+; 64 LDI instructions to skip. Only the displacement is patched.
+; The interrupt routine saves our registers and never calls unpack.
 packet: ld a,(hl)
         inc hl
-        or a
-        jr z,unhide
-        jp m,repeatByte
-        ld c,a
-        ldir
+        cp 127
+        jp z,unhide
+        add a,a
+        ld (copyRun+1),a
+        jr c,match
+        call copyRun
         jr packet
-repeatByte:
-        and 127
-        ld b,a
-        ld a,(hl)
+match:  ld c,(hl)
         inc hl
-repeatLoop:
-        ld (de),a
-        inc de
-        djnz repeatLoop
+        ld b,(hl)
+        inc hl
+        push hl
+        ld h,b
+        ld l,c
+        call copyRun
+        pop hl
         jr packet
+copyRun:
+        jr $+2
+        rept 64
+        ldi
+        endm
+        ret
 cls:    ld hl,04000h
         ld de,04001h
         ld bc,6911
@@ -431,167 +363,7 @@ audio:  ld a,(noise)
         call ay
         include "native/tune.asm"
 
-bankkev: or 018h
-        jp mapram
-eval:   push ix
-   ld ix,05b81h
-        ld hl,0ffffh
-        ld (05b20h),hl
-next5:  ld hl,0
-        ld a,15
-        ld b,5
-masks:  ld c,a
-        ld a,(ix+0)
-        or l
-        ld l,a
-        ld a,(ix+1)
-        or h
-        ld h,a
-        ld a,(ix+2)
-        and c
-        ld de,4
-        add ix,de
-        djnz masks
-        or a
-        jr z,lookup
-        ld a,l
-        cpl
-        ld l,a
-        ld a,h
-        xor 01fh
-        ld h,a
-        xor a
-lookup: call bankkev
-        add hl,hl
-        set 6,h
-        set 7,h
-        ld e,(hl)
-        inc hl
-        ld d,(hl)
-        ld a,e
-        or d
-        jr nz,compare
-; Repeated ranks. Multiply all five primes using two 16-bit
-; register files, with carry flowing between the low and high words.
-        ld de,-20
-        add ix,de
-        ld hl,1
-        exx
-        ld hl,0
-        exx
-        ld a,5
-prime:  push af
-        ld a,(ix+3)
-        ld de,4
-        add ix,de
-        ld b,h
-        ld c,l
-        ld hl,0
-        exx
-        ld b,h
-        ld c,l
-        ld hl,0
-        exx
-        ld d,8
-shift:  add hl,hl
-        exx
-        adc hl,hl
-        exx
-        add a,a
-        jr nc,skip
-        add hl,bc
-        exx
-        adc hl,bc
-        exx
-skip:   dec d
-        jr nz,shift
-        pop af
-        dec a
-        jr nz,prime
-        ld (05b22h),hl
-        exx
-        ld (05b24h),hl
-        exx
-        ld a,3
-        call bankkev
-        call search
-        jr z,compare
-        ld a,4
-        call bankkev
-        call search
-compare:
-        ld hl,(05b20h)
-        or a
-        sbc hl,de
-        jr c,keep
-        ld (05b20h),de
-keep:   ld hl,hands
-        dec (hl)
-        jp nz,next5
-        ld hl,(05b20h)
-        ex de,hl
-        pop ix
-        ret
-
-; Lower bound binary search in a page of 2444 six-byte records.
-; A match returns Z and score in DE. Miss returns NZ.
-search: ld bc,0
-        ld de,2444
-bisect: ld h,b
-        ld l,c
-        or a
-        sbc hl,de
-        jr c,split
-        ld a,1
-        or a
-        ret
-split:  ld h,b
-        ld l,c
-        add hl,de
-        srl h
-        rr l
-        push hl
-        push de
-        add hl,hl
-        ld d,h
-        ld e,l
-        add hl,hl
-        add hl,de
-        ld de,0c003h
-        add hl,de
-        ld a,(05b25h)
-        cp (hl)
-        jr nz,differ
-        dec hl
-        ld a,(05b24h)
-        cp (hl)
-        jr nz,differ
-        dec hl
-        ld a,(05b23h)
-        cp (hl)
-        jr nz,differ
-        dec hl
-        ld a,(05b22h)
-        cp (hl)
-        jr nz,differ
-        pop de
-        pop de
-        ld de,4
-        add hl,de
-        ld e,(hl)
-        inc hl
-        ld d,(hl)
-        xor a
-        ret
-differ: pop de
-        jr c,lower
-        pop bc
-        inc bc
-        jr bisect
-lower:  pop de
-        jr bisect
-
-
+scoreEnd:
 ; Save the exact underlying picture AND attribute for an opaque sprite.
 ; The buffer in 6 is in the same format as sprite, so restoration is a blit.
 savepatch:

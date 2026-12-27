@@ -1,5 +1,5 @@
 // Display strings and formatting stay in the graphics bank. No paging
-// occurs here. The comparison and any calls to Kev run from fixed RAM.
+// occurs here. The fixed caller restores bank 6 after ranking the hands.
 #include "poker.h"
 
 const char *const rankName[]={

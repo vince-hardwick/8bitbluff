@@ -34,16 +34,7 @@ for(const {bits,prod,table,tie} of classes){
  groups.push(tie)
 }
 classes.length=0
-export function initBanks(banks){
- banks[0].set(new Uint8Array(unique.buffer));banks[1].set(new Uint8Array(flush.buffer))
- const data=[new DataView(banks[3].buffer),new DataView(banks[4].buffer)]
- let i=0
- for(const [k,v] of [...duplicates].sort((a,b)=>a[0]-b[0])){
-  const dv=data[i/2444|0],o=(i%2444)*6
-  dv.setUint32(o,k,true);dv.setUint16(o+4,v,true);i++
- }
- if(i!==4888||groups.length!==7463)throw Error('Incomplete hand table')
-}
+if(duplicates.size!==4888||groups.length!==7463)throw Error('Incomplete reference values')
 export function five(a,b,c,d,e){
  const m=mask[a]|mask[b]|mask[c]|mask[d]|mask[e]
  if(suit[a]&suit[b]&suit[c]&suit[d]&suit[e])return flush[m]

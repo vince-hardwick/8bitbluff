@@ -26,13 +26,11 @@ const char *const faces[]={"REX","ACE","RUBY","DUKE"};
 const char *const streets[]={"PREFLOP","FLOP","TURN","RIVER"};
 const char *const cats[]={"HIGH CARD","ONE PAIR","TWO PAIR","THREE OF A KIND","STRAIGHT","FLUSH","FULL HOUSE","FOUR OF A KIND","STRAIGHT FLUSH","ROYAL FLUSH"};
 const u16 cuts[]={6185,3325,2467,1609,1599,322,166,10,1};
-const u8 primes[]={2,3,5,7,11,13,17,19,23,29,31,37,41};
 const u16 bits[]={1,2,4,8,16,32,64,128,256,512,1024,2048,4096};
 const u16 straights[]={4111,31,62,124,248,496,992,1984,3968,7936};
 
 u8 rankOf[52],suitOf[52];
-u16 bitOf[52];
-#define hi ((const u16*)0xdb00)
+
 void zero(u8 *p,u16 n){while(n--)*p++=0;}
 void copy(u8 *to,const u8 *p,u8 n){while(n--)*to++=*p++;}
 
@@ -102,23 +100,20 @@ void settle(void);
 void newMatch(void);
 void newHand(void);
 
-// Convert the five-card subsets to rank/suit/prime tuples. The assembled
-// evaluator returns the lowest of up to 21 Kev scores (1 = royal flush).
+// Bank 7 evaluates five, six or seven cards directly. Only completed
+// evaluations need a numeric record-book rank. During a simulation the
+// category and the two rank masks are sufficient for comparison.
 u8 temp[7];
-u16 scoreTemp(u8 n){
- u8 a,b,c,d,e,i,j;
- u8 *out=(u8*)0x5b81;
- byte(0x5b80)=n==7?21:n==6?6:1;
- for(a=0;a<n-4;a++)for(b=a+1;b<n-3;b++)for(c=b+1;c<n-2;c++)
- for(d=c+1;d<n-1;d++)for(e=d+1;e<n;e++){
-  qbuf[0]=a;qbuf[1]=b;qbuf[2]=c;qbuf[3]=d;qbuf[4]=e;
-  for(i=0;i<5;i++){
-   j=temp[qbuf[i]];
-   *out++=bitOf[j];*out++=bitOf[j]>>8;
-   *out++=1<<suitOf[j];*out++=primes[rankOf[j]];
-  }
- }
- return ((u16(*)(void))0x6040)();
+u16 scoreTemp(u8 n) __naked {
+ n;
+ __asm
+ push af
+ ld a,#0x1f
+ call 0x6052
+ pop af
+ ld hl,#_temp
+ jp 0xdd03
+ __endasm;
 }
 u16 score(u8 who){
  temp[0]=h[who][0];temp[1]=h[who][1];
@@ -131,86 +126,17 @@ u8 category(u16 score){
  return i;
 }
 
-// Direct seven-card comparator for simulations. This avoids 42 separate
-// five-card searches per deal. Compare category, principal ranks, kickers.
-// Bank 7 E000..FFFF maps a 13-bit mask to population and straight high.
-#define info(m) (((const u8*)0xe000)[(m)])
-#define pop(m) (info(m)>>4)
-#define straight(m) (info(m)&15)
-u16 top(u16 m){return m>255?hi[m>>8]<<8:hi[(u8)m];}
-u16 trim(u16 m,u8 n){u8 k=pop(m);while(k>n){m&=m-1;k--;}return m;}
+// A pair of byte lookups replaces the previous 8,192-byte mask table.
+static u8 pop(u16 mask){
+ const u8 *counts=(const u8*)0xdb00;
+ return counts[(u8)mask]+counts[mask>>8];
+}
 typedef struct {u8 type;u16 main,other;} Value;
 Value val[2];
-u16 sm[4],un,pair,trip,quad;
+#define evaluate ((void(*)(Value *,u8 *))0xdd00)
 u8 trial[9],pool[52],poolN,simKnown,spread;
 u16 tries,successful,split,first,second;
 
-#define done(t,x,y) do{v->type=(t);v->main=(x);v->other=(y);return;}while(0)
-// Build four suit masks with one page-aligned lookup per card. The
-// table at BB00h holds the destination low byte and both rank bytes.
-// All four mask words must share a page (asserted by the tape builder).
-static void collect(u8 *cards) __naked {
- cards;
- __asm
- ld de,#0
- ld (_sm),de
- ld (_sm+2),de
- ld (_sm+4),de
- ld (_sm+6),de
- ld d,#0xbb
- ld b,#7
- 00001$:
- ld a,(hl)
- inc hl
- add a,a
- add a,a
- ld e,a
- push hl
- ld a,(de)
- ld l,a
- ld h,#>(_sm)
- inc e
- ld a,(de)
- or (hl)
- ld (hl),a
- inc l
- inc e
- ld a,(de)
- or (hl)
- ld (hl),a
- pop hl
- djnz 00001$
- ret
- __endasm;
-}
-void evaluate(Value *v,u8 *cards){
- u16 a,b,c,d,k,m;
- u8 i;
- collect(cards);
- a=sm[0];b=sm[1];c=sm[2];d=sm[3];
- un=a|b|c|d;
- pair=(a&b)|(c&d)|((a|b)&(c|d));
- trip=((a&b)&(c|d))|((c&d)&(a|b));
- quad=a&b&c&d;
- for(i=0;i<4;i++){
-  m=sm[i];if(pop(m)>=5){
-   if(straight(m))done(8,straight(m),0);
-   done(5,trim(m,5),0);
-  }
- }
- if(quad)done(7,quad,top(un^quad));
- if(trip){
-  k=top(trip);m=pair^k;
-  if(m)done(6,k,top(m));
- }
- if(straight(un))done(4,straight(un),0);
- if(trip)done(3,trip,trim(un^trip,2));
- if(pair){
-  if(pair&(pair-1)){k=trim(pair,2);done(2,k,top(un^k));}
-  done(1,pair,trim(un^pair,3));
- }
- done(0,trim(un,5),0);
-}
 u8 compare(void){
  evaluate(val,trial);
  evaluate(val+1,trial+2);
@@ -485,7 +411,8 @@ void target(void){
  if(!street||street==5)return;
  for(i=0;i<street+2;i++){
   u8 c=i<2?h[0][i]:board[i-2];
-  smask[suitOf[c]]|=bitOf[c];m|=bitOf[c];
+  u16 bit=word(0xbb01+4*c);
+  smask[suitOf[c]]|=bit;m|=bit;
  }
  for(i=0;i<10;i++){
   want=straights[i]&~m;
@@ -778,7 +705,7 @@ void orderRanks(u8 p){
  }
 }
 void showdown(void){
- // The payout is already settled by Kev. Reuse the seven-card masks
+ // The payout is already settled. Reuse the seven-card masks
  // for display only, now that BOTH sets of hole cards are public.
  simStart(0,5,1);
  page(7);compare();
@@ -1000,14 +927,14 @@ void leaderboard(void){
   records(&lib.tab[idx[k-'1']]);
  }
 }
-// While Help is open the five-card evaluator is idle. Use its scratch
-// space to hold one tab, so the renderer can page the font back in.
+// Copy one Help tab into the idle Expert sample space before
+// paging the font back in. The first tab fits in half the space.
 #define helpData ((u8*)0x5b80)
 void guideTab(u8 tab){
  u8 *p=helpData;
- const u8 *bytes=(const u8*)(0xfa00+512u*tab);
- page(3);
- for(u16 n=0;n<512;n++)p[n]=bytes[n];
+ page(7);
+ if(!tab)memcpy(p,(const u8*)0xe000,256);
+ else memcpy(p,(const u8*)(0xdf00+512u*tab),512);
  page(6);
  head(tab==0?"HAND RANKINGS":tab==1?"BREAKING TIES":"HOW TO PLAY");
  if(!tab){
@@ -1070,27 +997,14 @@ void initialize(void){
  me=&lib.tab[cfg.player];
  music=cfg.musicOn;
  for(i=0;i<52;i++){
-  rankOf[i]=i%13;suitOf[i]=i/13;bitOf[i]=bits[rankOf[i]];
+  rankOf[i]=i%13;suitOf[i]=i/13;
   u8 *slot=(u8*)0xbb00+4*i;
-  slot[0]=(u8)(u16)&sm[suitOf[i]];
-  slot[1]=bitOf[i];slot[2]=bitOf[i]>>8;
+  // Four rank masks in BBD0..BBD7 follow the 52 four-byte slots.
+  slot[0]=0xd0+2*suitOf[i];
+  word(slot+1)=bits[rankOf[i]];
  }
  seed=0x7fced531UL;
  playing=finished=eventId=roundIndex=0;
-}
-// Keep the original SCREEN$ in the gaps between banked code and lookup
-// tables. Each block ends exactly where the next table starts. The visible
-// shadow screen stays untouched while the hidden picture is restored.
-static void titlePicture(u8 save){
- page(1);
- if(save)memcpy((void*)0xe700,(void*)0x4000,5120);
- else memcpy((void*)0x4000,(void*)0xe700,5120);
- page(7);
- if(save)memcpy((void*)0xdd00,(void*)0x5800,768);
- else memcpy((void*)0x5800,(void*)0xdd00,768);
- page(6);
- if(save)memcpy((void*)0xd700,(void*)0x5400,1024);
- else memcpy((void*)0x5400,(void*)0xd700,1024);
 }
 static void titleMenu(void){
  u8 k;
@@ -1103,14 +1017,13 @@ static void titleMenu(void){
 void main(void){
  initialize();
  swap();
- titlePicture(1);
  titlePending=0;
  titleMenu();
  u8 k;
  for(;;){
   if(titlePending){
    titlePending=0;
-   titlePicture(0);swap();key=0;
+   proc(0x6040);swap();key=0;
    titleMenu();
    continue;
   }

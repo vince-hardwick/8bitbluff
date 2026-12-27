@@ -1,25 +1,40 @@
 import fs from 'node:fs'
+import {execFileSync} from 'node:child_process'
+import {packPicture} from './pictures.js'
 import {createRequire} from 'node:module'
-import {initBanks,windows} from './kev.js'
 import {writeGuide} from './guide.js'
 import {faces as fonts,rankTiles} from './tiles.js'
 const {PNG}=createRequire(import.meta.url)('pngjs')
-const banks=Array.from({length:8},()=>Buffer.alloc(16384))
-initBanks(banks)
-writeGuide(banks[3])
-const gfx=banks[6],fast=banks[7]
-let j=0
-for(let mask=0;mask<8192;mask++){
- if(banks[0].readUInt16LE(mask*2)){
-  fast.writeUInt16LE(0xc000+mask*2,j)
-  banks[0].copy(fast,j+2,mask*2,mask*2+2)
-  banks[1].copy(fast,j+4,mask*2,mask*2+2)
-  j+=6
- }
- const count=mask.toString(2).replaceAll('0','').length
- fast[8192+mask]=(count<<4)|(windows.findLastIndex(m=>(mask&m)===m)+1)
+const gfx=Buffer.alloc(16384),fast=Buffer.alloc(16384)
+const guideSlack=writeGuide(fast)
+// Two byte lookups replace the old 13-bit tables. Every actual hand
+// and every simulated deal use the same native suit-mask routine.
+for(let i=0;i<256;i++){
+ fast[0x1b00+i]=i.toString(2).replaceAll('0','').length
 }
-if(j!==1287*6)throw Error('Mask count')
+for(let i=0;i<16;i++){
+ const top=i?1<<(31-Math.clz32(i)):0
+ fast[0x1fe0+i]=top
+ fast[0x1ff0+i]=top<<4
+}
+// For set bits i1 < ... < ik the number of combinations before this
+// one in numerical mask order is sum C(ij,j). Smaller Kev values win.
+// At a fixed high card i, exactly i-4 ordinary straights rank below
+// any non-straight. The ace-low wheel is below all other ace highs.
+const choose=(n,k)=>k===0?1:n<k?0:choose(n-1,k-1)+choose(n-1,k)
+let pos=0x1c00
+for(let k=1;k<=5;k++)for(let i=0;i<(k===5?13:12);i++){
+ const skip=k===5?Math.max(0,i-4)+(i===12):0
+ fast.writeInt16LE(skip-choose(i,k),pos);pos+=2
+}
+// Weakest possible kicker(s) at each principal rank for a pair,
+// trips, full house, quads, and two pair before subtracting the low pair.
+for(const base of [i=>6185-220*i,i=>2467-66*i,i=>322-12*i,i=>166-12*i,i=>3325-11*choose(i,2)]){
+ for(let i=0;i<13;i++){fast.writeUInt16LE(base(i),pos);pos+=2}
+}
+const rank=fs.readFileSync('build/rank.bin')
+if(pos>0x1d00||rank.length>0x2e0)throw Error('Rank code or tables overflow')
+fast.set(rank,0x1d00)
 // The pixel blitter, both typefaces and card art share bank 6.
 const font=gfx.subarray(0x1b00,0x2300)
 font.set(fonts[0])
@@ -353,52 +368,42 @@ const line=[0xe7,...basicNumber(0),58,0xda,...basicNumber(0),58,0xfb,58,0xfd,...
 // The ROM auto-starts at 10, skipping the REM in line 1.
 const credit=Buffer.from((' '+logo+' 128K   ZX SPECTRUM ').padEnd(42))
 const basic=Buffer.from([0,1,...word(credit.length+2),0xea,...credit,13,0,10,...word(line.length),...line])
-const image=fs.readFileSync('build/game.bin'),boot=fs.readFileSync('build/boot.bin')
+const image=fs.readFileSync('build/game.bin')
 const map=fs.readFileSync('build/game.map','utf8')
 const size=area=>parseInt(map.match(new RegExp('^_'+area+' +[0-9A-F]+ +([0-9A-F]+)','m'))[1],16)
-// Copy literal runs and encode repeats of 3..127 bytes with the high
-// bit set. The Z80 decodes into bank 5, leaving bank 6 free for menus.
-function packFrame(frame){
- const packets=[]
- for(let i=0;i<frame.length;){
-  let end=i+1
-  while(end<i+127&&frame[end]===frame[i])end++
-  if(end-i>=3)packets.push(128+end-i,frame[i])
-  else{
-   while(end<frame.length&&end<i+127&&
-     !(frame[end]===frame[end+1]&&frame[end]===frame[end+2]))end++
-   packets.push(end-i,...frame.subarray(i,end))
-  }
-  i=end
- }
- return Buffer.from([...packets,0])
-}
-const frame=packFrame(gfx.subarray(0,6912))
-banks[4].set(frame,14664)
+// Both pictures are decoded straight into the hidden ULA screen.
+const frame=packPicture(gfx.subarray(0,6912),0.5)
+const splash=packPicture(title,1.35)
+const titleOffset=0x2500+frame.length,end7=titleOffset+splash.length
+if(end7>16384)throw Error('Picture overflows bank 7')
+fast.set(frame,0x2500)
+fast.set(splash,titleOffset)
 const start=area=>parseInt(map.match(new RegExp('^_'+area+' +([0-9A-F]+)','m'))[1],16)
 const menu=start('MENU'),lobby=start('LOBBY'),brain=size('BRAIN'),brainBase=start('BRAIN')
 const fixedEnd=start('HOME')+size('HOME')
-// titlePicture caches 5120 bitmap bytes below the bank 1 grids and
-// 1024 below the bank 6 fonts. The attributes fit at DD00h in bank 7.
-const brainLimit=0xe700-0xc000,lobbyLimit=0xd700-0xc000
+const brainLimit=0xfc00-0xc000,lobbyLimit=0xdb00-0xc000
 if(brainBase!==0x1c000||!brain||brainBase+brain!==image.length||brain>brainLimit)
- throw Error('Bank 1 code overlaps the title picture')
+ throw Error('Bank 1 code overlaps Expert grids')
 if(lobby!==0xc000||size('LOBBY')>lobbyLimit||menu<0xe6b0+4*5*9||
    menu+size('MENU')>expressions||0xb800+size('DATA')>fixedEnd)
  throw Error('Menu or data outside its RAM allocation')
-console.log('Rail size',frame.length,'Free menu / event / AI bytes',
- expressions-menu-size('MENU'),lobbyLimit-size('LOBBY'),brainLimit-brain)
+console.log('Packed table and title (bytes)',frame.length,splash.length)
 gfx.fill(0,0,6912)
 image.copy(gfx,0,lobby,lobby+size('LOBBY'))
 image.copy(gfx,menu-0xc000,menu,menu+size('MENU'))
 const bin=image.subarray(0,fixedEnd)
+// Give the loader exactly the occupied bank spans. The first tape file
+// stays the standard Spectrum BASIC auto-loader.
+execFileSync('pasmo',['--equ','EXPERT_SIZE='+brain,'--equ','DATA_SIZE='+(end7-0x1b00),
+ '--equ','TITLE_DATA='+(0xc000+titleOffset),'native/boot.asm','build/boot.bin','build/boot.sym'])
+const boot=fs.readFileSync('build/boot.bin')
 // Pasmo emits zero padding between its two ORGs. Leave the SDCC code in
 // that gap untouched and fail the build if any of the three regions grow
 // into their neighbours.
 const asm=Object.fromEntries([...fs.readFileSync('build/boot.sym','utf8')
  .matchAll(/^(\w+)\s+EQU\s+([0-9A-F]+)H/gm)].map(m=>[m[1],parseInt(m[2],16)]))
 const {bootEnd,extraMusic,musicEnd}=asm
-for(const [a,b,end] of [[asm.scoreA,asm.scoreB,asm.bankkev],
+for(const [a,b,end] of [[asm.scoreA,asm.scoreB,asm.scoreEnd],
  [asm.jumpA,asm.jumpB,asm.velvetA],[asm.velvetA,asm.velvetB,musicEnd]]){
  if(b-a!==256||end-b!==256)throw Error('Each rag needs 256 lead and 256 accompaniment steps')
  const count=(asm.periodEnd-asm.periods)/2,dyads=(asm.dyadEnd-asm.dyads)/2
@@ -414,14 +419,30 @@ if(!(asm.loaderEnd<=0x6040&&bootEnd>0x6000&&bootEnd<=0x6800&&0x6800+size('CODE')
  bin.length>=0xb800&&bin.length<=0xbb00&&bin[0x6800]===0xc3))throw Error('Program overlaps reserved memory')
 boot.copy(bin,0x6000,0,bootEnd-0x6000)
 boot.copy(bin,extraMusic,extraMusic-0x6000)
-console.log(`Extra music occupies ${musicEnd-extraMusic} bytes in bank 2, ${0xb800-musicEnd+extraMusic-0x6800-size('CODE')} bytes free between CODE and DATA`)
+// Count each independently usable span once. Keep format-specific
+// padding separate. Do not count stack, vectors or gaps inside tables.
+const gaps={
+ bank0:16384,bank3:16384,bank4:16384,
+ fixed:extraMusic-0x6800-size('CODE'),opponents:brainLimit-brain,
+ events:lobbyLimit-size('LOBBY'),menus:expressions-menu-size('MENU'),
+ bank7:16384-end7
+}
+const slack={
+ data:0xbb00-fixedEnd,cardPage:0xbc00-0xbbe0,boot:0x6800-bootEnd,
+ loader:0x6040-asm.loaderEnd,music:0xb800-musicEnd,help:guideSlack,
+ profiles:512-(2+20+4*77+2+4*8+4*8*2) // Library in native/poker.h
+}
+const sum=obj=>Object.values(obj).reduce((a,b)=>a+b)
+console.log('Free bank and program spans',gaps,sum(gaps))
+console.log('Other gaps and format padding',slack,sum(slack))
+console.log('Total spare across all regions (bytes)',sum(gaps)+sum(slack))
 bin.fill(0,0xb800,0xb800+size('DATA'))
 const tap=Buffer.concat([file(0,'HEADS UP',basic,10,basic.length),file(3,"HOLD 'EM",title,16384),
- file(3,'128K',bin.subarray(0x6000),0x6000),blk(255,fast),blk(255,banks[3]),blk(255,banks[4]),blk(255,gfx),blk(255,image.subarray(brainBase))])
+ file(3,'128K',bin.subarray(0x6000),0x6000),blk(255,fast.subarray(0x1b00,end7)),blk(255,gfx),blk(255,image.subarray(brainBase))])
 fs.writeFileSync('dist/HeadsUpHoldEm128K.tap',tap)
 console.log(tap.length+' byte tape')
 // Test-only symbols. The web runtime has no access to the game's state.
 const refs=Object.fromEntries([...map.matchAll(/^\s*([\dA-F]{8})  _(\w+)\s+(?:main|expert|match|events|reveal|setup|chips)$/gm)].map(m=>[m[2],parseInt(m[1],16)&0xffff]))
-if((refs.sm&255)>248||asm.brainBytes!==brain)throw Error('Mask alignment or tape length mismatch')
+if(asm.brainBytes!==brain)throw Error('Tape length mismatch')
 console.log('Expert bank code and constants:',brain,'bytes')
 fs.writeFileSync('tools/symbols.json',JSON.stringify(refs,null,2)+'\n')

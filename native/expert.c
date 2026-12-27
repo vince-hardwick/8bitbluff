@@ -99,14 +99,14 @@ static void tendencies(void){
  }
 }
 
-// Four independent board prefixes. Each grid has one byte per rank
-// pair, indexed by two nibbles. The unused padding avoids division.
-// Suit grids account for flushes separately. All scratch is in bank 1.
-__at(0xfb00) u8 grid[4][256];
-__at(0xff00) u8 suited[4][16];
-#define cnt ((u8*)0xff40)
-#define suits ((u8*)0xff50)
-#define single ((u8*)0xff60)
+// One page for each board prefix. The largest rank pair has index
+// CC (ace, ace), so the unused end of each page can also hold its
+// suit scores. Preflop needs no suit grid, leaving space for counts.
+__at(0xfc00) u8 grid[4][256];
+#define cnt (grid[0]+0xd0)
+#define suits (grid[0]+0xe0)
+#define single (grid[0]+0xf0)
+#define suited(k) (grid[k]+0xf0)
 #define pairIndex(a,b) (((a)<<4)|(b))
 static u8 highest,secondRank,wet,paired;
 static u16 boardMask;
@@ -129,7 +129,7 @@ static void upgrade(u8 *g,u8 a,u8 b,u8 value){
 // Populate a grid only from the cards that had appeared when the human
 // acted. A draw counts as live on flop and turn, never on the river.
 static void makeGrid(u8 k){
- u8 *g=grid[k],*f=suited[k],n=k?k+2:0;
+ u8 *g=grid[k],*f=suited(k),n=k?k+2:0;
  u8 i,j,a,b,v,twoTone=0,connected=0;
  highest=secondRank=255;paired=wet=0;boardMask=0;
  for(i=0;i<13;i++)cnt[i]=0;
@@ -197,7 +197,7 @@ u8 likelihood(u8 a,u8 b){
  if(suitOf[a]==suitOf[b]&&tier<5)tier++;
  i8 z=bias[0][tier];
  for(u8 k=1;k<=stage;k++){
-  u8 v=grid[k][ix],f=suited[k][s];
+  u8 v=grid[k][ix],f=suited(k)[s];
   z+=bias[k][max(v,f)];
  }
  return scale[z<=-7?0:z>=7?14:z+7];
@@ -223,7 +223,7 @@ u8 wetBoard,drawOuts,nutBlock,scareCard,holding;
 static u8 tier(u8 a,u8 b){
  u8 v=grid[stage][pairIndex(rankOf[a],rankOf[b])];
  if(!stage)return v;
- u8 f=suited[stage][suitOf[a]*4+suitOf[b]];
+ u8 f=suited(stage)[suitOf[a]*4+suitOf[b]];
  return max(v,f);
 }
 void texture(void){

@@ -1,7 +1,13 @@
 {
   "name": "heads-up-hold-em-128k",
   "private": true, "type": "module",
-  "scripts": { "build": "node build.mjs", "tape": "sh build.sh", "test": "node test.mjs && node table-test.mjs && node expert-test.mjs && node events-test.mjs" },
+  "scripts": {
+    "build": "node build.mjs",
+    "tape": "sh build.sh",
+    "test": "node test.mjs && node table-test.mjs && node expert-test.mjs && node events-test.mjs",
+    "test:exhaustive": "node rank-test.mjs",
+    "test:compare": "node compare-test.mjs"
+  },
   "devDependencies": {
     "z80-emulator": "2.3.0",
     "esbuild": "0.25.12",

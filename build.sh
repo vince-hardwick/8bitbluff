@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 mkdir -p build
+pasmo native/rank.asm build/rank.bin build/rank.sym
 pasmo native/type.asm build/type.bin build/type.sym
 compile() {
  sdcc -mz80 --disable-warning 110 --opt-code-size --codeseg "$1" -c "native/$2.c" -o "build/$2.rel"
@@ -23,7 +24,5 @@ sdcc -mz80 --no-std-crt0 --code-loc 0x6800 --data-loc 0xb800 \
  build/main.rel build/setup.rel build/showdown.rel build/chips.rel \
  build/events.rel build/reveal.rel build/expert.rel build/match.rel -o build/game.ihx
 grep -E '^(_BRAIN|_CODE|_MENU|_LOBBY|_DATA|_INITIALIZED|_HOME)|_entry | _lib ' build/game.map | head -20
-size=$(awk '/^_BRAIN /{print int($5);exit}' build/game.map)
-pasmo --equ EXPERT_SIZE="$size" native/boot.asm build/boot.bin build/boot.sym
 makebin -s 131072 -p build/game.ihx build/game.bin
 node tools/tape.mjs

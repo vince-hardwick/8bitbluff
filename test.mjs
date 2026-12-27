@@ -22,9 +22,19 @@ for(const i of [0,2,4]){
  assert.equal(m.tape[i].length,19)
  assert.equal(m.tape[i].readUInt16LE(12),m.tape[i+1].length-2)
 }
+// Start with dirty memory so a dependency on blank banks cannot hide.
+const unused=[0,3,4]
+for(const i of unused)m.banks[i].fill(0xa5)
+const writePort=m.writePort.bind(m)
+m.writePort=(port,v)=>{
+ writePort(port,v)
+ if(!(port&0x8002))assert(!unused.includes(m.page),'Unexpected paging of bank '+m.page)
+}
 const original=m.screen.slice()
 run(50)
-assert.equal(m.block,11)
+assert.equal(m.block,m.tape.length)
+assert.equal(m.block,9)
+for(const i of unused)assert(m.banks[i].every(b=>b===0xa5))
 assert.equal(r.im,2)
 assert.equal(m.ula,7)
 assert.equal(word(0x5e00),0x58ab)
@@ -147,7 +157,7 @@ for(let i=0;i<48;i++)for(let j=i+1;j<49;j++)for(let k=j+1;k<50;k++)
   }
  }
 assert.equal(count,7462)
-console.log('All 7,462 distinct five-card values passed via native Kev evaluator')
+console.log('All 7,462 distinct five-card values passed via native direct evaluator')
 let seed=700
 function random(n){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed*n/4294967296)}
 const pack=Array.from({length:52},(_,i)=>i)

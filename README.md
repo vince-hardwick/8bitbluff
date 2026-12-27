@@ -107,42 +107,57 @@ Expert considers draw quality, blockers, position and the effective stack left a
 
 ### How it fits
 
-The Z80 shuffles the unseen cards and pairs them at successive offsets on a ring. The first 192 pairs are distinct. Each unseen card appears in almost the same number of pairs. The remaining community cards are drawn without replacement for each trial. This reduces wasted samples and excludes cards held by the CPU or already on the board. The two proposed human cards and the win, loss or split result occupy three bytes per trial in the evaluator's idle scratch space.
+The Z80 shuffles the unseen cards and pairs them at successive offsets on a ring. The first 192 pairs are distinct. Each unseen card appears in almost the same number of pairs. The remaining community cards are drawn without replacement for each trial. This reduces wasted samples and excludes cards held by the CPU or already on the board. The two proposed human cards and the win, loss or split result occupy three bytes per trial in the buffer at 5B80h. Help and the all-in display can reuse that buffer between decisions.
 
 After sampling, fixed code pages in bank 1. In `native/expert.c` each street has a rank grid and a suit grid built from its own board prefix. A four-bit index for each rank allows a pair of ranks to address a byte directly. The game adds small signed scores in log space, then looks up a bounded weight. Two points for a win and one for a split yield weighted equity using only integer arithmetic. This avoids floating-point multiplication per street. At most 192 × 128 × 2 points accumulate, which fits in 16 bits.
 
-To free bank 1, the loader stores the flush table in the gaps of the ordinary rank table. A five-card hand sets at most five bits in a 13-bit rank mask. A flush necessarily has five distinct ranks, so inverting those 13 bits sets eight. The two sets of addresses cannot overlap. The evaluator still reads an exact score in one lookup.
-
+Two ranks fit into a byte as a pair of four-bit numbers. The largest valid pair, ace and ace, uses index CCh. Each 256-byte grid therefore has spare space at the end. The later streets use it for suit scores. The preflop grid uses it for temporary counts.
 
 ## Native engine
 
-Pasmo assembles the bootstrap, keyboard and AY interrupt service, paging, card evaluator, random generator and graphics primitives in `native/boot.asm`. SDCC compiles `native/main.c` into Z80 code including the rules, betting, strategy and probability simulations. No calls into a host language are made. The loader uses the Spectrum ROM's LD-BYTES routine at 0556h. The game then owns the machine and installs its own IM 2 handler.
+Pasmo assembles the bootstrap, keyboard, AY interrupt service, paging, random generator and graphics primitives in `native/boot.asm`, and the shared evaluator in `native/rank.asm`. SDCC compiles the rules, betting, strategy and probability simulations into Z80 code. The loader uses the Spectrum ROM's LD-BYTES routine at 0556h. The game then installs its own IM 2 handler. Fixed code handles all paging so no routine switches out its own instructions.
 
 | RAM bank | Purpose |
 | --- | --- |
-| 0 | Interleaved ordinary and flush ranks using the 13-bit complement for flushes |
-| 1 | Dealing, match scoring, opponent logic, likelihood tables, rank and suit grids |
-| 2 | Fixed upper program code, playlist and two additional scores, state, IM 2 vectors and stack |
-| 3 and 4 | Two sorted tables of 2,444 prime products and 16-bit scores each. The end of bank 3 holds the three Help tabs. The end of bank 4 holds the compressed table background. |
+| 0, 3 and 4 | Entirely free. The tape loader and game leave these banks untouched. |
+| 1 | Dealing, match scoring, opponents, likelihood tables and four Expert grids at FC00h–FFFFh |
+| 2 | Fixed upper program code, playlist and two additional scores, state, card masks, IM 2 vectors and stack |
 | 5 | Standard ULA picture, scratch and saved records, bootstrap and lower program code |
-| 6 | Event screens, all-in display, two bitmap fonts, text renderer, suit glyphs, characters, card backs, chip sprites, a buffer for covered cells, setup menus and showdown text |
-| 7 | Packed startup data, shadow ULA picture, high-bit and rank-mask tables for simulations |
+| 6 | Events, all-in display, fonts, text renderer, sprites and their backing store, Setup and showdown text |
+| 7 | Shadow ULA picture, hand evaluator, Help tabs and packed table and title pictures |
 
-The game caches the 6,912-byte loading picture once at startup. The bitmap occupies 5,120 bytes in bank 1 (E700h–FAFFh) and 1,024 in bank 6 (D700h–DAFFh). Its 768 colour attributes reuse space in bank 7 (DD00h–DFFFh) after the loader has built the rank tables. Returning to the title restores those blocks into the hidden screen in bank 5 before the normal screen swap. This avoids storing a second copy on tape. The main loop handles the return so repeated visits to the title consume no extra stack space.
+### Hand scoring
 
-The original 6,912-byte table picture has long runs of repeated bytes. Encoding each run as a count and a byte reduces it to 1,008 bytes including the literal sections. The Z80 expands it straight into the hidden screen. This frees C000h to DAFFh in bank 6 for the new screens. Fixed RAM handles all paging so no routine switches out its own code.
+Each suit has a 13-bit mask with one bit per rank. A bit present in two masks identifies a pair. Further intersections identify trips and quads. Shifting and intersecting successive ranks finds straights, with a separate check for an ace playing low. The evaluator reads all five, six or seven cards once. Simulations compare the resulting category, principal ranks and kickers directly.
 
-Event settings temporarily replace free-play rules without overwriting them. Eight 16-bit counters per seat follow the original 364 bytes of settings, records and tendencies. Each counter stops at 65,535. The browser still saves the same 512 bytes. During the all-in display the evaluator is idle, so the 44 card and outcome pairs can reuse 88 bytes of its workspace.
+Records still use the original [Cactus Kev hand values](https://suffe.cool/poker/evaluator.html) from 1 to 7,462. The evaluator counts how many combinations precede the chosen ranks. For example, if two different ranks have zero-based positions `i < j`, there are `j × (j − 1) / 2` pairs with a lower top rank, and another `i` with the same top rank. Small precomputed binomial coefficients generalise this to more cards. Removing the ranks already used by a pair or trips leaves the legal kickers in the right order. The flush and high-card calculations skip straights. This frees the 45,712 bytes previously reserved for five-card score tables.
 
-The setup screens in `native/setup.c` compile into the MENU section at E780h in bank 6, above the sprite buffer. Keeping the menu with the graphics leaves more room for gameplay code in fixed RAM. The screen swap runs in fixed RAM and restores bank 6 before control returns to the menu. The tape builder checks the section boundaries. Presets store the same underlying amounts and colours as custom selections, so the saved record layout remains compatible with earlier versions.
+The code at DD00h in bank 7 shares the card index at BB00h in fixed RAM with the draw display. The evaluator uses 16 bytes at BBD0h for suit and rank masks. Bank 7 also supplies byte population counts at DB00h, scoring constants at DC00h and the two highest-bit lookups at DFE0h. At showdown, the game puts the best five cards in comparison order and highlights the decisive rank. In a tie it scores the board separately to check whether both players play the board.
 
-The showdown evaluator implements [Cactus Kev’s five-card method](https://suffe.cool/poker/evaluator.html). Distinct ranks have a unique bit mask. Repeated ranks need their multiplicities, so a prime per rank gives an order-independent product. The Z80 searches the banked product tables and keeps the lowest score across all 21 five-card subsets at showdown. Build tools generate the tables from rank multisets.
+### Pictures, Help and profiles
 
-The tape builder checks all ten example hands against the five-card evaluator. Each Help tab occupies 512 bytes starting at FA00h, FC00h or FE00h in bank 3. The evaluator is idle while Help is open, so the Z80 can copy the selected tab into the evaluator's temporary buffer at 5B80h. This frees the bank window for the font and suit graphics in bank 6. The odds counters and the sample pool live elsewhere and survive the switch.
+The tape still loads a standard 6,912-byte SCREEN$ before the machine code. Bank 7 holds a packed copy for repeat visits to the title. The table and title start at E500h and occupy 547 and 4,148 bytes respectively. At build time `tools/pictures.js` chooses literal runs or copies of previously decoded bytes, allowing a small cost per instruction group to favour longer runs. On the Z80, each group uses up to 64 consecutive LDI instructions to write directly into the hidden picture. No separate unpacking buffer is needed.
 
-Once Kev has settled the pot, the Z80 reuses the simulation evaluator to put each five-card hand in comparison order. It expands paired ranks before kickers and compares the two rows from left to right. On a tie, one more Kev evaluation of the five community cards identifies a shared board hand. Only then does the program page in the text formatter in `native/showdown.c`. Keeping that code in bank 6 means it can draw using the font in the same bank without switching out its own instructions.
+The tape builder checks all ten example hands with the independent reference scorer. Help uses 256 bytes at E000h followed by two 512-byte tabs at E100h and E300h in bank 7. The game copies the selected tab to 5B80h before restoring the font bank. The odds counters and sample pool survive the switch. The all-in display can also reuse 88 bytes of this buffer for 44 possible river cards and their outcomes.
 
-For repeated simulation, the Z80 compares seven cards in one pass over four suit masks. Pair, trip and quad masks come from intersections. Bank 7 supplies population counts and straight highs. This avoids up to 42 five-card evaluations per trial. A native assembly loop builds suit masks with the card lookup page at BB00h. Bank 7 remains accessible to the fast comparator throughout the sampling pass.
+Event settings temporarily replace free-play rules. Eight 16-bit counters per seat follow the original 364 bytes of settings, records and tendencies. Each counter stops at 65,535. The browser still saves the same 512 bytes at 5E00h under the same key.
+
+### RAM budget for v17
+
+The tape builder checks boundaries and reports independently usable spans and smaller gaps separately. Figures are in bytes. They exclude the stack, display buffers, interrupt vectors and holes inside lookup tables.
+
+| Region | v16 | v17 |
+| --- | ---: | ---: |
+| Unused whole banks | 0 | 49,152 |
+| Fixed program | 525 | 2,058 |
+| Opponents and match code | 436 | 5,877 |
+| Events | 693 | 1,717 |
+| Setup and showdown | 171 | 171 |
+| Space beside banked tables and pictures | 896 | 2,217 |
+| Smaller gaps and reserved format padding | 759 | 695 |
+| **Total spare** | **3,480** | **61,887** |
+
+Of the 61,887 spare bytes, 61,192 are in the first six rows. Each of banks 0, 3 and 4 provides a separate 16 KiB span at C000h–FFFFh. The Z80 can map one of these banks into that window at a time.
 
 Until the hands are revealed each seat can use only its own two cards and the public board. The physical deck count is 48 minus the board size. The unseen set includes the two unknown hole cards. There are no burns. The live estimate refines in batches until the player acts or 16,384 deals are sampled. On the river, a shuffled ring of 45 cards with offsets 1 through 22 covers all 990 unordered pairs once, without favouring low ranks in the early samples. With both hands exposed on the turn the 44 possible rivers are enumerated exactly. Other earlier all-in estimates use sampling. Percentages are rounded, and a draw completing need not win.
 
@@ -150,7 +165,7 @@ Until the hands are revealed each seat can use only its own two cards and the pu
 
 Text uses pixel coordinates anywhere in the 256 by 192 bitmap. `tools/tiles.js` defines two original fonts, drawn separately at seven and five pixels high. Each character has eight bytes, starting with the distance to the next letter. A narrow I leaves room for a wider W, while equal-width digits keep the counters aligned. Ten has a separate two-digit design for its card tile and a rotated version for the opposite corner.
 
-The Z80 routine in `native/type.asm` measures a line by adding those distances. It shifts each scanline of a letter across one or two screen bytes and combines the bits with OR so adjacent letters can share a byte. As OR can only set pixels, the game clears a changing strip before drawing new text. The routine follows the Spectrum's interleaved screen addresses when a letter crosses a scanline group. The two 512-byte fonts start at DB00h and DD00h in bank 6. The bootstrap creates the high-bit table directly in bank 7 to make space.
+The Z80 routine in `native/type.asm` measures a line by adding those distances. It shifts each scanline of a letter across one or two screen bytes and combines the bits with OR so adjacent letters can share a byte. As OR can only set pixels, the game clears a changing strip before drawing new text. The routine follows the Spectrum's interleaved screen addresses when a letter crosses a scanline group. The two 512-byte fonts start at DB00h and DD00h in bank 6.
 
 The build reads the 32×32 portraits of Rex, Ace, Ruby and Duke directly from `art/portraits.scr`. The three columns show neutral, pleased and disappointed faces. Only the four central cells change, so the surrounding artwork and every colour attribute stay fixed. The eight reactions retain the existing 3×2 sprite layout in bank 6 at FE50h (432 bytes). The rightmost column repeats the original cells.
 
@@ -162,7 +177,7 @@ The browser has a dedicated Z80 and RAM/port model, with a fast loader for the s
 
 The byte at 5B13h identifies which keyboard group is useful. The web keypad mirrors that group and feeds taps through the same keyboard matrix as physical keys. Letter and number taps wait for the preceding key to be consumed by the interrupt handler. The game only writes the group byte, except to re-use its own setting during live odds. It never requires a response from a browser.
 
-The title uses the same 6,912-byte ULA format as gameplay. Its illustration uses solid inks on black, with a two-colour exception for the heart. The build step draws the lettering at native resolution and corrects mixed-colour cells at contact points between objects. The frame background in bank 6 supplies the table rail and dividers. The status bands, labels and action keys are drawn in Z80 code.
+The title uses the same 6,912-byte ULA format as gameplay. Its illustration uses solid inks on black, with a two-colour exception for the heart. The build step draws the lettering at native resolution and corrects mixed-colour cells at contact points between objects. The packed background in bank 7 supplies the table rail and dividers. The status bands, labels and action keys are drawn in Z80 code.
 
 ## Native AY playlist
 
@@ -198,5 +213,10 @@ The table suite in `table-test.mjs` checks both seats and all twelve character s
 The Expert suite in `expert-test.mjs` intercepts memory reads during a decision, guards the human hole cards, private score, future board and undealt pack, and verifies how the same samples are reweighted. It tests bet sizes, draw classification, traps, turn plans, saved tendencies and short stacks. The two overlaid code sections share the same link image at separate offsets. Their tape blocks are loaded into banks 1 and 6. The tape builder checks the sizes before writing the image.
 
 The event suite in `events-test.mjs` drives all eight events, including victory, defeat, retry, mid-match confirmation, blind increases and separate profiles. It checks the three bet shortcuts and all twelve opponent and skill combinations. An independent five-card scorer checks the exact winning rivers, with assertions on the actual animated bar, every card tile, colour and suit, and the Flying Blind lock.
+
+Two optional release checks run against the actual Z80 tape.
+
+- `npm run test:exhaustive` scores all 2,598,960 five-card combinations and 107,068 six- and seven-card cases against an independent scorer. The latter cover every legal rank multiset with mixed suits, plus a flush variant where possible.
+- `npm run test:compare` needs the v16 commit in local Git history. It checks a v16 save, menu screens, both pictures, 48 opponent decisions and timing against the same emulator. It compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
 
 Earlier release verification also used JSSpeccy 3.2.0 with its Spectrum 128K ROMs, both fast loads and playback of standard tape pulses with ROM load traps disabled. No emulator ROMs are included in this project. Physical hardware remains untested.

@@ -111,8 +111,8 @@ void changeSetting(u8 k);
 void clearPrompt(void);
 
 // Bank 1 entry points. Only fixed RAM may page a different bank in.
-// The evaluator and Help are idle during a decision. Reuse their 640
-// scratch bytes for the two hypothetical cards and result of each deal.
+// During a decision the Help buffer can hold the two hypothetical
+// cards and result of each deal.
 #define DEALS 192
 typedef struct {u8 a,b,result;} Probe;
 #define probes ((Probe*)0x5b80)
@@ -163,5 +163,5 @@ void eventSeat(void);
 u8 allInPanel(u8 previous);
 void luckyFlash(void);
 u16 percent(u16 n);
-// The evaluator and Expert's samples are idle during the exposed turn.
+// Help and Expert's samples are idle during the exposed turn.
 #define rivers ((u8*)0x5b80)
