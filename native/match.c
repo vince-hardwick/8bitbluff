@@ -46,7 +46,7 @@ void scoreMatch(void){
   finished=1;me->matches++;
   if(!winner){
    me->titles++;if(expert)me->expert++;
-   if(eventId&&(!tour(eventId)||roundIndex==3)){
+   if(eventId&&eventId!=LEAGUE&&(!tour(eventId)||roundIndex==3)){
     u16 *wins=&lib.awards[cfg.player][eventId-1];
     if(*wins<65535)(*wins)++;
    }

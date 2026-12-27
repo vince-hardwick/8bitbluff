@@ -52,7 +52,7 @@ Each new match, event round or retry starts a fresh graph. It lasts for the curr
 
 ## Game modes
 
-Press **G** at the title or in setup, then pick a number to preview the stacks, blind schedule and opponent. Enter starts the event. Space goes back. Starting an event during a live match requires confirmation. **S** pauses the event to show the rules or progress. Space resumes and X asks to quit to the modes menu.
+Press **G** at the title or in setup, then pick **1–8** to preview the stacks, blind schedule and opponent. Enter starts the event. Space goes back. Starting an event during a live match requires confirmation. **S** pauses the event to show the rules or progress. Space resumes and X asks to quit to the modes menu.
 
 To return directly to the title screen, press **S** during a match or event, then **T**. Press **Y** to end the match or event, or **N** to stay in the menu. On touch devices, use **Setup** or **Event**, then **Title**. Completed results, saved settings and profiles remain intact. Dealing from the title starts a fresh match.
 
@@ -69,6 +69,25 @@ To return directly to the title screen, press **S** during a match or event, the
 
 Four-round events start each match with fresh stacks. A loss ends the run. Space after a match shows the next opponent or the final result. Enter advances, retries or replays. Each profile keeps a win count for each event on the G screen. Every match also contributes to the usual statistics. An unfinished run lasts for the current session. In an emulator, use a snapshot to save mid-run.
 
+### League
+
+Press **G** then **9** at the title or in Setup. Choose your profile and CPU skill in Setup before starting. Press **Enter** to create a season and see the standings. Each profile has its own season. Changing difficulty later leaves that season at its original level.
+
+You play all eight opponents once in nine rounds. Each match starts with 2,000 chips apiece and 10/20 blinds, doubling every ten hands. Show Odds and the optional decision clock work as usual. Four matches take place per round. One player rests and earns no points. On your bye in round five, press **Enter** to simulate all four matches.
+
+| Key | In the standings |
+| --- | --- |
+| Enter | Play your next fixture or simulate your bye |
+| F | See fixtures and winners. Use 1 and 2 for previous and next rounds, then Space to return. |
+| N | Start a new season at the current Setup skill. Y replaces the old season and keeps your title count. N cancels. |
+| Space | Return to Modes. G then 9 reopens your season from the title or Setup. |
+
+**P, W and L** count matches played, won and lost. A win earns three points and a loss earns zero. **H2H** counts wins against the players currently level with you on points. Those wins break ties. Players still tied share their place. Everyone sharing first at the end earns a league title.
+
+Computer opponents settle each of their 28 fixtures with a best-of-three series. Each showdown deals two cards per player and five community cards. The first player to win two showdowns wins the fixture. Splits are replayed. These quick results use the normal hand scorer and skip betting. They leave your records and the opponents' memory of your play alone.
+
+After a match, **Space** shows the updated standings. A finished season stays available for review. During a match, **S** pauses play. **Space** resumes, **X** asks to leave for the table and **T** asks to return to the title. If you leave or reload mid-match, you replay that fixture from the beginning. Completed rounds stay saved. Hands already paid out still count in your personal records.
+
 ## Help at the table
 
 Press H at the title, during your turn or after a hand. The guide opens on **1 Hands**, with the strongest hand at the top. Every row has an example in your suit colours. **2 Ties** explains kickers, split pots and the ace-low straight. **3 Keys** shows the controls and odds information. The same choices are on the touch keypad.
@@ -77,7 +96,7 @@ Space returns to your hand or result. During play the cards, pot and current odd
 
 ### Timed poker
 
-Press **S** at the title, then **D** or tap **Timer** in Setup. The limit starts at **Off**. Choose 10, 20, 30 or 60 seconds per decision. Your choice is saved for all profiles, free play and all eight events. Set it before entering an event. Changing it during free play takes effect on your next decision.
+Press **S** at the title, then **D** or tap **Timer** in Setup. The limit starts at **Off**. Choose 10, 20, 30 or 60 seconds per decision. Your choice is saved for all profiles, free play, League and all eight events. Set it before entering an event. Changing it during free play takes effect on your next decision.
 
 The clock appears under **YOU** when you can act. It turns red for the final five seconds. It keeps running while you edit a bet, type an amount or change your mind. Toggling music or odds gives you no extra time. Opening Help, Graph, Outs, Records, Setup or the event pause screen suspends the clock. Returning restores the same time, including the fraction of a second.
 
@@ -190,7 +209,7 @@ Pasmo assembles the bootstrap, keyboard, AY interrupt service, paging, random ge
 | --- | --- |
 | 0 | Starting hand tables at C000h–CC8Ah, Match Stats code from CC8Bh, drawing resources at DB00h–E3FFh, match counters in EFE0h–EFFFh and stack history at F000h–FFFFh |
 | 3 | Entirely free. The tape loader and game leave this bank untouched. |
-| 4 | Outs, Help, leaderboard and player records from C000h. They share drawing resources at DB00h–E3FFh |
+| 4 | Outs, Help, leaderboard and records from C000h, shared drawing resources at DB00h–E3FFh and League from E400h |
 | 1 | Dealing, match scoring, opponents, likelihood tables, table effects and Expert scratch space and three board grids at FC00h–FFFFh |
 | 2 | Fixed upper program code, playlist and two additional scores, state, card masks, IM 2 vectors and stack |
 | 5 | Standard ULA picture, scratch and saved records, bootstrap and lower program code |
@@ -237,24 +256,30 @@ The odds calculation checks the keyboard and clock between samples. After the in
 
 The linker places the code from `native/views.c` and `native/outs.c` together in the VIEWS section. The build checks that the combined code fits below DB00h. On the first visit to one of these screens, fixed code copies the fonts, text renderer and header from bank 6. Later visits reuse that copy. Fixed code also fetches portraits from bank 6 and Help text from bank 7 before returning to bank 4.
 
-### RAM budget for v24
+### League storage
+
+The loader places League above the shared drawing resources in bank 4. Loading it separately keeps a second copy of those resources off the tape. Between matches, `native/league.c` uses the idle Help buffer for the draw and standings. For each round it rests one seat and pairs players at equal distances on either side. Rotating the resting seat gives each pair one fixture. The CPU seats rotate at the start of a season.
+
+Each profile uses ten bytes from offset 430 onwards. One byte each stores the number of completed rounds, the skill and the seat rotation. Five bytes hold 36 results, one bit per fixture identifying which player won. Two bytes count titles up to 65,535. The game saves a round once all four results are ready and rebuilds the table from those results. Earlier profiles have no season until you start one.
+
+### RAM budget for v25
 
 The tape builder measures free space in bytes. It excludes the stack, display buffers, interrupt vectors and holes inside lookup tables.
 
-| Region | v23 | v24 |
+| Region | v24 | v25 |
 | --- | ---: | ---: |
 | Bank 0 | 4,021 | 4,021 |
 | Bank 3 | 16,384 | 16,384 |
-| Bank 4 | 10,907 | 7,867 |
-| Fixed program | 6 | 2,368 |
-| Opponents, match code and effects | 540 | 540 |
-| Events | 35 | 35 |
+| Bank 4 | 7,867 | 3,792 |
+| Fixed program | 2,368 | 2,113 |
+| Opponents, match code and effects | 540 | 534 |
+| Events | 35 | 5 |
 | Setup and showdown | 53 | 53 |
 | Space beside banked tables and pictures | 2,217 | 2,217 |
-| Smaller gaps and reserved format padding | 521 | 490 |
-| **Total spare** | **34,684** | **33,975** |
+| Smaller gaps and reserved format padding | 490 | 438 |
+| **Total spare** | **33,975** | **29,557** |
 
-Of the 33,975 spare bytes, 33,485 are in the first eight rows. Bank 3 provides an uninterrupted 16 KiB span at C000h–FFFFh. The Z80 can map one bank into that window at a time. The saved profile area has 82 bytes free.
+Of the 29,557 spare bytes, 29,119 are in the first eight rows. Bank 3 provides an uninterrupted 16 KiB span at C000h–FFFFh. The Z80 can map one bank into that window at a time. The saved profile area has 42 bytes free.
 
 Until the hands are revealed each seat can use only its own two cards and the public board. The physical deck count is 48 minus the board size. The unseen set includes the two unknown hole cards. There are no burns. On the flop and turn the live estimate refines in batches until the player acts or 16,384 deals are sampled. On the river, a shuffled ring of 45 cards with offsets 1 through 22 covers all 990 unordered pairs once, without favouring low ranks in the early samples. With both hands exposed on the turn the 44 possible rivers are enumerated exactly. Other earlier all-in estimates use sampling. Percentages are rounded, and a draw completing need not win.
 
@@ -327,10 +352,12 @@ The event suite in `events-test.mjs` drives all eight events, including victory,
 
 `timer-test.mjs` checks every time limit, the last legal input frame, automatic checks and folds, chip balances, both bet editors, pauses, all eight events and saved settings. It compares odds sampling with the clock on and off on the same flop. The comparison with v16 excludes the new Timer cells in Setup, which this suite checks directly.
 
+`league-test.mjs` reads the fixtures from the Spectrum picture, checks all 36 pairings and verifies every table against a separate list of defeated opponents. It sets up the last call in each match, independently scores both hands in every simulated showdown and checks byes, shared places, titles, restarts, profile isolation and return to play.
+
 Two optional release checks run against the actual Z80 tape.
 
 - `npm run test:exhaustive` scores all 2,598,960 five-card combinations and 107,068 six- and seven-card cases against an independent scorer. The latter cover every legal rank multiset with mixed suits, plus a flush variant where possible.
-- `npm run test:compare` needs the v16 commit in local Git history. It checks a v16 save, unchanged areas of menu screens, both pictures, 36 unchanged postflop decisions and their simulation results, 12 legal opening decisions and timing in the same emulator. Opening decisions can differ because they now use the tables and consume fewer random numbers. It compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
+- `npm run test:compare` needs v16 and v24 in local Git history. It checks a v16 save, a v24 profile with the decision clock on when opening League, unchanged areas of menu screens, both pictures, 36 unchanged postflop decisions and their simulation results, 12 legal opening decisions and timing in the same emulator. Opening decisions can differ because they now use the tables and consume fewer random numbers. It compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
 
 After building the tape, run `npm run test:compare -- --openings` with the v20 tag available. This compares the opening decision routine for one fixed seed per class at each level against the full counts, with no betting history. These are mean absolute errors in percentage points before deliberate judgement errors, and mean emulated times without interrupts. The thinking pose still lasts at least 22 frames (about 440 ms).
 

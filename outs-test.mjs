@@ -244,9 +244,26 @@ label(8,32,'RIVER')
 hit(' ',openWithOuts);hit('C',13)
 assert.equal(read(s.street),5)
 hit('O',13);hit('C',9);hit('O',9)
-boot()
-hit('G',21);hit('1',22);hit('\r',33);hit('C',eventOpenWithOuts)
-hit('O',40);hit(' ',eventOpenWithOuts)
+// Replay both Championship deals at the random generator's entry.
+// The refresh register mixes instruction timing into each new shuffle.
+for(const [seed,price] of [[166,0],[231,40]]){
+ boot()
+ hit('G',21);hit('1',22)
+ const memory=m.readMemory.bind(m)
+ m.readMemory=a=>{
+  if(a===0x6043){
+   m.readMemory=memory
+   m.banks[5].set([142,seed,206,127],0x1b06)
+  }
+  return memory(a)
+ }
+ const prompt=price?(33|64):eventOpenWithOuts
+ hit('\r',33);hit('C',prompt)
+ assert.equal(read(s.street),3)
+ assert.equal(word(s.price),price)
+ hit('O',40);hit(' ',prompt)
+ assert.equal(word(s.price),price)
+}
 boot()
 hit('G',21);hit('6',22);hit('\r',26)
 // The deal mixes in keyboard timing. The opponent may check or bet.

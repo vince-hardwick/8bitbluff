@@ -33,7 +33,7 @@ m.writePort=(port,v)=>{
 const original=m.screen.slice()
 run(50)
 assert.equal(m.block,m.tape.length)
-assert.equal(m.block,11)
+assert.equal(m.block,12)
 for(const i of unused)assert(m.banks[i].every(b=>b===0xa5))
 assert.equal(r.im,2)
 assert.equal(m.ula,7)

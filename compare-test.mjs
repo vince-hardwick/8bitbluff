@@ -36,6 +36,15 @@ assert.equal(save[12],2)
 assert.equal(save[22+7],1)
 assert.deepEqual(boot(current,save).m.saved,save)
 console.log('v16 setup and completed hand survived reload in all 512 profile bytes')
+const timed=boot(path=>execFileSync('git',['show','v24:'+path]))
+for(const [key,mode] of [['S',5],['D',5],['5',5],['\r',2],['F',9]])timed.wait(key,mode)
+const previous=timed.m.saved.slice()
+assert.equal(previous[429],10)
+const upgraded=boot(current,previous)
+upgraded.wait('G',21)
+upgraded.wait('9',42)
+assert.deepEqual(upgraded.m.saved,previous)
+console.log('Opening League preserves the whole v24 save, including the timer and played hand')
 function run(read,benchmark=false){
  const s=JSON.parse(read('tools/symbols.json'))
  const {m,r,wait,frames}=boot(read)
@@ -46,8 +55,9 @@ function run(read,benchmark=false){
    const image=m.screen.slice()
    // Setup now has a line-up arrow and keeps the character names
    // and style in separate colour rows. Table and Timer use row 10.
-   if(mode===5){
-    for(const [x,y,w] of [[30,5,1],[8,6,5],[8,7,5],[23,6,7],[23,7,7],[23,8,7],[2,10,13],[17,10,11]]){
+   // The Modes caption includes 9 League.
+   if(mode===5||mode===21){
+    for(const [x,y,w] of mode===21?[[8,20,16]]:[[30,5,1],[8,6,5],[8,7,5],[23,6,7],[23,7,7],[23,8,7],[2,10,13],[17,10,11]]){
      const base=(y&24)*256+(y&7)*32+x
      for(let j=base;j<base+2048;j+=256)image.fill(0,j,j+w)
      image.fill(0,6144+y*32+x,6144+y*32+x+w)

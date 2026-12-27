@@ -8,6 +8,18 @@ Two players compete for a pot of virtual chips. The game treats hidden cards as 
 
 Play between two seats from their starting stacks until one wins all the chips or the match is abandoned. Each round of a multi-round event is a separate match.
 
+**League season**
+
+Nine rounds in which the player and all eight opponents each meet once. A win earns three points. Players level on points are ranked by wins against the others on those points. Anyone still tied shares the place and, for first place, the league title.
+
+**Fixture**
+
+One scheduled match in a league round. The player plays a full match. Two computer opponents settle their fixture by winning two showdowns, replaying splits.
+
+**Bye**
+
+The one round in a season when a player has no fixture. A bye earns no points.
+
 **Chip lead**
 
 The difference between the two stacks at the start of a match or after a hand has been paid out. Equal stacks are level.

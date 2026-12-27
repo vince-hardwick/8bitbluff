@@ -16,7 +16,8 @@ typedef unsigned long u32;
 enum { BUSY, TITLE, PLAY, SIZE, NUMERIC, SETUP, NAME, BOARD, CONFIRM, AGAIN, BACK, CHECK, FACING_ALL, OPEN,
        RESUME, NEW_MATCH, BLINDS, STACKS, SUITS, HELP, TITLE_HELP, EVENTS, EVENT_PREVIEW,
        EVENT_PAUSE, EVENT_END, EVENT_NEXT, BLIND_PLAY, BLIND_ALL, BLIND_CHECK, BLIND_OPEN, EVENT_DONE, EVENT_HAND, BLIND_HAND,
-       EVENT_PLAY, EVENT_ALL, EVENT_CHECK, EVENT_OPEN, LINEUP, TABLE_STYLE, GRAPH, OUTS_VIEW, OUTS_PAGES };
+       EVENT_PLAY, EVENT_ALL, EVENT_CHECK, EVENT_OPEN, LINEUP, TABLE_STYLE, GRAPH, OUTS_VIEW, OUTS_PAGES,
+       LEAGUE_INTRO, LEAGUE_TABLE, LEAGUE_FIXTURES, LEAGUE_PAUSE, LEAGUE_FINAL, LEAGUE_BYE };
 #define HAS_OUTS 64
 #define music byte(0x5b04)
 #define fx byte(0x5b05)
@@ -74,6 +75,10 @@ typedef struct {
  u8 opportunities,aggression,faced,folds,checked,stabs,shown,weak;
 } Reads;
 typedef struct {
+ u8 played,skill,offset,results[5]; // skill 1..3, zero means no season yet
+ u16 titles;
+} Season;
+typedef struct {
  u16 sig;
  Config cfg;
  Record tab[4];
@@ -82,7 +87,9 @@ typedef struct {
  u16 awards[4][8]; // One counter per event per profile, after the v14 data.
  u8 felt; // Appended after the awards. Old saves contain zero (Classic).
  u8 seconds; // One shared decision limit. Zero keeps untimed play.
+ Season league[4];
 } Library;
+typedef char SaveMustFit[sizeof(Library)<=512?1:-1];
 enum { CLASSIC, MIDNIGHT, CASINO, ROYAL, MONOCHROME, FELTS };
 void colourTable(u8 theme,u8 dealt);
 void tableOptions(void);
@@ -141,7 +148,7 @@ void learn(void);
 u8 decide(void);
 
 enum { REX, ACE, RUBY, DUKE, PEARL, SPIKE, TESS, IVY, CAST_SIZE };
-enum { FREE_PLAY, CHAMPIONSHIP, EXPERT_CUP, CHIP_CHAIR, SUDDEN_DEATH, COMEBACK, FLYING_BLIND, HIGH_ROLLER, CLEAN_SWEEP };
+enum { FREE_PLAY, CHAMPIONSHIP, EXPERT_CUP, CHIP_CHAIR, SUDDEN_DEATH, COMEBACK, FLYING_BLIND, HIGH_ROLLER, CLEAN_SWEEP, LEAGUE };
 // Match presets live outside the saved settings. Only ordinary play
 // uses the user's stack sizes, blind schedule, CPU and skill.
 extern u8 eventId,roundIndex;
@@ -184,6 +191,10 @@ extern u8 temp[7];
 u16 outScore(u8 n);
 u8 identifyOuts(void);
 void showOuts(void);
+u8 leagueMenu(void);
+u8 league(void);
+u8 leaguePause(void);
+void leagueResult(void);
 u8 casual(u8 power);
 u8 eventMenu(void);
 void eventResult(void);

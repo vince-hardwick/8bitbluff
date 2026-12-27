@@ -99,7 +99,7 @@ static void menu(void){
   else put(204,y*8,7,"-");
  }
  rule(19);
- centred(162,"1 - 8   VIEW EVENT",SMALL|CYAN);
+ centred(162,"1-8 EVENTS    9 LEAGUE",SMALL|CYAN);
  centred(177,"SPACE   GAME SETUP",WHITE);
 }
 static void rivals(u8 id,u8 current){
@@ -140,6 +140,7 @@ u8 eventMenu(void){
   menu();swap();
   u8 k=get(EVENTS);
   if(k==' ')return 0;
+  if(k=='9'){if(leagueMenu())return 1;continue;}
   if(k<'1'||k>'8')continue;
   u8 id=k-'0';
   configureEvent(id,0);

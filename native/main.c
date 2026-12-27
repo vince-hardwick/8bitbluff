@@ -340,7 +340,9 @@ void seat(u8 p){
  u8 active=!handDone&&!locked&&actor==p&&((stack[0]&&stack[1])||current[0]!=current[1]);
  u8 top=y*8;
  put(40,top+1,active?(p?88:104):(p?PINK:CYAN),p?faces[who]:me->name);
- if(p&&eventId)eventSeat();
+ if(p&&eventId==LEAGUE){
+  put(40,19,SMALL|GOLD,"RD ");number(roundIndex+1);text("/9");
+ }else if(p&&eventId)eventSeat();
  else put(40,top+11,SMALL|7,p?"CPU":"YOU");
  if(btn==p){at(9,y+1);sprite(0xffdc,2,2);}
  if(!handDone&&current[p]){
@@ -674,16 +676,44 @@ void showStats(void){
 // The bank 4 screens use the same permanent copy of the typefaces.
 // The first visit uses the hidden screen as a transfer buffer.
 static u8 viewsReady;
-static void openView(void (*drawView)(void)){
+static void prepareViews(void){
  timing=0;
  if(!viewsReady){proc(0x6070);viewsReady=1;}
  else page(4);
+}
+u8 leagueMenu(void){
+ prepareViews();
+ u8 play=league();
+ page(6);
+ return play;
+}
+static void openView(void (*drawView)(void)){
+ prepareViews();
  drawView();
  page(6);
 }
+static void returnToLeague(void){
+ playing=finished=eventId=roundIndex=0;
+ copy((u8*)&choice,(u8*)&cfg,sizeof(Config));
+ if(!leagueMenu()&&!eventMenu())settings();
+}
+static void pauseLeagueMatch(void){
+ for(;;){
+  prepareViews();
+  u8 action=leaguePause();
+  page(6);
+  if(action=='X'){returnToLeague();return;}
+  if(action!='T'||confirmTitle())return;
+ }
+}
 u8 special(u8 k){
  switch(k){
-  case 'S':timing=0;if(eventId)pauseEvent();else settings();return 1;
+  case 'S':
+   timing=0;
+   if(eventId==LEAGUE)pauseLeagueMatch();
+   else if(eventId)pauseEvent();
+   else settings();
+   return 1;
   case 'L':openView(leaderboard);return 1;
   case 'G':showStats();return 1;
   case 'H':openView(guide);return 1;
@@ -894,6 +924,7 @@ void settle(void){
   for(u8 i=2+street;i<7;i++)me->bestCards[i]=NOT;
  }
  page(1);learn();scoreMatch();
+ if(finished&&eventId==LEAGUE){page(4);leagueResult();}
  page(0);recordStats();page(6);
 }
 
@@ -996,12 +1027,15 @@ void result(void){
   }
   payout();
  }
- if(finished&&eventId)centred(169," SPACE  EVENT RESULT ",SMALL|96);
+ if(finished&&eventId)centred(169,eventId==LEAGUE?" SPACE  LEAGUE TABLE ":" SPACE  EVENT RESULT ",SMALL|96);
  else centred(169,finished?" SPACE  NEW MATCH ":"  SPACE   NEXT HAND  ",SMALL|96);
  bottom();
  swap();key=0;
  u8 k=get(!eventId?AGAIN:finished?EVENT_DONE:eventId==FLYING_BLIND?BLIND_HAND:EVENT_HAND);
- if(finished&&eventId&&(k==' '||k==13||k=='S')){eventResult();return;}
+ if(finished&&eventId&&(k==' '||k==13||k=='S')){
+  if(eventId==LEAGUE)returnToLeague();else eventResult();
+  return;
+ }
  if(k==' '||k==13){if(finished)newMatch();else newHand();}
  else special(k);
 }
@@ -1012,7 +1046,7 @@ u8 confirmTitle(void){
  clearPrompt();
  centred(164,"RETURN TO TITLE?  Y/N",GOLD);
  if(playing&&!finished)
-  centred(180,eventId?"THIS ENDS YOUR EVENT":"THIS ENDS YOUR MATCH",SMALL|WHITE);
+  centred(180,eventId==LEAGUE?"REPLAY THIS FIXTURE LATER":eventId?"THIS ENDS YOUR EVENT":"THIS ENDS YOUR MATCH",SMALL|WHITE);
  swap();
  u8 k;
  do{k=get(CONFIRM);}while(k!='Y'&&k!='N'&&k!=' ');

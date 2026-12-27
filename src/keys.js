@@ -24,6 +24,7 @@ const setupKeys=(action,restart=false)=>['Game setup',[
 const apply=[cancel,[enter,'Apply','mint']]
 const presets=labels=>labels.map((label,i)=>[String(i+1),label])
 const guide=exit=>['Help',[[['1','Hands'],['2','Ties'],['3','How to play']],[exit]]]
+const leagueControls=[['F','Fixtures'],['N','New season'],[space,'Modes']]
 const panels={
  1:['Game keys',[[deal,modes],[setup,records,help]]],
  2:play('Call','Raise'),
@@ -63,7 +64,7 @@ const panels={
   [['1','Championship'],['2','Expert Cup']],
   [['3','Chip & chair'],['4','Sudden death'],['5','Comeback']],
   [['6','Flying blind'],['7','High roller'],['8','Clean sweep']],
-  [[space,'Setup']]
+  [['9','League','yellow'],[space,'Setup']]
  ]],
  22:['Event details',[[back,[enter,'Start','mint']]]],
  23:['Event paused',[[[space,'Resume','mint'],title,['X','Quit','rose']]]],
@@ -95,7 +96,13 @@ const panels={
   [['5','First'],['0','Latest'],back]
  ]],
  40:['Outs',[[back]]],
- 41:['Outs',[[['1','Previous'],['2','Next']],[back]]]
+ 41:['Outs',[[['1','Previous'],['2','Next']],[back]]],
+ 42:['League',[[[space,'Modes'],[enter,'Start','mint']]]],
+ 43:['Standings',[[[enter,'Play match','mint']],leagueControls]],
+ 44:['Fixtures',[[['1','Previous'],['2','Next'],[space,'Table']]]],
+ 45:['League paused',[[[space,'Resume','mint'],title,['X','Leave match','rose']]]],
+ 46:['Final standings',[leagueControls]],
+ 47:['Your bye',[[[enter,'Simulate round','mint']],leagueControls]]
 }
 // Bit 6 comes from the Spectrum only when this decision allows Outs.
 for(const mode of [2,11,12,13,33,34,35,36]){
