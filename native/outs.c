@@ -121,8 +121,14 @@ u8 identifyOuts(void){
 
 // Keep the cards in suit order within each result. The two arrays
 // together occupy 611 bytes of the 640-byte idle Help buffer.
-typedef struct {u8 kind,risk,length,cards[7];} Row;
+#define CARDS_PER_ROW 7
+#define ROWS_PER_PAGE 7
+typedef struct {u8 kind,risk,length,cards[CARDS_PER_ROW];} Row;
 __at(0x5c10) Row lines[47];
+// SDCC 4.5 only warns on a failed static assertion. A negative array
+// bound stops the build without allocating any memory on the Spectrum.
+typedef char OutsCardsMustFitBeforeRows[sizeof outCards<=0x5c10-0x5b80 ? 1 : -1];
+typedef char OutsRowsMustFitBeforeProfiles[sizeof lines<=0x5e00-0x5c10 ? 1 : -1];
 
 // High-card changes are never outs, so row zero can distinguish a
 // shared pair from one made with a hole card.
@@ -140,7 +146,7 @@ static u8 groupCards(u8 count){
   for(u8 i=0;i<count;i++){
    Out *o=&outCards[i];
    if(o->kind!=kind||o->risk!=risk)continue;
-   if(!line||line->length==7){
+   if(!line||line->length==CARDS_PER_ROW){
     line=&lines[used++];
     line->kind=kind;line->risk=risk;line->length=0;
    }
@@ -162,16 +168,17 @@ static void drawOuts(u8 count,u8 used,u8 first){
  put(96,16,CYAN,"BOARD");strip(17,2,board,street);
  put(8,32,GOLD,street==3?"TURN":"RIVER");
  num(56,32,WHITE,count);text(" OF ");number(50-street);text(" IMPROVE");
- if(used>7){
-  put(184,32,CYAN,"PAGE ");number(1+first/7);glyph('/');number((used+6)/7);
-  put(8,184,first?WHITE:7,"1 PREV");put(80,184,first+7<used?WHITE:7,"2 NEXT");
+ if(used>ROWS_PER_PAGE){
+  put(184,32,CYAN,"PAGE ");number(1+first/ROWS_PER_PAGE);glyph('/');
+  number((used+ROWS_PER_PAGE-1)/ROWS_PER_PAGE);
+  put(8,184,first?WHITE:7,"1 PREV");put(80,184,first+ROWS_PER_PAGE<used?WHITE:7,"2 NEXT");
  }
  rule(5);
  if(!count){
   centred(80,"NO OUTS ON THE NEXT CARD",WHITE);
   centred(96,cats[category(myscore)],CYAN);
  }
- for(u8 i=0;i<7&&first+i<used;i++){
+ for(u8 i=0;i<ROWS_PER_PAGE&&first+i<used;i++){
   Row *line=&lines[first+i];
   u8 y=6+2*i;
   put(8,y*8+1,SMALL|WHITE,line->kind==BOARD_PAIR?"BOARD PAIR":cats[line->kind]);
@@ -191,10 +198,10 @@ void showOuts(void){
  for(;;){
   drawOuts(count,used,first);
   for(;;){
-   u8 k=get(used>7?OUTS_PAGES:OUTS_VIEW);
+   u8 k=get(used>ROWS_PER_PAGE?OUTS_PAGES:OUTS_VIEW);
    if(k==' '||k==13)return;
-   if(k=='1'&&first){first-=7;break;}
-   if(k=='2'&&first+7<used){first+=7;break;}
+   if(k=='1'&&first){first-=ROWS_PER_PAGE;break;}
+   if(k=='2'&&first+ROWS_PER_PAGE<used){first+=ROWS_PER_PAGE;break;}
   }
  }
 }

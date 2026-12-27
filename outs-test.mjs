@@ -10,15 +10,21 @@ let m=new Spectrum(tape)
 const read=a=>m.readMemory(a)
 const write=(a,n)=>m.writeMemory(a,n)
 const cards=str=>str.split(' ').map(([r,u])=>'23456789TJQKA'.indexOf(r)+13*'shcd'.indexOf(u))
+const describe=hand=>hand.map(c=>'23456789TJQKA'[c%13]+'shcd'[Math.floor(c/13)]).join(' ')
+const openWithOuts=13|64,eventOpenWithOuts=36|64
 for(let i=0;i<60;i++)m.frame()
+
+function setVisibleCards(deal){
+ const visible=cards(deal)
+ visible.forEach((c,i)=>write(i<2?s.h+i:s.board+i-2,c))
+ write(s.street,visible.length-2)
+ return visible
+}
 
 // Enter the same banked routine the Spectrum screen uses. Supply only
 // the player's cards followed by the shared board, in deal order.
 function identify(deal){
- const visible=cards(deal)
- visible.slice(0,2).forEach((c,i)=>write(s.h+i,c))
- visible.slice(2).forEach((c,i)=>write(s.board+i,c))
- write(s.street,visible.length-2)
+ setVisibleCards(deal)
  assert(s.identifyOuts,'Tape has no native outs analysis')
  m.writePort(0x7ffd,28)
  const r=m.cpu.regs
@@ -99,7 +105,7 @@ function pick(n){
 for(let i=0;i<320;i++){
  const left=deck.slice(),hand=[]
  while(hand.length<5+i%2)hand.push(...left.splice(pick(left.length),1))
- checks.push(hand.map(c=>'23456789TJQKA'[c%13]+'shcd'[Math.floor(c/13)]).join(' '))
+ checks.push(describe(hand))
 }
 for(const deal of checks){
  const list=identify(deal)
@@ -169,25 +175,23 @@ function verifyList(visible,result){
 }
 boot()
 hit(' ',2)
-hit('C',13+64)
+hit('C',openWithOuts)
 label(209,153,'O=OUTS',1)
 assert.equal(m.screen[6144+19*32+26],112,'Inverted O key hint')
 const flop=[read(s.h),read(s.h+1),read(s.board),read(s.board+1),read(s.board+2)]
-const deal=flop.map(c=>'23456789TJQKA'[c%13]+'shcd'[Math.floor(c/13)]).join(' ')
+const deal=describe(flop)
 const result=riskReference(deal)
 const opened=hit('O',40)
 label(8,32,'TURN')
 label(56,32,result.length+' OF 47 IMPROVE')
 verifyList(flop,result)
-hit(' ',13+64)
+hit(' ',openWithOuts)
 console.log('Native flop screen and return passed, opening frames',opened)
 
 function fixture(deal){
- const visible=cards(deal)
+ const visible=setVisibleCards(deal)
  const value=best(visible)
  write(s.myscore,value&255);write(s.myscore+1,value>>8)
- visible.forEach((c,i)=>write(i<2?s.h+i:s.board+i-2,c))
- write(s.street,visible.length-2)
  return visible
 }
 const turn='Kc Tc Ac 9s Jc 8d'
@@ -201,7 +205,7 @@ assert.equal(verifyList(turnCards,riskReference(turn)),8)
 label(184,32,'PAGE 2/2')
 hit('1',41)
 assert.deepEqual(m.screen,first)
-hit(' ',13+64)
+hit(' ',openWithOuts)
 console.log('All 31 turn improvements, including a royal flush, passed over two pages')
 fixture('As Ks Qs Js Ts')
 hit('O',40)
@@ -219,12 +223,12 @@ console.log('Help lists Outs and the eligible streets')
 boot()
 hit(' ',2);hit('O',2)
 hit('R',3);hit('O',3);hit(' ',2)
-hit('C',13+64)
+hit('C',openWithOuts)
 const word=a=>read(a)+256*read(a+1)
 const bytes=(a,n)=>Array.from({length:n},(_,i)=>read(a+i))
 const hand=()=>[...m.saved,...bytes(s.deck,52),...bytes(s.h,4),...bytes(s.board,5),
  word(s.price),word(s.pot),word(s.stack),word(s.stack+2)]
-hit('B',13);hit('O',13);hit('B',13+64)
+hit('B',13);hit('O',13);hit('B',openWithOuts)
 for(let i=0;i<130&&word(s.tries)<32;i++)m.frame()
 const before=hand(),samples=word(s.tries)
 assert(samples>=32)
@@ -241,27 +245,27 @@ for(let i=0;i<60;i++)m.frame()
 assert.equal(word(s.tries),paused)
 assert(paused>=samples)
 m.readMemory=mem
-hit(' ',13+64)
+hit(' ',openWithOuts)
 assert(word(s.tries)>=paused)
 assert.deepEqual(hand(),before)
 hit('O',40)
 assert.deepEqual(m.screen,page)
-hit(' ',13+64)
-hit('G',39);hit(' ',13+64);hit('H',19);hit(' ',13+64)
+hit(' ',openWithOuts)
+hit('G',39);hit(' ',openWithOuts);hit('H',19);hit(' ',openWithOuts)
 assert.deepEqual(hand(),before)
 console.log('Hidden information, odds resumption, bet editor, graph, Help and profile passed')
 
 boot()
-hit(' ',2);hit('C',77);hit('C',77)
+hit(' ',2);hit('C',openWithOuts);hit('C',openWithOuts)
 assert.equal(read(s.street),4)
 hit('O',40)
 label(8,32,'RIVER')
-hit(' ',77);hit('C',13)
+hit(' ',openWithOuts);hit('C',13)
 assert.equal(read(s.street),5)
 hit('O',13);hit('C',9);hit('O',9)
 boot()
-hit('G',21);hit('1',22);hit('\r',33);hit('C',36+64)
-hit('O',40);hit(' ',36+64)
+hit('G',21);hit('1',22);hit('\r',33);hit('C',eventOpenWithOuts)
+hit('O',40);hit(' ',eventOpenWithOuts)
 boot()
 hit('G',21);hit('6',22);hit('\r',26);hit('C',26);hit('C',29)
 assert.equal(read(s.street),3)
