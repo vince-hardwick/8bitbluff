@@ -2,6 +2,41 @@
 #include "poker.h"
 #include "../build/turn.h"
 
+// Each table uses the same bitmap. Change only the colour cells of
+// the rail, cloth, vacancies and trim before revealing the screen.
+// The last four columns inside the rail are reserved for moving chips.
+typedef struct {u8 cloth,trim,band,rule;} Finish;
+static const Finish finish[]={
+ {0,4,8,1},
+ {8, CYAN,8,5},
+ {16,GOLD,16,2},
+ {24,GOLD,24,3},
+ {0,WHITE,56,7}
+};
+void colourTable(u8 theme,u8 dealt){
+ const Finish *f=&finish[theme];
+ u8 *a=(u8*)0x5800;
+ // Cache these bytes before the loops. SDCC can otherwise advance
+ // the struct pointer on each iteration of the two divider writes.
+ u8 x,y,trim=f->trim,rule=f->rule,cloth=f->cloth;
+ for(x=4;x<32;x++)a[x]=theme==MONOCHROME?56:f->band+(a[x]==14?6:7);
+ for(x=0;x<32;x++){
+  a[x+16*32]=a[x+22*32]=rule;
+ }
+ for(y=1;y<16;y++){
+  u8 *row=a+y*32;
+  if(y==5||y==11){
+   for(x=0;x<8;x++)row[x]=trim;
+   for(x=y==5?26:24;x<32;x++)row[x]=trim;
+  }else if(y>5&&y<11){
+   row[0]=row[31]=trim;
+   for(x=1;x<=26;x+=5)row[x]=cloth;
+   for(x=2+5*dealt;x<26;x+=5)
+    row[x]=row[x+1]=row[x+2]=row[x+3]=cloth+(trim&7);
+  }else row[11]=row[19]=trim;
+ }
+}
+
 // Hand-drawn 16-pixel rows inside the centre of each original portrait.
 // Each row spans two cells. Leave skin colours, hair, hats and ears in
 // place. From top to bottom the variations are eyelids, eyes turned

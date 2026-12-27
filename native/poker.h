@@ -16,7 +16,7 @@ typedef unsigned long u32;
 enum { BUSY, TITLE, PLAY, SIZE, NUMERIC, SETUP, NAME, BOARD, CONFIRM, AGAIN, BACK, CHECK, FACING_ALL, OPEN,
        RESUME, NEW_MATCH, BLINDS, STACKS, SUITS, HELP, TITLE_HELP, EVENTS, EVENT_PREVIEW,
        EVENT_PAUSE, EVENT_END, EVENT_NEXT, BLIND_PLAY, BLIND_ALL, BLIND_CHECK, BLIND_OPEN, EVENT_DONE, EVENT_HAND, BLIND_HAND,
-       EVENT_PLAY, EVENT_ALL, EVENT_CHECK, EVENT_OPEN, LINEUP };
+       EVENT_PLAY, EVENT_ALL, EVENT_CHECK, EVENT_OPEN, LINEUP, TABLE_STYLE };
 #define music byte(0x5b04)
 #define fx byte(0x5b05)
 #define seed (*(volatile u32*)0x5b06)
@@ -79,7 +79,12 @@ typedef struct {
  u16 end;
  Reads reads[4];
  u16 awards[4][8]; // One counter per event per profile, after the v14 data.
+ u8 felt; // Appended after the awards. Old saves contain zero (Classic).
 } Library;
+enum { CLASSIC, MIDNIGHT, CASINO, ROYAL, MONOCHROME, FELTS };
+void colourTable(u8 theme,u8 dealt);
+void tableOptions(void);
+void previewTable(u8 theme);
 #define put(x,y,a,s) do{ px(x,y); ink=(a);text(s); }while(0)
 #define num(x,y,a,n) do{ px(x,y); ink=(a);number(n); }while(0)
 

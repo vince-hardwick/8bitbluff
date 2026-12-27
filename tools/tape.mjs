@@ -438,7 +438,7 @@ const gaps={
 const slack={
  data:0xbb00-fixedEnd,cardPage:0xbc00-0xbbe0,boot:0x6800-bootEnd,
  loader:0x6040-asm.loaderEnd,music:0xb800-musicEnd,help:guideSlack,
- profiles:512-(2+20+4*77+2+4*8+4*8*2) // Library in native/poker.h
+ profiles:512-(2+20+4*77+2+4*8+4*8*2+1) // Library in native/poker.h
 }
 const sum=obj=>Object.values(obj).reduce((a,b)=>a+b)
 console.log('Free bank and program spans',gaps,sum(gaps))

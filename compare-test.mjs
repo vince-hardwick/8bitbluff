@@ -45,9 +45,9 @@ function run(read){
   if([5,1,21,22].includes(mode)){
    const image=m.screen.slice()
    // Setup now has a line-up arrow and keeps the character names
-   // and style in separate colour rows. Check those in test.mjs.
+   // and style in separate colour rows. The new Table setting uses row 10.
    if(mode===5){
-    for(const [x,y,w] of [[30,5,1],[8,6,5],[8,7,5],[23,6,7],[23,7,7],[23,8,7]]){
+    for(const [x,y,w] of [[30,5,1],[8,6,5],[8,7,5],[23,6,7],[23,7,7],[23,8,7],[2,10,13]]){
      const base=(y&24)*256+(y&7)*32+x
      for(let j=base;j<base+2048;j+=256)image.fill(0,j,j+w)
      image.fill(0,6144+y*32+x,6144+y*32+x+w)

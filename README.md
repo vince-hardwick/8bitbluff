@@ -4,6 +4,8 @@ Heads-up Texas Hold’em for virtual chips on a ZX Spectrum 128K. The web page r
 
 ## Play
 
+[Play the current release in your browser](https://spectrum-poker-128k.adroitjet512.chatgpt.site) or run `npm start` in the project folder with Node.js 22 or later and open [localhost](http://127.0.0.1:8080). The built game is included. Each browser address keeps its own profiles.
+
 On a Spectrum emulator, select the original ZX Spectrum 128K, mount `dist/HeadsUpHoldEm128K.tap` and choose Tape Loader. Start tape playback if required. On a physical machine, use a TAP player or a standard-speed TAP to audio conversion and the EAR input. The title picture arrives before the remaining banks. Wait for the tape to finish before pressing a key. The BASIC loader needs paging enabled. The three tape headers read `HEADS UP`, `HOLD 'EM` and `128K` in order.
 
 On touch devices and narrow tabs, tap the keys below the picture in portrait or alongside it in landscape. The keypad follows the active native prompt, including amounts and player names. Tap R to choose a raise, then N for an exact total. Confirm the typed amount, then confirm the bet. The larger desktop layout retains the keyboard-only view.
@@ -15,6 +17,7 @@ On touch devices and narrow tabs, tap the keys below the picture in portrait or 
 | S during an event | See the current round, resume or quit |
 | T in Setup or Event pause | Return to the title. Y confirms and N cancels. |
 | S in free play | Set player profile, name, portraits, chip stacks, blind levels, doubling interval, difficulty, AY audio, tips and suit colours |
+| 0 in Setup | Preview a table with 1 to 5. Enter applies it and Space cancels. |
 | H | Open the hand rankings, tie-breaks and controls |
 | L | See the leaderboard, then use 1 through 4 for a player's records |
 | C | Check or call |
@@ -88,9 +91,12 @@ Press S to open setup. The number next to your name identifies your profile. All
 | 7 | Start with 500, 1,000, 2,000 or 5,000 chips each. A sets both stacks to a custom amount. Use 5 and 6 for separate amounts. |
 | 8 | Set the number of hands between blind increases (0 to 999) |
 | 9 | Choose Classic, 4-Colour, Mono or Red/Blue. Use R, T, Y and U to adjust individual suits. |
+| 0 | Choose a table theme independently of suit colours. |
 | Q, W, E | Toggle music, sound effects and Show Odds independently |
 
-In the three preset menus, select a preset with 1 to 4. Enter applies the preview and Space cancels. Enter on the main setup screen starts or resumes play. When a match is in progress, N offers a restart. Changes to profile, blinds, stacks or doubling interval need a new match. Declining the restart keeps the original match and retains your appearance, sound and odds preferences.
+Press **0** in Setup and choose **1 Classic** (the original green outline), **2 Midnight** (blue and cyan), **3 Casino** (red and gold), **4 Royal** (magenta and gold) or **5 Monochrome** (black, white and grey). The preview uses a fixed example hand. Enter saves the table for all profiles and events. Space cancels. You can change it in the middle of a free game without restarting. Portraits, chips, action prompts and suit colours stay independent.
+
+In the blinds, stacks and suits menus, select a preset with 1 to 4. Enter applies the preview and Space cancels. Enter on the main setup screen starts or resumes play. When a match is in progress, N offers a restart. Changes to profile, blinds, stacks or doubling interval need a new match. Declining the restart keeps the original match and retains your appearance, sound and odds preferences.
 
 Numeric fields accept digits, D to erase and Enter to accept. Player names use up to six letters and 0 to erase. Blind increases double both blinds after the chosen number of completed hands. Set the interval to zero to keep the blinds fixed. A round gold D marks the dealer. The dealer posts the small blind and acts first preflop. Only the shorter stack can be put at risk. Uncalled amounts return to their owner.
 
@@ -160,22 +166,26 @@ The tape builder checks all ten example hands with the independent reference sco
 
 Event settings temporarily replace free-play rules. Eight 16-bit counters per seat follow the original 364 bytes of settings, records and tendencies. Each counter stops at 65,535. The browser still saves the same 512 bytes at 5E00h under the same key.
 
-### RAM budget for v19
+### Table colours
+
+The Spectrum stores eight by eight pixels of ink and paper colours in one attribute byte. The renderer reuses the original table bitmap, then changes just the attributes of the cloth, rails, empty spaces and trim before showing a frame. That saves four extra pictures and keeps the card faces intact. The preview uses fixed cards so browsing themes never touches the deck. The setting takes one byte at offset 428 in the 512-byte save. Old profiles start on Classic.
+
+### RAM budget for v20
 
 The tape builder checks boundaries and reports independently usable spans and smaller gaps separately. Figures are in bytes. They exclude the stack, display buffers, interrupt vectors and holes inside lookup tables.
 
-| Region | v18 | v19 |
+| Region | v19 | v20 |
 | --- | ---: | ---: |
 | Unused whole banks | 49,152 | 49,152 |
-| Fixed program | 812 | 729 |
-| Opponents, match code and effects | 3,014 | 1,106 |
-| Events | 1,717 | 433 |
-| Setup and showdown | 171 | 53 |
+| Fixed program | 729 | 265 |
+| Opponents, match code and effects | 1,106 | 637 |
+| Events | 433 | 38 |
+| Setup and showdown | 53 | 53 |
 | Space beside banked tables and pictures | 2,217 | 2,217 |
-| Smaller gaps and reserved format padding | 609 | 606 |
-| **Total spare** | **57,692** | **54,296** |
+| Smaller gaps and reserved format padding | 606 | 605 |
+| **Total spare** | **54,296** | **52,967** |
 
-Of the 54,296 spare bytes, 53,690 are in the first six rows. Each of banks 0, 3 and 4 provides a separate 16 KiB span at C000h–FFFFh. The Z80 can map one of these banks into that window at a time.
+Of the 52,967 spare bytes, 52,362 are in the first six rows. Each of banks 0, 3 and 4 provides a separate 16 KiB span at C000h–FFFFh. The Z80 can map one of these banks into that window at a time.
 
 Until the hands are revealed each seat can use only its own two cards and the public board. The physical deck count is 48 minus the board size. The unseen set includes the two unknown hole cards. There are no burns. The live estimate refines in batches until the player acts or 16,384 deals are sampled. On the river, a shuffled ring of 45 cards with offsets 1 through 22 covers all 990 unordered pairs once, without favouring low ranks in the early samples. With both hands exposed on the turn the 44 possible rivers are enumerated exactly. Other earlier all-in estimates use sampling. Percentages are rounded, and a draw completing need not win.
 
@@ -221,7 +231,7 @@ The first score lives in `native/rags.asm`. In bank 2, `native/playlist.asm` hol
 
 ## Build and test
 
-Use Node.js 22 or later and npm ci. The checked-in tape can be played without a compiler. Rebuilding the native binary also requires Pasmo 0.5.3, SDCC 4.5.0 and makebin on PATH.
+Use Node.js 22 or later and `npm ci`. On Windows, use WSL or another POSIX shell for the native build. Use `npm start` to play locally from the checked-in files without installing any dependencies. The checked-in tape can be played without a compiler. Rebuilding the native binary also requires Pasmo 0.5.3, SDCC 4.5.0 and makebin on PATH.
 
 ```sh
 npm ci
@@ -230,7 +240,9 @@ npm run build
 npm test
 ```
 
-Serve dist as static files. Only the emulator, tape, HTML and emulator licences ship. The test harness uses symbols produced by the tape build and a reference scorer excluded from the web bundle. Tests cover both fonts at all eight horizontal offsets, both orientations of 10, all 7,462 hand values, seven-card comparisons, exact river totals, hidden information, live draw messages in screen RAM, keyboard play, keypad group transitions, payout frames for wins, folds, all-ins and splits, 10,368 frames of music including track changes, mute, resume and effects priority, saved records, bank flips and writes to the displayed ULA page.
+Serve `dist/` as static files. The emulator, tape, HTML, stylesheet and emulator licences ship together. The web build uses the same tape as a physical Spectrum. For a new release, update the version query in `dist/index.html` and `src/browser.js` together before rebuilding. The test harness uses symbols produced by the tape build and a reference scorer excluded from the web bundle. Tests cover both fonts at all eight horizontal offsets, both orientations of 10, all 7,462 hand values, seven-card comparisons, exact river totals, hidden information, live draw messages in screen RAM, keyboard play, keypad group transitions, payout frames for wins, folds, all-ins and splits, 10,368 frames of music including track changes, mute, resume and effects priority, saved records, bank flips and writes to the displayed ULA page.
+
+The theme suite in `themes-test.mjs` loads the tape in the emulator and checks the colour cells on both dividers, card faces, the saved byte, cancellation, a live hand and event play.
 
 The table suite in `table-test.mjs` checks both seats and all 24 character states, including split pots, each possible chip value under five stack settings, and each step of the growing pot. It compares every animation frame and the restored screen with the expected bitmap and attributes.
 

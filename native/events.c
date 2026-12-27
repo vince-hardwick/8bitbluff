@@ -13,9 +13,29 @@ static const char *const traits[]={
  "WEIGHS POT ODDS. BETS FOR VALUE.",
  "READS YOUR BETS. ADAPTS TO YOU."
 };
+extern const char *const finishes[];
 void setupHint(void){
+ label(16,10,'0',"TABLE");
+ put(69,81,SMALL|CYAN,finishes[lib.felt]);
  put(8,185,SMALL|CYAN,"G MODES   T TITLE");
  right(244,185,SMALL|7,traits[choice.villain]);
+}
+// A preview never writes the selected style to the saved record until Enter.
+void tableOptions(void){
+ u8 t=lib.felt;
+ for(;;){
+  previewTable(t);
+  for(u8 i=0;i<FELTS;i++){
+   hotkey(i<3?8+88*i:8+88*(i-3),i<3?17:19,'1'+i,i==t?96:112);
+   ink=i==t?GREEN:WHITE;text(finishes[i]);
+  }
+  put(10,169,96," ENTER  APPLY ");right(246,169,WHITE,"SPACE  CANCEL");
+  swap();
+  u8 k=get(TABLE_STYLE);blip(CLICK);
+  if(k==' ')return;
+  if(k==13){lib.felt=t;return;}
+  if(k>='1'&&k<='5')t=k-'1';
+ }
 }
 static const char *const titles[]={
  "CHAMPIONSHIP","EXPERT CUP","CHIP AND A CHAIR","SUDDEN DEATH",

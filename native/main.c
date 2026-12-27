@@ -353,10 +353,31 @@ void poolDisplay(u16 total){
  if(!paid)pile(total,10,GOLD);
 }
 
+const char *const finishes[]={"CLASSIC","MIDNIGHT","CASINO","ROYAL","MONOCHROME"};
+static const u8 railInk[]={4,CYAN,GOLD,GOLD,WHITE};
+static void finishTable(u8 theme,u8 dealt){
+ if(theme){page(1);colourTable(theme,dealt);page(6);}
+}
+// Use a fixed example flop. Looking at a theme must not deal any
+// real cards, read a hidden hand or advance the random generator.
+void previewTable(u8 theme){
+ proc(0x605e);
+ at(17,0);ink=15;paint(156);
+ right(247,0,15,"TABLE PREVIEW");
+ portrait(choice.villain,0,1);portrait(lib.tab[choice.player].face,0,12);
+ put(40,10,PINK,faces[choice.villain]);put(40,98,CYAN,"YOU");
+ card(12,1,NOT,0);card(16,1,NOT,0);
+ card(12,12,12,0);card(16,12,25,0);
+ put(80,41,SMALL|7,"FLOP");put(136,40,GOLD,"POT 120");
+ for(u8 i=0;i<5;i++)card(2+i*5,6,i<3?i*16+2:55,1);
+ centred(89,"ONE PAIR",SMALL|railInk[theme]);
+ finishTable(theme,3);
+}
 static void handLabel(void){
- if(street&&visibleBoard==street)centred(89,cats[category(myscore)],SMALL|4);
+ u8 colour=SMALL|railInk[lib.felt];
+ if(street&&visibleBoard==street)centred(89,cats[category(myscore)],colour);
  else if(!street&&!hiding)
-  centred(89,rankOf[h[0][0]]==rankOf[h[0][1]]?"PAIR":suitOf[h[0][0]]==suitOf[h[0][1]]?"SUITED":"OFFSUIT",SMALL|4);
+  centred(89,rankOf[h[0][0]]==rankOf[h[0][1]]?"PAIR":suitOf[h[0][0]]==suitOf[h[0][1]]?"SUITED":"OFFSUIT",colour);
 }
 void table(u16 total){
  page(6);proc(0x605e);
@@ -367,9 +388,8 @@ void table(u16 total){
  at(15,5);ink=5;paint(184);
  poolDisplay(total);
  for(u8 i=0;i<5;i++)card(2+5*i,6,i<visibleBoard?board[i]:55,1);
- // Continue the green rail through the label. White here would run into
- // the bottom edge of the community cards in the row immediately above.
- if(handDone&&folded==NOT)centred(89,"SHOWDOWN",SMALL|4);
+ finishTable(lib.felt,visibleBoard);
+ if(handDone&&folded==NOT)centred(89,"SHOWDOWN",SMALL|railInk[lib.felt]);
  else handLabel();
 }
 void draw(void){table(handDone?lastPot:pot);}
@@ -932,7 +952,8 @@ void settings(void){
    if(cfg.level!=2)expert=0;
    return;
   }
-  changeSetting(k);
+  if(k=='0')tableOptions();
+  else changeSetting(k);
   // Persist applied settings immediately. During a live match keep
   // changes to the seat and betting structure pending until confirmed.
   if(!active)copy((u8*)&cfg,(u8*)&choice,sizeof(Config));
@@ -1095,6 +1116,7 @@ void initialize(void){
   cfg.sb=10;cfg.bb=20;cfg.st[0]=cfg.st[1]=2000;
  }
  cfg.player&=3;cfg.villain%=CAST_SIZE;cfg.level%=3;
+ if(lib.felt>=FELTS)lib.felt=CLASSIC;
  for(i=0;i<4;i++)lib.tab[i].face%=CAST_SIZE;
  me=&lib.tab[cfg.player];
  music=cfg.musicOn;
