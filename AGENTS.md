@@ -1,3 +1,7 @@
+## Communication
+
+End every turn by stating your recommended next action.
+
 ## Agent skills
 
 ### Issue tracker
