@@ -1,7 +1,8 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {Spectrum} from './src/machine.js'
-import {faces,rankTiles} from './tools/tiles.js'
+import {rankTiles} from './tools/tiles.js'
+import {controls,raster} from './tools/spectrum-test.mjs'
 import {best,groups} from './tools/kev.js'
 
 const tape=readFileSync('dist/HeadsUpHoldEm128K.tap')
@@ -116,28 +117,7 @@ for(const deal of checks){
 }
 console.log('Exact draws and risk flags passed',{deals:checks.length,outs,comparisons,worstCycles:worst})
 
-function hit(key,mode){
- const prompts=Array.isArray(mode)?mode:[mode]
- m.key(key,true);m.frame();m.key(key,false);m.frame()
- for(let i=2;i<350;i++){
-  if(prompts.includes(read(0x5b13))&&!read(0x5b02))return i
-  m.frame()
- }
- assert.fail('After '+key+' expected '+mode+' got '+read(0x5b13))
-}
-const raster=(x,y)=>((y&192)<<5)|((y&7)<<8)|((y&56)<<2)|(x>>3)
-function label(x,y,value,size=0){
- const font=faces[size]
- for(const ch of String(value)){
-  const i=(ch.charCodeAt(0)-32)*8
-  assert(font[i])
-  for(let dy=0;dy<7-size*2;dy++)for(let dx=0;dx<font[i];dx++){
-   const bit=m.screen[raster(x+dx,y+dy)]&(128>>((x+dx)&7))
-   if(!!bit!==!!(font[i+dy+1]&(128>>dx)))assert.fail(value+' at '+(x+dx)+','+(y+dy))
-  }
-  x+=font[i]
- }
-}
+const {hit,label}=controls(()=>m)
 function boot(){
  m=new Spectrum(tape)
  for(let i=0;i<65;i++)m.frame()

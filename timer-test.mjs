@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {faces} from './tools/tiles.js'
+import {controls} from './tools/spectrum-test.mjs'
 
 const tape=readFileSync('dist/HeadsUpHoldEm128K.tap')
 const symbols=JSON.parse(readFileSync('tools/symbols.json'))
@@ -16,27 +16,7 @@ function boot(save){
  advance(65)
  assert.equal(panel(),1)
 }
-function hit(key,mode){
- m.key(key,true);m.frame();m.key(key,false);m.frame()
- for(let i=2;i<350;i++){
-  if(read(0x5b13)===mode&&!read(0x5b02))return i
-  m.frame()
- }
- assert.fail('After '+key+' expected '+mode+' got '+read(0x5b13))
-}
-const raster=(x,y)=>((y&192)<<5)|((y&7)<<8)|((y&56)<<2)|(x>>3)
-function label(x,y,value,size=0){
- const font=faces[size]
- for(const ch of String(value)){
-  const i=(ch.charCodeAt(0)-32)*8
-  assert(font[i])
-  for(let dy=0;dy<7-size*2;dy++)for(let dx=0;dx<font[i];dx++){
-   const bit=m.screen[raster(x+dx,y+dy)]&(128>>((x+dx)&7))
-   if(!!bit!==!!(font[i+dy+1]&(128>>dx)))assert.fail(value+' at '+(x+dx)+','+(y+dy))
-  }
-  x+=font[i]
- }
-}
+const {hit,until,label}=controls(()=>m)
 
 boot()
 hit('S',5)
@@ -61,13 +41,6 @@ console.log('Decision clock presets, persistence and invalid setting recovery pa
 
 const word=name=>read(symbols[name])+256*read(symbols[name]+1)
 const balance=()=>[word('stack'),read(symbols.stack+2)+256*read(symbols.stack+3)]
-function until(mode,limit=360){
- for(let i=0;i<=limit;i++){
-  if(panel()===mode&&!read(0x5b02))return i
-  m.frame()
- }
- assert.fail('Expected prompt '+mode+', got '+panel())
-}
 boot(old)
 hit(' ',2)
 advance(520)
@@ -262,3 +235,23 @@ const normal=flopSamples(false),running=flopSamples(true)
 assert.deepEqual(running.cards,normal.cards)
 console.log('Odds samples over eight seconds on the same flop',normal.samples,running.samples)
 assert(running.samples>=0.97*normal.samples,'Clock redraws should preserve odds throughput')
+
+// A queued Help request can reach the decision loop after the last tick.
+// A new call typed while the table returns must never override expiry.
+function tap(key){
+ m.key(key,true);m.frame();m.key(key,false)
+}
+boot(timed)
+hit(' ',2)
+advance(490)
+tap('B')
+advance(7)
+hit('H',19)
+advance(60)
+tap(' ')
+advance(5)
+tap('C')
+advance(220)
+assert.equal(read(symbols.folded),0,'A key during the return from Help cannot override expiry')
+assert.deepEqual(balance(),[1990,2010])
+console.log('No late call during a last-frame Help redraw')

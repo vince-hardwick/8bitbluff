@@ -60,7 +60,10 @@ void hotkey(u8 x,u8 row,u8 code,u8 colour){
  px(x+13,row*8);ink=WHITE;
 }
 void wait(u8 n){while(n--)vsync();}
-// The interrupt inserts NOT in the keyboard slot when time runs out.
+// The interrupt posts TIME_UP in the keyboard slot. A bet total needs
+// a separate value outside the chip range, distinct from Space (CANCEL).
+#define TIME_UP 255
+#define BET_EXPIRED 65534u
 #define secondsLeft byte(0x5b1c)
 #define subTick byte(0x5b1d)
 #define timing byte(0x5b1e)
@@ -612,7 +615,7 @@ u16 enterNumber(u8 row,u16 old,u16 lo,u16 up){
  while(1){
   bar(row,BLACK);num(111,row*8,GOLD,v);glyph('_');swap();
   k=get(NUMERIC);
-  if(k==NOT)return 0; // A live bet always has a positive minimum.
+  if(k==TIME_UP)return BET_EXPIRED;
   if(k==' ')return CANCEL;
   if(k==13&&v>=lo&&v<=up)return v;
   if(k=='D'){fresh=0;v/=10;}
@@ -646,7 +649,7 @@ u16 betMenu(void){
   put(17,176,96," ENTER  CONFIRM ");right(239,176,WHITE,"SPACE  CANCEL");
   swap();
   k=get(SIZE);
-  if(k==NOT)return CANCEL;
+  if(k==TIME_UP)return BET_EXPIRED;
   if(k==' ')return 0;
   if(k==13)return v;
   if(k=='M'||k=='D')v=minimum;
@@ -659,18 +662,20 @@ u16 betMenu(void){
    centred(146,"TYPE TOTAL",SMALL|7);
    centred(185,"D ERASE       ENTER OK       SPACE BACK",SMALL|CYAN);
    u16 edited=enterNumber(20,v,minimum,ceiling);
-   if(!edited)return CANCEL;
+   if(edited==BET_EXPIRED)return BET_EXPIRED;
    if(edited!=CANCEL)v=edited;
   }
  }
 }
 void showStats(void){
+ timing=0;
  proc(0x606a);matchStats();page(6);
 }
 // The bank 4 screens use the same permanent copy of the typefaces.
 // The first visit uses the hidden screen as a transfer buffer.
 static u8 viewsReady;
 static void openView(void (*drawView)(void)){
+ timing=0;
  if(!viewsReady){proc(0x6070);viewsReady=1;}
  else page(4);
  drawView();
@@ -678,7 +683,7 @@ static void openView(void (*drawView)(void)){
 }
 u8 special(u8 k){
  switch(k){
-  case 'S':if(eventId)pauseEvent();else settings();return 1;
+  case 'S':timing=0;if(eventId)pauseEvent();else settings();return 1;
   case 'L':openView(leaderboard);return 1;
   case 'G':showStats();return 1;
   case 'H':openView(guide);return 1;
@@ -715,6 +720,12 @@ static u8 chooseMove(u8 timed){
   if(eventId)group=(eventId==FLYING_BLIND?BLIND_PLAY:EVENT_PLAY)+
                      (price?(ceiling>high?0:1):high?2:3);
   if(oddsOn&&(street==3||street==4))group|=HAS_OUTS;
+  // A pause key can wait behind a redraw until the last tick. Never
+  // reopen an expired decision or play a key typed on the way back.
+  if(timed&&!timing&&k){
+   if(!secondsLeft)return TIME_UP;
+   key=0;
+  }
   panel=group;
   timing=timed;
   u16 since=frames;
@@ -728,21 +739,17 @@ static u8 chooseMove(u8 timed){
    else if(oddsOn)tips();else vsync();
   }
   k=get(panel);
-  if(k==NOT)return NOT;
+  if(k==TIME_UP)return TIME_UP;
   if(k=='O'&&(group&HAS_OUTS)){
-   timing=0;
    openView(showOuts);continue;
   }
   if(k=='F'&&price)return 'F';
   if(k=='C')return 'C';
   if(k=='R'&&ceiling>high){
    desired=betMenu();
-   if(desired==CANCEL)return NOT;
+   if(desired==BET_EXPIRED)return TIME_UP;
    if(desired)return 'R';
   }
-  // Hold the fractional second through secondary screens. Music,
-  // odds, cancelling an edit and unrecognised keys never stop time.
-  if(k=='H'||k=='L'||k=='S'||k=='G')timing=0;
   if(special(k)&&!playing)return 'X';
  }
 }
@@ -753,8 +760,8 @@ u8 human(void){
  subTick=50;
  u8 move=chooseMove(lib.seconds);
  timing=0;
- if(key==NOT)key=0;
- if(move!=NOT)return move;
+ if(key==TIME_UP)key=0;
+ if(move!=TIME_UP)return move;
  drawClock();
  for(u8 y=17;y<24;y++)bar(y,BLACK);
  centred(144,"TIME UP",GOLD);
