@@ -16,7 +16,7 @@ typedef unsigned long u32;
 enum { BUSY, TITLE, PLAY, SIZE, NUMERIC, SETUP, NAME, BOARD, CONFIRM, AGAIN, BACK, CHECK, FACING_ALL, OPEN,
        RESUME, NEW_MATCH, BLINDS, STACKS, SUITS, HELP, TITLE_HELP, EVENTS, EVENT_PREVIEW,
        EVENT_PAUSE, EVENT_END, EVENT_NEXT, BLIND_PLAY, BLIND_ALL, BLIND_CHECK, BLIND_OPEN, EVENT_DONE, EVENT_HAND, BLIND_HAND,
-       EVENT_PLAY, EVENT_ALL, EVENT_CHECK, EVENT_OPEN };
+       EVENT_PLAY, EVENT_ALL, EVENT_CHECK, EVENT_OPEN, LINEUP };
 #define music byte(0x5b04)
 #define fx byte(0x5b05)
 #define seed (*(volatile u32*)0x5b06)
@@ -102,6 +102,7 @@ void rule(u8 y);
 void pile(u16 value,u8 bottom,u8 colour);
 u8 units(u16 value);
 void portrait(u8 who,u8 x,u8 y);
+void reaction(u8 who,u8 pleased,u8 x,u8 y);
 void blip(u8 type);
 u8 get(u8 mode);
 #define CANCEL 65535u
@@ -128,7 +129,7 @@ void observe(u8 move);
 void learn(void);
 u8 decide(void);
 
-enum { REX, ACE, RUBY, DUKE };
+enum { REX, ACE, RUBY, DUKE, PEARL, SPIKE, TESS, IVY, CAST_SIZE };
 enum { FREE_PLAY, CHAMPIONSHIP, EXPERT_CUP, CHIP_CHAIR, SUDDEN_DEATH, COMEBACK, FLYING_BLIND, HIGH_ROLLER, CLEAN_SWEEP };
 // Match presets live outside the saved settings. Only ordinary play
 // uses the user's stack sizes, blind schedule, CPU and skill.

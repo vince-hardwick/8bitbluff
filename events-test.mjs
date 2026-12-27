@@ -63,7 +63,7 @@ for(let i=0;i<100&&word(s.current)!==50;i++)m.frame()
 assert.equal(word(s.current),50)
 console.log('Bet presets, legal minimums, effective stacks, cancel and confirm passed')
 
-// Probe the identical decision with all four seats and each skill.
+// Probe the identical decision with all eight opponents and each skill.
 // The sample and the cost of a call stay fixed when a portrait changes.
 boot()
 write(s.stage,1);write(s.actor,1);write(s.btn,0);write(s.raises,0)
@@ -71,7 +71,7 @@ put(s.pot,120);put(s.price,0);put(s.high,0);put(s.minimum,20);put(s.ceiling,2000
 for(let level=0;level<3;level++){
  write(s.lib+12,level)
  const rates=[]
- for(let face=0;face<4;face++){
+ for(let face=0;face<8;face++){
   write(s.lib+21,face)
   const totals=[]
   for(const power of [23,90]){
@@ -90,10 +90,31 @@ for(let level=0;level<3;level++){
   }
   rates.push(totals)
  }
- console.log('Raises out of 100 at skill',level,'[weak, strong] for Rex, Ace, Ruby, Duke',rates)
+ console.log('Raises out of 100 at skill',level,'[weak, strong] in line-up order',rates)
  assert(rates[2][0]>rates[0][0])
  assert(rates[3][1]<rates[1][1])
  assert(rates[0][1]>rates[0][0])
+ assert(rates[5][0]>rates[2][0]) // Spike applies even more pressure than Ruby
+ assert(rates[4][1]<rates[6][1]) // Pearl checks more strong hands than Tess
+ assert(rates[6][0]===0)
+}
+// Same river, same bet, same equity and the same random draw.
+// Pearl will pay for a marginal call. Tess needs 34% to call 60 into 120.
+write(s.stage,3);write(s.raises,1)
+put(s.high,60);put(s.price,60);put(s.minimum,120)
+function move(face,eq,roll=50){
+ write(s.lib+21,face);write(s.rangeEq,eq)
+ return call('styledPolicy',roll)
+}
+assert.equal(move(4,30),'C')
+assert.equal(move(6,33),'F')
+assert.equal(move(6,34),'C')
+assert.equal(move(5,18,12),'R')
+assert.equal(word(s.desired),240)
+put(s.ceiling,60)
+for(let face=4;face<8;face++){
+ assert.equal(move(face,20,0),'F')
+ assert.equal(move(face,85,0),'C')
 }
 const enter='\r'
 const cfg=s.eventCfg,award=(id,profile=0)=>word(s.lib+364+16*profile+2*(id-1))

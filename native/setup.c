@@ -70,9 +70,10 @@ void showSetup(u8 mode){
  portrait(r->face,2,4);
  portrait(choice.villain,18,4);
  for(u8 y=4;y<=10;y++){at(15,y);ink=1;paint(184);}
- label(56,5,'3',"YOU");put(69,51,CYAN,faces[r->face]);
- label(184,5,'4',"CPU");put(197,51,PINK,faces[choice.villain]);
- put(184,61,SMALL|GOLD,styles[choice.villain]);
+ label(56,5,'3',"YOU");put(69,49,CYAN,faces[r->face]);
+ label(184,5,'4',"CPU");at(30,5);ink=5;paint(186);
+ put(197,49,PINK,faces[choice.villain]);
+ put(184,59,SMALL|GOLD,styles[choice.villain]);
  label(16,9,'E',"SHOW ODDS");toggle(93,72,choice.guide);
  label(136,9,'5',"CPU SKILL");put(201,72,PINK,levels[choice.level]);
  rule(11);
@@ -193,13 +194,36 @@ void suitMenu(void){
  }
 }
 
+static void caption(u8 centre,u8 y,u8 colour,const char *s){
+ ink=colour;px(centre-width(s)/2,y);text(s);
+}
+static void lineup(void){
+ static const char *const shortStyle[]={"TIGHT","BALANCED","AGGRESSIVE","TRAPPER"};
+ head("THE LINEUP");
+ for(u8 i=0;i<CAST_SIZE;i++){
+  u8 x=4+8*(i&3),y=i<4?3:13,chosen=choice.villain==i;
+  portrait(i,x-2,y);
+  hotkey((x-3)*8,y-1,'1'+i,chosen?96:112);
+  caption(x*8,y*8+40,chosen?GREEN:i<4?CYAN:GOLD,faces[i]);
+  caption(x*8,y*8+51,SMALL|7,i<4?shortStyle[i]:styles[i]);
+ }
+ rule(11);rule(21);
+ put(9,178,WHITE,"1-8  CHOOSE YOUR OPPONENT");
+ right(247,178,CYAN,"SPACE BACK");
+ swap();
+ u8 k;
+ do{k=get(LINEUP);}while(k!=' '&&(k<'1'||k>'8'));
+ if(k!=' ')choice.villain=k-'1';
+ blip(CLICK);
+}
+
 void changeSetting(u8 k){
  Record *r=&lib.tab[choice.player];
  switch(k){
   case '1':choice.player=(choice.player+1)&3;break;
   case '2':rename(r);break;
-  case '3':r->face=(r->face+1)&3;break;
-  case '4':choice.villain=(choice.villain+1)&3;break;
+  case '3':r->face=(r->face+1)%CAST_SIZE;break;
+  case '4':lineup();break;
   case '5':choice.level=(choice.level+1)%3;break;
   case '6':pairs(0);break;
   case '7':pairs(1);break;

@@ -81,7 +81,8 @@ Press S to open setup. The number next to your name identifies your profile. All
 | Key | Setting |
 | --- | --- |
 | 1, 2 | Cycle profiles or rename the selected profile |
-| 3, 4 | Change your portrait or the CPU character |
+| 3 | Cycle through all eight portraits for your profile |
+| 4 | Open the opponent line-up. Press 1 to 8 to pick a rival or Space to go back. |
 | 5 | Cycle Rookie, Regular and Expert |
 | 6 | Select 5/10, 10/20, 25/50 or 50/100 blinds. A sets the big blind to twice the small blind. Use 5 and 6 to enter each amount separately. |
 | 7 | Start with 500, 1,000, 2,000 or 5,000 chips each. A sets both stacks to a custom amount. Use 5 and 6 for separate amounts. |
@@ -91,7 +92,7 @@ Press S to open setup. The number next to your name identifies your profile. All
 
 In the three preset menus, select a preset with 1 to 4. Enter applies the preview and Space cancels. Enter on the main setup screen starts or resumes play. When a match is in progress, N offers a restart. Changes to profile, blinds, stacks or doubling interval need a new match. Declining the restart keeps the original match and retains your appearance, sound and odds preferences.
 
-Numeric fields accept digits, D to erase and Enter to accept. Player names use up to six letters and 0 to erase. Blind increases double both blinds after the chosen number of completed hands. Set the interval to zero to keep the blinds fixed. The dealer posts the small blind and acts first preflop. Only the shorter stack can be put at risk. Uncalled amounts return to their owner.
+Numeric fields accept digits, D to erase and Enter to accept. Player names use up to six letters and 0 to erase. Blind increases double both blinds after the chosen number of completed hands. Set the interval to zero to keep the blinds fixed. A round gold D marks the dealer. The dealer posts the small blind and acts first preflop. Only the shorter stack can be put at risk. Uncalled amounts return to their owner.
 
 Records are kept per player slot. The board sorts by match wins and then by hands won. VPIP measures hands where the player voluntarily invested chips before the flop. PFR measures hands where they raised before the flop. Best hand is the strongest five-card hand reached, including a hand later folded. A lower Kev rank is stronger. Bad beats record the largest outright win chance above 50% that was lost, at the all-in decision or before the river for an ordinary showdown. Lucky wins reverse the two seats.
 
@@ -99,7 +100,18 @@ The browser stores the 512-byte region at 5E00h in local storage. The native gam
 
 ## Opponents
 
-Use 4 in setup to pick an opponent in free play. Rex plays fewer hands and bets big with strong cards. Ace balances bluffs and value bets. Ruby contests more pots and tries to steal the blinds. Duke slow-plays strong hands and sets up check-raises. Skill is separate from personality, so each style is available on all three levels.
+Press S, then 4 in free play to see the eight rivals. The current selection is green. Press the number beside a portrait or tap it in the browser. Space leaves your selection unchanged. Choose Rookie, Regular or Expert separately with 5 in Setup. The eight events retain their original opponents, rounds and awards.
+
+| Key | Opponent | What to look for |
+| --- | --- | --- |
+| 1 | Rex | Plays fewer hands and bets big with strong cards. |
+| 2 | Ace | Balances bluffs and value bets. |
+| 3 | Ruby | Contests more pots and tries to steal the blinds. |
+| 4 | Duke | Slow-plays strong hands and sets up check-raises. |
+| 5 | Pearl | Calls with marginal hands, often checks a winner and rarely bluffs. |
+| 6 | Spike | Opens aggressively and can re-raise a bluff when there are chips left to win. |
+| 7 | Tess | Compares estimated equity with the price of a call. Usually bets half or three quarters of the pot for value. |
+| 8 | Ivy | Probes after a check, bluffs more against frequent folders and tries to induce bets from aggressive players. |
 
 ## Playing against Expert
 
@@ -107,7 +119,7 @@ Press S and use 5 to select Expert. The three levels still sample 32, 96 and 192
 
 Expert uses a range, a set of possible hands with different likelihoods. A preflop re-raise gives more weight to strong starting hands. A big call on a two-suit flop can also give weight to a flush draw. A later card can complete that draw, but the flop call is always evaluated using only the flop. A check leaves some room for slow play. A raise leaves some room for a bluff.
 
-Each player slot retains its own observations. Alongside VPIP and PFR, the game counts postflop aggression, folds when facing a CPU bet, attacks after a CPU check and river bets revealed with high card or just a pair on the board. That last statistic is a proxy for bluffing. Intent cannot be observed. Folded hands provide no private card evidence. The new counters update on completed hands at every level and influence Expert only. They occupy 32 previously unused bytes in the saved area. Each pair of counters halves after 160 opportunities so the model can adapt as play changes.
+Each player slot retains its own observations. Alongside VPIP and PFR, the game counts postflop aggression, folds when facing a CPU bet, attacks after a CPU check and river bets revealed with high card or just a pair on the board. That last statistic is a proxy for bluffing. Intent cannot be observed. Folded hands provide no private card evidence. The counters update after completed hands at every level. Ivy uses them on all three levels. All eight opponents use them for Expert hand estimates. They occupy 32 previously unused bytes in the saved area. Each pair of counters halves after 160 opportunities so the model can adapt as play changes.
 
 Expert considers draw quality, blockers, position and the effective stack left after calling. It can induce a bet on a dry board, check-raise, slow-play, semi-bluff, bet again when the next card is threatening or abandon a missed draw. Bet sizes range from a third of the pot to an effective all-in. The opponent uses approximate likelihoods and a short plan across betting rounds. It can misread a line or lose a hand.
 
@@ -148,22 +160,22 @@ The tape builder checks all ten example hands with the independent reference sco
 
 Event settings temporarily replace free-play rules. Eight 16-bit counters per seat follow the original 364 bytes of settings, records and tendencies. Each counter stops at 65,535. The browser still saves the same 512 bytes at 5E00h under the same key.
 
-### RAM budget for v18
+### RAM budget for v19
 
 The tape builder checks boundaries and reports independently usable spans and smaller gaps separately. Figures are in bytes. They exclude the stack, display buffers, interrupt vectors and holes inside lookup tables.
 
-| Region | v17 | v18 |
+| Region | v18 | v19 |
 | --- | ---: | ---: |
 | Unused whole banks | 49,152 | 49,152 |
-| Fixed program | 2,058 | 812 |
-| Opponents, match code and effects | 5,877 | 3,014 |
-| Events | 1,717 | 1,717 |
-| Setup and showdown | 171 | 171 |
+| Fixed program | 812 | 729 |
+| Opponents, match code and effects | 3,014 | 1,106 |
+| Events | 1,717 | 433 |
+| Setup and showdown | 171 | 53 |
 | Space beside banked tables and pictures | 2,217 | 2,217 |
-| Smaller gaps and reserved format padding | 695 | 609 |
-| **Total spare** | **61,887** | **57,692** |
+| Smaller gaps and reserved format padding | 609 | 606 |
+| **Total spare** | **57,692** | **54,296** |
 
-Of the 57,692 spare bytes, 57,083 are in the first six rows. Each of banks 0, 3 and 4 provides a separate 16 KiB span at C000h–FFFFh. The Z80 can map one of these banks into that window at a time.
+Of the 54,296 spare bytes, 53,690 are in the first six rows. Each of banks 0, 3 and 4 provides a separate 16 KiB span at C000h–FFFFh. The Z80 can map one of these banks into that window at a time.
 
 Until the hands are revealed each seat can use only its own two cards and the public board. The physical deck count is 48 minus the board size. The unseen set includes the two unknown hole cards. There are no burns. The live estimate refines in batches until the player acts or 16,384 deals are sampled. On the river, a shuffled ring of 45 cards with offsets 1 through 22 covers all 990 unordered pairs once, without favouring low ranks in the early samples. With both hands exposed on the turn the 44 possible rivers are enumerated exactly. Other earlier all-in estimates use sampling. Percentages are rounded, and a draw completing need not win.
 
@@ -173,7 +185,9 @@ Text uses pixel coordinates anywhere in the 256 by 192 bitmap. `tools/tiles.js` 
 
 The Z80 routine in `native/type.asm` measures a line by adding those distances. It shifts each scanline of a letter across one or two screen bytes and combines the bits with OR so adjacent letters can share a byte. As OR can only set pixels, the game clears a changing strip before drawing new text. The routine follows the Spectrum's interleaved screen addresses when a letter crosses a scanline group. The two 512-byte fonts start at DB00h and DD00h in bank 6.
 
-The build reads the 32×32 portraits of Rex, Ace, Ruby and Duke directly from `art/portraits.scr`. The three columns show neutral, pleased and disappointed faces. Only the four central cells change, so the surrounding artwork and every colour attribute stay fixed. The eight reactions retain the existing 3×2 sprite layout in bank 6 at FE50h (432 bytes). The rightmost column repeats the original cells.The original 32×32 portraits of Rex, Ace, Ruby and Duke come from `art/portraits.scr`. The two final expressions use 3×2 patches at FE50h in bank 6. The five additional poses in `native/effects.c` replace individual rows inside each face while preserving the colour attributes. Idle movements use the frame clock. With odds enabled, the game can continue sampling while the eyes move. The poses never consume random numbers.
+The build reads Rex, Ace, Ruby and Duke from `art/portraits.scr` and Pearl, Spike, Tess and Ivy from `art/opponents.scr`. The three columns show neutral, pleased and disappointed faces. The eight neutral 32×32 portraits occupy D680h–DAFFh in bank 6. Only the four central cells change with the result, so each reaction needs 36 bytes. All 16 patches fit into the 576 bytes at E444h previously occupied by four neutral portraits. The round dealer marker occupies the last four cells at FFDCh.
+
+The five additional poses in `native/effects.c` replace individual rows inside each face while preserving the colour attributes. Spike's eyes extend one scanline lower, so the game mirrors an extra row of cells for him. Idle movements use the frame clock. With odds enabled, the game can continue sampling while the eyes move. The poses never consume random numbers.
 
 The build generates the intermediate turning surfaces with `tools/turn.mjs`. A turn starts with a patterned back, narrows to an edge, then widens to show the face. The face uses the same rank tiles, pips and suit colours as a fully open card. For movement on a stable table, a small Z80 routine at the jump entry 6067h mirrors just the changed rectangle at vertical blank. This saves a full-screen copy at each step. The opening deal also reuses the table that has just been drawn for the action prompt.
 
@@ -218,17 +232,17 @@ npm test
 
 Serve dist as static files. Only the emulator, tape, HTML and emulator licences ship. The test harness uses symbols produced by the tape build and a reference scorer excluded from the web bundle. Tests cover both fonts at all eight horizontal offsets, both orientations of 10, all 7,462 hand values, seven-card comparisons, exact river totals, hidden information, live draw messages in screen RAM, keyboard play, keypad group transitions, payout frames for wins, folds, all-ins and splits, 10,368 frames of music including track changes, mute, resume and effects priority, saved records, bank flips and writes to the displayed ULA page.
 
-The table suite in `table-test.mjs` checks both seats and all twelve character states, including split pots, each possible chip value under five stack settings, and each step of the growing pot. It compares every animation frame and the restored screen with the expected bitmap and attributes.
+The table suite in `table-test.mjs` checks both seats and all 24 character states, including split pots, each possible chip value under five stack settings, and each step of the growing pot. It compares every animation frame and the restored screen with the expected bitmap and attributes.
 
 The motion suite in `motion-test.mjs` captures the visible screen at each swap. It checks every portrait in both seats, hidden cards on folds, matching thinking poses with different hole cards, the card turns, the all-in reactions and a return from Help. The showdown tests independently enumerate all 21 five-card subsets per player to check which physical cards have gold borders.
 
 The Expert suite in `expert-test.mjs` intercepts memory reads during a decision, guards the human hole cards, private score, future board and undealt pack, and verifies how the same samples are reweighted. It tests bet sizes, draw classification, traps, turn plans, saved tendencies and short stacks. The two overlaid code sections share the same link image at separate offsets. Their tape blocks are loaded into banks 1 and 6. The tape builder checks the sizes before writing the image.
 
-The event suite in `events-test.mjs` drives all eight events, including victory, defeat, retry, mid-match confirmation, blind increases and separate profiles. It checks the three bet shortcuts and all twelve opponent and skill combinations. An independent five-card scorer checks the exact winning rivers, with assertions on the actual animated bar, every card tile, colour and suit, and the Flying Blind lock.
+The event suite in `events-test.mjs` drives all eight events, including victory, defeat, retry, mid-match confirmation, blind increases and separate profiles. It checks the three bet shortcuts and all 24 opponent and skill combinations. An independent five-card scorer checks the exact winning rivers, with assertions on the actual animated bar, every card tile, colour and suit, and the Flying Blind lock.
 
 Two optional release checks run against the actual Z80 tape.
 
 - `npm run test:exhaustive` scores all 2,598,960 five-card combinations and 107,068 six- and seven-card cases against an independent scorer. The latter cover every legal rank multiset with mixed suits, plus a flush variant where possible.
-- `npm run test:compare` needs the v16 commit in local Git history. It checks a v16 save, menu screens, both pictures, 48 opponent decisions and timing against the same emulator. It compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
+- `npm run test:compare` needs the v16 commit in local Git history. It checks a v16 save, unchanged areas of menu screens, both pictures, 48 opponent decisions and timing against the same emulator. It compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
 
 Earlier release verification also used JSSpeccy 3.2.0 with its Spectrum 128K ROMs, both fast loads and playback of standard tape pulses with ROM load traps disabled. No emulator ROMs are included in this project. Physical hardware remains untested.

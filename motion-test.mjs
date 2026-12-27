@@ -60,7 +60,7 @@ function turnAt(x,y){
  assert.equal(new Set(sequence).size,6,'six different flip phases at '+[x,y])
  return i
 }
-for(let who=0;who<4;who++){
+for(let who=0;who<8;who++){
  deal(who)
  assert.equal(turnAt(12,12),turnAt(16,12))
  const hidden=region(m.screen,12,1,7,4)
@@ -77,11 +77,11 @@ for(let who=0;who<4;who++){
  hit('F',9)
  for(const f of frames)assert.equal(region(f,12,1,7,4),hidden,'private card leaked on fold')
 }
-console.log('Four portraits in both seats blink and glance, restore and keep folded cards private')
+console.log('Eight portraits in both seats blink and glance, restore and keep folded cards private')
 
 // The CPU always wears the same thinking expression for this character.
 // Change the two hidden cards while preserving the public situation.
-for(let who=0;who<4;who++){
+for(let who=0;who<8;who++){
  const seen=new Set()
  for(const cards of [[12,25],[0,18]]){
   deal(who)
@@ -97,7 +97,7 @@ for(let who=0;who<4;who++){
  }
  assert.equal(seen.size,1)
 }
-console.log('All four thinking expressions are independent of private cards')
+console.log('All eight thinking expressions are independent of private cards')
 
 // Arrange the last call preflop, on the turn and on the river. This
 // also exercises the separate all-in and normal showdown paths.

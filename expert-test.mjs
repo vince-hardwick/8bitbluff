@@ -238,5 +238,26 @@ assert.deepEqual(reboot.saved,m.saved)
 call('resetLine')
 for(const key of ['lineTaken','history','plan'])for(let i=0;i<4;i++)assert.equal(read(s[key]+i),0)
 console.log('Per-seat tendency ageing, showdown privacy, reboot and betting history reset passed')
+// Exercise each new rival on a real sampled decision, with the hidden
+// card guard enabled. Ivy responds to the same check in two ways.
+for(let face=4;face<8;face++){
+ setup('3c 2d','Ah Kd Qs 9h 7s',[2,1,1,1])
+ set('btn',1);write(s.lib+21,face)
+ write(reads+2,20,16)
+ const first=decision()
+ write(reads+2,20,1)
+ const second=decision()
+ assert.equal(first.raw,second.raw)
+ if(face===7){
+  set('rangeEq',16)
+  assert.equal(char(call('styledPolicy',44)),'C')
+  write(reads+2,20,16)
+  decision()
+  set('rangeEq',16)
+  assert.equal(char(call('styledPolicy',44)),'R')
+  assert.equal(word(s.desired),60)
+ }
+}
+console.log('New players respect hidden cards. Ivy responds to observed folds and calls.')
 console.log('Decision time without interrupts (ms)',Math.round(Math.min(...perf)),Math.round(Math.max(...perf)))
 assert(Math.max(...perf)<2000)

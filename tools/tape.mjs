@@ -241,24 +241,29 @@ write(title,126,185,71,'L RECORDS',1)
 write(title,210,185,69,'H HELP',1)
 // The approved screen is already in Spectrum format. Read each cell's
 // attribute and eight interleaved scanlines directly, without resampling.
-const portraits=fs.readFileSync('art/portraits.scr')
-if(portraits.length!==6912)throw Error('Expected a full Spectrum portrait screen')
+const cast=['portraits','opponents'].map(name=>fs.readFileSync('art/'+name+'.scr'))
+if(cast.some(sheet=>sheet.length!==6912))throw Error('Expected full Spectrum portrait screens')
+const portraitStart=0xd680,expressions=0xe444,dealer=0xffdc
 function portraitCell(player,column,x,y){
- const cx=8+column*8+x,cy=4+player*5+y
+ const portraits=cast[player>>2]
+ const cx=8+column*8+x,cy=4+(player%4)*5+y
  const attribute=portraits[6144+cy*32+cx]
  const pixels=Array.from({length:8},(_,line)=>portraits[addr(cx,cy*8+line)])
  return [attribute,pixels]
 }
-// Sheet columns are neutral, pleased, disappointed. Bank 6 keeps its
-// existing slot order (four losses followed by four wins). The Z80
-// copies a 3×2 patch, whose last column is identical to the base face.
-const expressions=0xfe50
-for(let id=0;id<4;id++){
- sprite(0xe444+144*id,4,4,(x,y)=>portraitCell(id,0,x,y))
+// Both sheets change only the centre 16x16 pixels. All 16 patches
+// together take the space previously used by four neutral portraits.
+for(let id=0;id<8;id++){
  for(const [slot,column] of [2,1].entries()){
-  sprite(expressions+54*(4*slot+id),3,2,(x,y)=>portraitCell(id,column,x+1,y+1))
+  sprite(expressions+36*(8*slot+id),2,2,(x,y)=>portraitCell(id,column,x+1,y+1))
  }
 }
+// A circular gold disc, with a dark D and one pixel of clear space.
+const disc=[
+ 0,0x07e0,0x1ff8,0x3ffc,0x383c,0x739e,0x73ce,0x73ce,
+ 0x73ce,0x73ce,0x739e,0x383c,0x3ffc,0x1ff8,0x07e0,0
+]
+sprite(dealer,2,2,(x,y)=>[70,disc.slice(y*8,y*8+8).map(row=>x?row&255:row>>8)])
 const rainbow=x=>[[66,64+16+6,64+48+4,64+32+5][x],[15,31,31,63,63,127,127,255]]
 sprite(0xe300,4,1,x=>rainbow(x))
 for(let i=0;i<4;i++)cell(gfx,i,0,...rainbow(i))
@@ -381,14 +386,17 @@ fast.set(splash,titleOffset)
 const start=area=>parseInt(map.match(new RegExp('^_'+area+' +([0-9A-F]+)','m'))[1],16)
 const menu=start('MENU'),lobby=start('LOBBY'),brain=size('BRAIN'),brainBase=start('BRAIN')
 const fixedEnd=start('HOME')+size('HOME')
-const brainLimit=0xfc00-0xc000,lobbyLimit=0xdb00-0xc000
+const brainLimit=0xfc00-0xc000,lobbyLimit=portraitStart-0xc000
 if(brainBase!==0x1c000||!brain||brainBase+brain!==image.length||brain>brainLimit)
  throw Error('Bank 1 code overlaps Expert grids')
 if(lobby!==0xc000||size('LOBBY')>lobbyLimit||menu<0xe6b0+4*5*9||
-   menu+size('MENU')>expressions||0xb800+size('DATA')>fixedEnd)
+   menu+size('MENU')>dealer||0xb800+size('DATA')>fixedEnd)
  throw Error('Menu or data outside its RAM allocation')
 console.log('Packed table and title (bytes)',frame.length,splash.length)
 gfx.fill(0,0,6912)
+// Only now can the portraits replace the unpacked table template.
+for(let id=0;id<8;id++)
+ sprite(portraitStart+144*id,4,4,(x,y)=>portraitCell(id,0,x,y))
 image.copy(gfx,0,lobby,lobby+size('LOBBY'))
 image.copy(gfx,menu-0xc000,menu,menu+size('MENU'))
 const bin=image.subarray(0,fixedEnd)
@@ -424,7 +432,7 @@ boot.copy(bin,extraMusic,extraMusic-0x6000)
 const gaps={
  bank0:16384,bank3:16384,bank4:16384,
  fixed:extraMusic-0x6800-size('CODE'),opponents:brainLimit-brain,
- events:lobbyLimit-size('LOBBY'),menus:expressions-menu-size('MENU'),
+ events:lobbyLimit-size('LOBBY'),menus:dealer-menu-size('MENU'),
  bank7:16384-end7
 }
 const slack={

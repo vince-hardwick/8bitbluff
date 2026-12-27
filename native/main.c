@@ -22,7 +22,7 @@ u16 lastPot,myscore,cpuscore;
 u8 winner,lastMove,lastWho,allHuman,allCpu;
 u8 qbuf[8];
 const char *const levels[]={"ROOKIE","REGULAR","EXPERT"};
-const char *const faces[]={"REX","ACE","RUBY","DUKE"};
+const char *const faces[]={"REX","ACE","RUBY","DUKE","PEARL","SPIKE","TESS","IVY"};
 const char *const streets[]={"PREFLOP","FLOP","TURN","RIVER"};
 const char *const cats[]={"HIGH CARD","ONE PAIR","TWO PAIR","THREE OF A KIND","STRAIGHT","FLUSH","FULL HOUSE","FOUR OF A KIND","STRAIGHT FLUSH","ROYAL FLUSH"};
 const u16 cuts[]={6185,3325,2467,1609,1599,322,166,10,1};
@@ -275,7 +275,11 @@ void turnCards(u8 y,u8 first,u8 n){
  }
 }
 void portrait(u8 who,u8 x,u8 y){
- at(x,y);sprite(0xe444+144*who,4,4);
+ at(x,y);sprite(0xd680+144*who,4,4);
+}
+// Just the four central cells change. Losses precede wins in bank 6.
+void reaction(u8 who,u8 pleased,u8 x,u8 y){
+ at(x,y);sprite(0xe444+36*(who+(pleased?CAST_SIZE:0)),2,2);
 }
 // Settlement credits the stacks once. Until the packets land, display
 // each recipient's balance just before the award, including any refund.
@@ -291,14 +295,10 @@ void erase(u8 x,u8 y,u8 n){
  at(x,y);ink=0;
  while(n--)paint(156);
 }
-// The chip lane runs from the two stacks through the pot. Bank 6
-// contains the neutral art and two 3x2 expression patches per player.
 static void faceAt(u8 p){
  u8 y=p?1:12,who=p?rules.villain:me->face;
  portrait(who,0,y);
- if(handDone&&winner!=2){
-  at(1,y+1);sprite(0xfe50+54*(who+(winner==p?4:0)),3,2);
- }
+ if(handDone&&winner!=2)reaction(who,winner==p,1,y+1);
 }
 void seat(u8 p){
  u8 y=p?1:12,who=p?rules.villain:me->face;
@@ -308,7 +308,7 @@ void seat(u8 p){
  put(40,top+1,active?(p?88:104):(p?PINK:CYAN),p?faces[who]:me->name);
  if(p&&eventId)eventSeat();
  else put(40,top+11,SMALL|7,p?"CPU":"YOU");
- if(btn==p)put(73,top+9,112,"D");
+ if(btn==p){at(9,y+1);sprite(0xffdc,2,2);}
  if(!handDone&&current[p]){
   put(40,top+25,SMALL|GOLD,"BET ");number(current[p]);
  }
@@ -326,9 +326,10 @@ static void expression(u8 p,u8 mood){
 void odds(void);
 static void idleFace(u8 tick){
  u8 p=tick&1,y=p?1:12;
+ u8 who=p?rules.villain:me->face,eyeRows=who==SPIKE?2:1;
  u8 glance=(tick^(tick>>1))&2;
  expression(p,glance?LOOK:BLINK);
- patch(1,y+1,2,1);
+ patch(1,y+1,2,eyeRows);
  // While the eyes are moving, use the available frames to keep
  // refining odds. Keep the exact river cap and respond to keys.
  u8 delay=glance?9:2,t=frames;
@@ -339,8 +340,8 @@ static void idleFace(u8 tick){
   page(6);
  }
  while(!key&&(u8)(frames-t)<delay)vsync();
- portrait(p?rules.villain:me->face,0,y);
- patch(1,y+1,2,1);
+ portrait(who,0,y);
+ patch(1,y+1,2,eyeRows);
  if(before<cap&&tries==cap&&!key){odds();swap();}
 }
 void poolDisplay(u16 total){
@@ -1093,7 +1094,8 @@ void initialize(void){
  if(cfg.sb<1||cfg.sb>=cfg.bb||cfg.bb>min(cfg.st[0],cfg.st[1])||cfg.st[0]>9999||cfg.st[1]>9999){
   cfg.sb=10;cfg.bb=20;cfg.st[0]=cfg.st[1]=2000;
  }
- cfg.player&=3;cfg.villain&=3;cfg.level%=3;
+ cfg.player&=3;cfg.villain%=CAST_SIZE;cfg.level%=3;
+ for(i=0;i<4;i++)lib.tab[i].face%=CAST_SIZE;
  me=&lib.tab[cfg.player];
  music=cfg.musicOn;
  for(i=0;i<52;i++){

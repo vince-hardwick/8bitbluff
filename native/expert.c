@@ -74,26 +74,31 @@ static const i8 evidence[7][8]={
 };
 static const u8 scale[]={1,1,2,3,4,6,8,11,16,23,32,45,64,90,128};
 static i8 bias[4][8];
-static u8 sticky,foldy,attacks,loose,careful;
-static void tendencies(void){
+static u8 sticky,foldy,attacks,loose,careful,splash,passive,bluffsSeen;
+// Ivy also uses these public observations on the lower levels. Keep
+// the more expensive street-by-street range weighting Expert-only.
+static void readTable(void){
  Reads *r=&lib.reads[cfg.player];
- u16 hands=me->played;
- u8 vp=hands>=10?(u32)me->entered*100/hands:50;
- u8 pfr=hands>=10?(u32)me->raised*100/hands:28;
- u8 splash=r->opportunities>=10&&r->aggression>r->opportunities/2;
- u8 passive=r->opportunities>=10&&r->aggression<=r->opportunities/6;
- u8 bluffs=r->shown>=4&&r->weak>r->shown/4;
+ splash=r->opportunities>=10&&r->aggression>r->opportunities/2;
+ passive=r->opportunities>=10&&r->aggression<=r->opportunities/6;
+ bluffsSeen=r->shown>=4&&r->weak>r->shown/4;
  foldy=r->faced>=8&&r->folds>r->faced/2;
  sticky=r->faced>=8&&r->folds<=r->faced/5;
  attacks=r->checked>=6&&r->stabs>=r->checked/2;
- loose=splash||bluffs;
- careful=passive&&!bluffs;
+ loose=splash||bluffsSeen;
+ careful=passive&&!bluffsSeen;
+}
+static void tendencies(void){
+ u16 hands=me->played;
+ u8 vp=hands>=10?(u32)me->entered*100/hands:50;
+ u8 pfr=hands>=10?(u32)me->raised*100/hands:28;
+ readTable();
  for(u8 k=0;k<=stage;k++){
   u8 line=lineTaken[k];
   i8 adjust=0;
   if(line>=OPENED){
    if(!k)adjust=pfr<15?-2:pfr>=45?2:0;
-   else adjust=(k==3&&bluffs)?3:(splash||(attacks&&(history[k]&CHECK_FIRST)))?2:passive?-2:0;
+   else adjust=(k==3&&bluffsSeen)?3:(splash||(attacks&&(history[k]&CHECK_FIRST)))?2:passive?-2:0;
   }else if(line>=FLAT)adjust=vp<34?-1:(vp>70||sticky)?1:0;
   for(u8 j=0;j<7;j++)bias[k][j]=evidence[line][j]+(j<3?adjust:0);
  }
@@ -378,6 +383,54 @@ u8 policy(u8 roll){
  return 'C';
 }
 
+// Share the same decisions across skill levels. On the lower levels eq
+// includes judgement noise, so it can be negative or greater than 100.
+// A zero result lets the normal skill policy handle the situation.
+static u8 personality(u8 face,i16 eq,u8 need,u8 roll){
+ u8 skill=rules.level;
+ if(face==PEARL){
+  // Follows draws and bluff-catches with marginal pairs. A raise
+  // from Pearl is much more likely to mean strength than a bluff.
+  if(behind&&eq>=79&&roll<30+12*skill)return push(VALUE,HALF);
+  if(behind&&!price&&eq<28&&roll<2)return push(BLUFF,THIRD);
+  return !price||eq+8>=need||roll<25-8*skill?'C':'F';
+ }
+ if(face==SPIKE){
+  // Spike pressures limpers and can fire back at a single raise.
+  // Save speculative raises for stacks deep enough to force a fold.
+  if(behind&&eq>=54+raises*8&&roll<86)return push(VALUE,POT_SIZE);
+  if(behind>after/2&&raises<2&&roll<(raises?23:stage?45:53))
+   return push(BLUFF,roll<14?POT_SIZE:THREE_QUARTERS);
+  return !price||eq+3>=need?'C':'F';
+ }
+ if(face==TESS){
+  // A repeatable sizing ladder and an explicit break-even price.
+  // Only the Expert sees the draw count from texture().
+  if(behind&&eq>=(raises?74:stage?59:53))
+   return push(VALUE,eq>=79?THREE_QUARTERS:HALF);
+  if(skill==2&&behind>after&&stage&&!price&&drawOuts>=8&&eq>=32&&roll<25)
+   return push(SEMI,HALF);
+  return !price||eq>=need?'C':'F';
+ }
+ // Ivy probes cheaply after a check. With enough history she bets
+ // thinner against callers and induces a bet from frequent attackers.
+ if(skill!=2)readTable();
+ if(!behind)return !price||eq>=need?'C':'F';
+ if(price){
+  if(plan[stage]==TRAP&&eq>=64)return push(CHECK_RAISE,POT_SIZE);
+  if(loose&&eq+4>=need&&eq<61)return 'C';
+  if(careful&&raises&&eq<need+9)return 'F';
+ }else{
+  if(stage&&!btn&&attacks&&eq>=67&&roll<78){intent=TRAP;return 'C';}
+  if(sticky&&eq>=52)return push(VALUE,eq>=73?POT_SIZE:HALF);
+  if(foldy&&eq<50&&roll<66)return push(BLUFF,HALF);
+  if(stage&&btn&&!sticky&&lineTaken[stage]==CHECKED&&eq<48&&roll<35)
+   return push(BLUFF,THIRD);
+ }
+ if(!stage&&btn&&!raises&&foldy&&roll<81)return push(eq>=50?VALUE:BLUFF,HALF);
+ return 0;
+}
+
 // Preserve the same sampled equity and information for every rival.
 // Only the choice of line changes. Ace uses the balanced policy directly.
 u8 styledPolicy(u8 roll){
@@ -386,7 +439,10 @@ u8 styledPolicy(u8 roll){
  u8 eq=rangeEq;
  after=pot+price;behind=ceiling-high;
  intent=NORMAL;
- if(face==REX){
+ if(face>=PEARL){
+  u8 move=personality(face,eq,((u32)price*100+after-1)/after,roll);
+  if(move)return move;
+ }else if(face==REX){
   if(!stage&&holding<4&&eq<50&&price&&price>=blind/2&&roll<65)return 'F';
   if(stage&&!price&&eq<42&&drawOuts<8&&roll<72)return 'C';
   if(eq>=76&&roll<86)return push(VALUE,POT_SIZE);
@@ -419,6 +475,11 @@ u8 casual(u8 power){
  u8 frequency=skill?62:38,bluffs=skill?6:2;
  after=pot+price;behind=ceiling-high;
  intent=NORMAL;
+ if(face>=PEARL){
+  if(face==TESS)need=((u32)price*100+after-1)/after;
+  u8 move=personality(face,eq,need,roll);
+  if(move)return move;
+ }
  if(face==REX){foldAt+=8;threshold+=6;bluffs=1;if(eq>=78)frequency=88;}
  if(face==RUBY){foldAt=need;threshold-=6;bluffs+=14;frequency+=16;}
  if(face==DUKE&&stage&&stage<3&&eq>=72&&!price&&roll<58){

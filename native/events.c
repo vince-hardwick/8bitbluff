@@ -1,12 +1,17 @@
 // The modes, progress board and medals are native screens in bank 6.
 // Event settings never replace the saved free-play configuration.
 #include "poker.h"
-const char *const styles[]={"TIGHT-AGG","BALANCED","LOOSE-AGG","DECEPTIVE"};
+const char *const styles[]={"TIGHT-AGG","BALANCED","LOOSE-AGG","DECEPTIVE",
+ "CALLER","MANIAC","ANALYTICAL","ADAPTIVE"};
 static const char *const traits[]={
  "PICKS STRONG HANDS. BETS BIG.",
  "MIXES BLUFFS WITH VALUE BETS.",
  "STEALS BLINDS. APPLIES PRESSURE.",
- "SLOW PLAYS. SETS CHECK-RAISE TRAPS."
+ "SLOW PLAYS. SETS CHECK-RAISE TRAPS.",
+ "CALLS LIGHT. RARELY BLUFFS.",
+ "BLUFFS BIG. RE-RAISES OFTEN.",
+ "WEIGHS POT ODDS. BETS FOR VALUE.",
+ "READS YOUR BETS. ADAPTS TO YOU."
 };
 void setupHint(void){
  put(8,185,SMALL|CYAN,"G MODES   T TITLE");
@@ -18,7 +23,7 @@ static const char *const titles[]={
 };
 static const char *const goals[]={
  "FOUR WINS FROM ROOKIE TO EXPERT",
- "BEAT ALL FOUR ON EXPERT WITHOUT A LOSS",
+ "BEAT THE ORIGINAL FOUR ON EXPERT",
  "FIGHT BACK FROM JUST FIVE BIG BLINDS",
  "BLINDS DOUBLE AFTER EVERY HAND",
  "BEAT EXPERT FROM A 4 TO 1 DEFICIT",
@@ -81,7 +86,7 @@ static void rivals(u8 id,u8 current){
  for(u8 i=0;i<4;i++){
   u8 face=order[i],x=2+8*i;
   portrait(face,x,6);
-  if(i<current){at(x+1,7);sprite(0xfe50+54*face,3,2);}
+  if(i<current)reaction(face,0,x+1,7);
   put(8*x,83,i<current?GREEN:i==current?GOLD:WHITE,faces[face]);
   put(8*x,96,SMALL|7,i<current?"WON":levels[id==CHAMPIONSHIP?difficulty[i]:eventCfg.level]);
  }

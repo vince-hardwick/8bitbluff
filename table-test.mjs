@@ -36,9 +36,9 @@ function tile(bytes,x,y,data){
 function art(start){return gfx.subarray(start-0xc000,start-0xc000+9)}
 // Compare the final screen with the source sheet independently of the
 // sprite addresses, including neutral borders and all colour attributes.
-const sheet=fs.readFileSync('art/portraits.scr')
 const faces=new Set()
-for(let id=0;id<4;id++){
+for(let id=0;id<8;id++){
+ const sheet=fs.readFileSync(id<4?'art/portraits.scr':'art/opponents.scr')
  set(0x5e15,id)
  set(0x5e16+49,id)
  for(const [done,folded,winner] of [[0,255,1],[1,255,2],[1,255,0],[1,255,1],[1,1,0],[1,0,1]]){
@@ -49,9 +49,9 @@ for(let id=0;id<4;id++){
    const pixels=[]
    for(let j=0;j<4;j++)for(let i=0;i<4;i++){
     const bytes=tile(screen,i,(seat?1:12)+j)
-    const expected=tile(sheet,8+column*8+i,4+id*5+j)
+    const expected=tile(sheet,8+column*8+i,4+(id%4)*5+j)
     assert.deepEqual(bytes,expected,`Face ${id}, column ${column}, seat ${seat}, cell (${i},${j})`)
-    const neutral=tile(sheet,8+i,4+id*5+j)
+    const neutral=tile(sheet,8+i,4+(id%4)*5+j)
     assert.equal(bytes[0],neutral[0])
     if(i===0||i===3||j===0||j===3)assert.deepEqual(bytes,neutral)
     pixels.push(...bytes)
@@ -60,8 +60,19 @@ for(let id=0;id<4;id++){
   }
  }
 }
-assert.equal(faces.size,12)
-console.log('All 12 portraits in both seats, neutral split, folds and showdowns passed')
+assert.equal(faces.size,24)
+console.log('All 24 portraits in both seats, neutral split, folds and showdowns passed')
+for(const dealer of [1,0]){
+ set(s.btn,dealer)
+ call('draw')
+ for(const seat of [0,1]){
+  for(let i=0;i<4;i++){
+   const bytes=tile(screen,9+(i%2),(seat?2:13)+(i>>1))
+   if(dealer===seat)assert.deepEqual(bytes,[...art(0xffdc+i*9)])
+   else assert(bytes.slice(1).every(b=>b===0))
+  }
+ }
+}
 
 for(const [hero,cpu] of [[2,2],[500,1500],[9999,17],[2000,2000],[9999,9999]]){
  word(0x5e06,hero);word(0x5e08,cpu)

@@ -42,7 +42,19 @@ function run(read){
  const screens=[m.screen.slice()]
  for(const [k,mode] of [['S',5],['T',8],['Y',1],['G',21],['1',22],['\r',33],['S',23],['T',8],['Y',1],[' ',2]]){
   wait(k,mode)
-  if([5,1,21,22].includes(mode))screens.push(m.screen.slice())
+  if([5,1,21,22].includes(mode)){
+   const image=m.screen.slice()
+   // Setup now has a line-up arrow and keeps the character names
+   // and style in separate colour rows. Check those in test.mjs.
+   if(mode===5){
+    for(const [x,y,w] of [[30,5,1],[8,6,5],[8,7,5],[23,6,7],[23,7,7],[23,8,7]]){
+     const base=(y&24)*256+(y&7)*32+x
+     for(let j=base;j<base+2048;j+=256)image.fill(0,j,j+w)
+     image.fill(0,6144+y*32+x,6144+y*32+x+w)
+    }
+   }
+   screens.push(image)
+  }
  }
  const times={},moves=[]
  const put=(addr,...data)=>data.forEach((b,i)=>m.writeMemory(addr+i,b))

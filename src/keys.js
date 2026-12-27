@@ -78,7 +78,12 @@ const panels={
  33:play('Call','Raise',eventKeys),
  34:play('Call',null,eventKeys),
  35:play('Check','Raise',eventKeys),
- 36:play('Check','Bet',eventKeys)
+ 36:play('Check','Bet',eventKeys),
+ 37:['Choose your opponent',[
+  presets(['Rex','Ace','Ruby','Duke']),
+  [['5','Pearl'],['6','Spike'],['7','Tess'],['8','Ivy']],
+  [back]
+ ]]
 }
 export function keypad(send){
  const pad=document.querySelector('#pad'),legend=pad.querySelector('h2'),board=pad.querySelector('#keys')

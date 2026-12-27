@@ -48,7 +48,7 @@ function persist(){
  try{localStorage.setItem(storage,text);last=text}catch{}
 }
 async function start(){
- const request=await fetch('./HeadsUpHoldEm128K.tap?v=18')
+ const request=await fetch('./HeadsUpHoldEm128K.tap?v=19')
  if(!request.ok)throw Error('Could not read tape')
  machine=new Spectrum(new Uint8Array(await request.arrayBuffer()))
  try{
@@ -58,13 +58,23 @@ async function start(){
  window.addEventListener('pagehide',persist)
  // Hold even a short tap across one ULA interrupt scan.
  const pending=[]
- const touchKeys=keypad((key,mode)=>{
+ function tap(key,mode){
   enableSound()
   pending.push([key,true,mode],[key,false])
- })
+ }
+ const touchKeys=keypad(tap)
  // The keyboard group is display metadata only. A tap enters the same
  // matrix as a physical key and must survive one complete interrupt scan.
  const group=()=>machine.cpu.regs.im===2?machine.banks[5][0x1b13]:0
+ // Portrait taps are shortcuts for the same eight Spectrum number keys.
+ canvas.addEventListener('click',e=>{
+  if(group()!==37)return
+  const box=canvas.getBoundingClientRect()
+  const col=Math.floor((e.clientX-box.left)*4/box.width)
+  const y=(e.clientY-box.top)*192/box.height
+  if(col>=0&&col<4&&y>=16&&y<168&&(y<88||y>=96))
+   tap(String(1+col+(y>=96?4:0)),37)
+ })
  function scan(){
   const [key,down,mode]=pending[0]
   if(mode){

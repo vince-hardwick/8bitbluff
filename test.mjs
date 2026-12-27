@@ -245,7 +245,8 @@ putWord(symbols.ceiling,1900);putWord(symbols.blind,20)
 set(street,[4]);set(symbols.stage,[2]);set(board,[7,29,42,38,6])
 // With identical public inputs and entropy the CPU must reach the same
 // decision and tally even if the human cards are replaced.
-for(let level=0;level<3;level++){
+for(let face=0;face<8;face++)for(let level=0;level<3;level++){
+ set(0x5e15,[face])
  set(0x5e0c,[level])
  const results=[]
  for(const hand of [[0,1],[11,12]]){
@@ -256,6 +257,7 @@ for(let level=0;level<3;level++){
  assert.deepEqual(results[0],results[1])
  assert.equal(results[0][1],[32,96,192][level])
 }
+set(0x5e15,[0])
 // Read the actual ULA bitmap, including text that shares bytes and
 // crosses the two discontinuities in the Spectrum's scanline layout.
 const raster=(x,y)=>((y&192)<<5)|((y&7)<<8)|((y&56)<<2)|(x>>3)
@@ -481,8 +483,32 @@ for(let i=1;i<=4;i++){
  hit('1',5)
  assert.equal(pending(18),i%4)
 }
-hit('3',5);hit('4',5)
-menuText(69,51,'RUBY');menuText(197,51,'ACE')
+hit('3',5);hit('4',37)
+menuHead('THE LINEUP')
+const lineup=['REX','ACE','RUBY','DUKE','PEARL','SPIKE','TESS','IVY']
+const traits=['TIGHT','BALANCED','AGGRESSIVE','TRAPPER','CALLER','MANIAC','ANALYTICAL','ADAPTIVE']
+for(let i=0;i<8;i++){
+ const x=(i%4)*64+32,y=i<4?64:144
+ menuText(x-(advance(lineup[i],0)>>1),y,lineup[i])
+ menuText(x-(advance(traits[i],1)>>1),y+11,traits[i],1)
+}
+hit('0',37);hit(' ',5);assert.equal(pending(19),0)
+for(let i=0;i<8;i++){
+ hit('4',37);hit(String(i+1),5)
+ assert.equal(device.saved[21],i)
+ menuText(197,49,lineup[i])
+ assert.equal(device.screen[6144+6*32+25],67)
+}
+hit('4',37);hit(' ',5);assert.equal(device.saved[21],7)
+const reloaded=new Spectrum(tape)
+reloaded.saved.set(device.saved)
+for(let n=0;n<60;n++)reloaded.frame()
+assert.deepEqual(reloaded.saved,device.saved)
+hit('4',37);hit('2',5)
+for(let i=3;i<11;i++){
+ hit('3',5);menuText(69,49,lineup[i%8])
+}
+menuText(69,49,'RUBY');menuText(197,49,'ACE')
 hit('E',5)
 assert.equal(pending(13),0)
 assert.equal(pending(10),1)
@@ -679,7 +705,8 @@ const recap=device.screen.slice(),stats=device.saved.slice()
 hit('H',19);hit('2',19);hit(' ',9)
 assert.deepEqual(device.screen,recap)
 assert.deepEqual(device.saved,stats)
-hit('S',14);hit('N',8);hit('N',14)
+hit('S',14);hit('4',37);hit('8',14);hit('N',8);hit('N',14)
+assert.equal(device.saved[21],7)
 hit('6',16);hit('1',16);hit('\r',15)
 assert.equal(device.saved[4],40) // no change until the new match is confirmed
 hit('\r',8);hit('N',14)
