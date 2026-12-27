@@ -442,7 +442,7 @@ const tap=Buffer.concat([file(0,'HEADS UP',basic,10,basic.length),file(3,"HOLD '
 fs.writeFileSync('dist/HeadsUpHoldEm128K.tap',tap)
 console.log(tap.length+' byte tape')
 // Test-only symbols. The web runtime has no access to the game's state.
-const refs=Object.fromEntries([...map.matchAll(/^\s*([\dA-F]{8})  _(\w+)\s+(?:main|expert|match|events|reveal|setup|chips)$/gm)].map(m=>[m[2],parseInt(m[1],16)&0xffff]))
+const refs=Object.fromEntries([...map.matchAll(/^\s*([\dA-F]{8})  _(\w+)\s+(?:main|effects|expert|match|events|reveal|setup|chips)$/gm)].map(m=>[m[2],parseInt(m[1],16)&0xffff]))
 if(asm.brainBytes!==brain)throw Error('Tape length mismatch')
 console.log('Expert bank code and constants:',brain,'bytes')
 fs.writeFileSync('tools/symbols.json',JSON.stringify(refs,null,2)+'\n')

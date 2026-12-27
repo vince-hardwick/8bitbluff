@@ -60,7 +60,13 @@ The highlighted name shows whose turn it is. BET under a name shows the total th
 
 STACK is the amount left to bet. The CPU's pink chips and your cyan chips use the same scale as the gold chips beside the board. Blinds, bets, calls and raises slide into the pot. The pot counter updates on arrival. One moving sprite represents the whole transfer. The stationary towers have 32 steps across the total chips in the match, rounded to the nearest step. Even a single remaining chip is visible. The numbers are exact.
 
-Both faces stay neutral during play, even when players are all in. Once a hand ends, the winner smiles and the loser looks disappointed. Split pots leave both faces neutral. Uncalled bets return to the bettor before the payout. The gold chips then slide out to the winner. A split sends two equal shares to opposite seats at the same time. The stack displays update on arrival and PAID shows the total awarded. Returning from Help or Records keeps this final view.
+The two opening cards turn face up together. The flop turns as a group, followed by the turn and river separately. The opponent shows both cards once at showdown or when play is all in and further betting is impossible. A fold keeps the opponent's cards hidden.
+
+Both players blink and glance towards the table while you decide. The CPU raises an eyebrow while thinking. The expressions during play depend only on public events and elapsed frames. After a showdown, a winner who survived an all-in briefly looks relieved. A player who lost with at least a 90% chance to win at the all-in or before the river looks shocked. The final faces show a smile and a disappointed look, or neutral expressions on a split.
+
+Gold borders mark the winning five cards and the other cards dim. A split shows both best hands, so each player can contribute a different card of the same rank. If the board alone ties for best, only its five cards light up.
+
+Uncalled bets return to the bettor before the payout. The gold chips then slide out to the winner. A split sends two equal shares to opposite seats at the same time. The stack displays update on arrival and PAID shows the total awarded. Returning from Help or Records keeps this final view.
 
 With Show Odds on, EST counts the deals sampled so far. EXACT means all possibilities have been checked. DECK counts the remaining physical cards and UNSEEN includes the two hidden CPU cards. When both hands are exposed the counts coincide and only DECK is shown.
 
@@ -120,7 +126,7 @@ Pasmo assembles the bootstrap, keyboard, AY interrupt service, paging, random ge
 | RAM bank | Purpose |
 | --- | --- |
 | 0, 3 and 4 | Entirely free. The tape loader and game leave these banks untouched. |
-| 1 | Dealing, match scoring, opponents, likelihood tables and four Expert grids at FC00h–FFFFh |
+| 1 | Dealing, match scoring, opponents, likelihood tables, table effects and four Expert grids at FC00h–FFFFh |
 | 2 | Fixed upper program code, playlist and two additional scores, state, card masks, IM 2 vectors and stack |
 | 5 | Standard ULA picture, scratch and saved records, bootstrap and lower program code |
 | 6 | Events, all-in display, fonts, text renderer, sprites and their backing store, Setup and showdown text |
@@ -142,22 +148,22 @@ The tape builder checks all ten example hands with the independent reference sco
 
 Event settings temporarily replace free-play rules. Eight 16-bit counters per seat follow the original 364 bytes of settings, records and tendencies. Each counter stops at 65,535. The browser still saves the same 512 bytes at 5E00h under the same key.
 
-### RAM budget for v17
+### RAM budget for v18
 
 The tape builder checks boundaries and reports independently usable spans and smaller gaps separately. Figures are in bytes. They exclude the stack, display buffers, interrupt vectors and holes inside lookup tables.
 
-| Region | v16 | v17 |
+| Region | v17 | v18 |
 | --- | ---: | ---: |
-| Unused whole banks | 0 | 49,152 |
-| Fixed program | 525 | 2,058 |
-| Opponents and match code | 436 | 5,877 |
-| Events | 693 | 1,717 |
+| Unused whole banks | 49,152 | 49,152 |
+| Fixed program | 2,058 | 812 |
+| Opponents, match code and effects | 5,877 | 3,014 |
+| Events | 1,717 | 1,717 |
 | Setup and showdown | 171 | 171 |
-| Space beside banked tables and pictures | 896 | 2,217 |
-| Smaller gaps and reserved format padding | 759 | 695 |
-| **Total spare** | **3,480** | **61,887** |
+| Space beside banked tables and pictures | 2,217 | 2,217 |
+| Smaller gaps and reserved format padding | 695 | 609 |
+| **Total spare** | **61,887** | **57,692** |
 
-Of the 61,887 spare bytes, 61,192 are in the first six rows. Each of banks 0, 3 and 4 provides a separate 16 KiB span at C000h–FFFFh. The Z80 can map one of these banks into that window at a time.
+Of the 57,692 spare bytes, 57,083 are in the first six rows. Each of banks 0, 3 and 4 provides a separate 16 KiB span at C000h–FFFFh. The Z80 can map one of these banks into that window at a time.
 
 Until the hands are revealed each seat can use only its own two cards and the public board. The physical deck count is 48 minus the board size. The unseen set includes the two unknown hole cards. There are no burns. The live estimate refines in batches until the player acts or 16,384 deals are sampled. On the river, a shuffled ring of 45 cards with offsets 1 through 22 covers all 990 unordered pairs once, without favouring low ranks in the early samples. With both hands exposed on the turn the 44 possible rivers are enumerated exactly. Other earlier all-in estimates use sampling. Percentages are rounded, and a draw completing need not win.
 
@@ -167,7 +173,11 @@ Text uses pixel coordinates anywhere in the 256 by 192 bitmap. `tools/tiles.js` 
 
 The Z80 routine in `native/type.asm` measures a line by adding those distances. It shifts each scanline of a letter across one or two screen bytes and combines the bits with OR so adjacent letters can share a byte. As OR can only set pixels, the game clears a changing strip before drawing new text. The routine follows the Spectrum's interleaved screen addresses when a letter crosses a scanline group. The two 512-byte fonts start at DB00h and DD00h in bank 6.
 
-The build reads the 32×32 portraits of Rex, Ace, Ruby and Duke directly from `art/portraits.scr`. The three columns show neutral, pleased and disappointed faces. Only the four central cells change, so the surrounding artwork and every colour attribute stay fixed. The eight reactions retain the existing 3×2 sprite layout in bank 6 at FE50h (432 bytes). The rightmost column repeats the original cells.
+The build reads the 32×32 portraits of Rex, Ace, Ruby and Duke directly from `art/portraits.scr`. The three columns show neutral, pleased and disappointed faces. Only the four central cells change, so the surrounding artwork and every colour attribute stay fixed. The eight reactions retain the existing 3×2 sprite layout in bank 6 at FE50h (432 bytes). The rightmost column repeats the original cells.The original 32×32 portraits of Rex, Ace, Ruby and Duke come from `art/portraits.scr`. The two final expressions use 3×2 patches at FE50h in bank 6. The five additional poses in `native/effects.c` replace individual rows inside each face while preserving the colour attributes. Idle movements use the frame clock. With odds enabled, the game can continue sampling while the eyes move. The poses never consume random numbers.
+
+The build generates the intermediate turning surfaces with `tools/turn.mjs`. A turn starts with a patterned back, narrows to an edge, then widens to show the face. The face uses the same rank tiles, pips and suit colours as a fully open card. For movement on a stable table, a small Z80 routine at the jump entry 6067h mirrors just the changed rectangle at vertical blank. This saves a full-screen copy at each step. The opening deal also reuses the table that has just been drawn for the action prompt.
+
+After scoring, `selectFive` matches each of the five ordered ranks to an unused card. Searching community cards first resolves interchangeable ranks consistently. A flush or straight flush restricts the search to the qualifying suit. The two seven-bit selections are used only for display. The existing evaluator determines the winner and payout.
 
 Each chip tower uses five pairs of graphic tiles from E240h, just beyond the text renderer. In `native/chips.c`, five steps of binary division compute a stack's share of the starting total on a 32-step scale. Doubling a remainder smaller than 19,998 fits in 16 bits, so no wide multiply is needed.
 
@@ -209,6 +219,8 @@ npm test
 Serve dist as static files. Only the emulator, tape, HTML and emulator licences ship. The test harness uses symbols produced by the tape build and a reference scorer excluded from the web bundle. Tests cover both fonts at all eight horizontal offsets, both orientations of 10, all 7,462 hand values, seven-card comparisons, exact river totals, hidden information, live draw messages in screen RAM, keyboard play, keypad group transitions, payout frames for wins, folds, all-ins and splits, 10,368 frames of music including track changes, mute, resume and effects priority, saved records, bank flips and writes to the displayed ULA page.
 
 The table suite in `table-test.mjs` checks both seats and all twelve character states, including split pots, each possible chip value under five stack settings, and each step of the growing pot. It compares every animation frame and the restored screen with the expected bitmap and attributes.
+
+The motion suite in `motion-test.mjs` captures the visible screen at each swap. It checks every portrait in both seats, hidden cards on folds, matching thinking poses with different hole cards, the card turns, the all-in reactions and a return from Help. The showdown tests independently enumerate all 21 five-card subsets per player to check which physical cards have gold borders.
 
 The Expert suite in `expert-test.mjs` intercepts memory reads during a decision, guards the human hole cards, private score, future board and undealt pack, and verifies how the same samples are reweighted. It tests bet sizes, draw classification, traps, turn plans, saved tendencies and short stacks. The two overlaid code sections share the same link image at separate offsets. Their tape blocks are loaded into banks 1 and 6. The tape builder checks the sizes before writing the image.
 

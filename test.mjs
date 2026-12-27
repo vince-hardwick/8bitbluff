@@ -58,6 +58,7 @@ m.writePort=(port,v)=>{
  io(port,v)
  if(m.ula!==prev){
   assert(m.tStateCount<14361,'late flip at '+m.tStateCount)
+  if(m.ula===7)assert.deepEqual(m.screen,m.banks[5].subarray(0,6912),'partial screen mirror mismatch')
   countFlips++
  }
 }
@@ -339,6 +340,26 @@ function checkShowdown(deal,why){
  call(symbols.draw);call(symbols.showdown)
  assert.equal(m.page,6)
  assert.equal(byte(symbols.winner),winner)
+ // Enumerating the 21 physical subsets, board first, is independent of
+ // the native algorithm which reconstructs the five from ranked masks.
+ const lit=new Set()
+ for(let p=0;p<2;p++){
+  let bits=0
+  if(winner===p||winner===2){
+   const map=[4,5,6,7,8,2*p,2*p+1]
+   const choice=subsets[7].find(ix=>five(...ix.map(i=>deal[map[i]]))===scores[p])
+   for(const i of choice){bits|=1<<i;lit.add(map[i])}
+  }
+  assert.equal(byte(symbols.winningMask+p),bits,'selected five for '+p+' in '+deal)
+ }
+ for(const [i,c] of deal.entries()){
+  const big=i>=4,x=big?2+5*(i-4):12+4*(i%2),y=big?6:i>=2?1:12
+  const attr=6144+y*32+x,colour=byte(0x5e10+Math.floor(c/13))
+  assert.equal(screen[attr],(lit.has(i)?112:56)+colour,'corner '+i)
+  assert.equal(screen[attr+33],(lit.has(i)?120:56)+colour,'pip '+i)
+  assert.equal(screen[attr+1],lit.has(i)?126:56,'gold border '+i)
+  if(lit.has(i))expectTile(screen,x+1,y,[255,255,0,0,0,0,0,0])
+ }
  const ranks=cards.map((c,i)=>referenceRanks(c,scores[i]))
  for(let p=0;p<2;p++){
   expectPixels(screen,51,136+8*p,category(scores[p]))
@@ -362,6 +383,9 @@ function checkShowdown(deal,why){
  }
 }
 const testDeals=[
+ ['Ad 5c Qs Qh Ac 2c 3c 4c 9h','STRAIGHT FLUSH BEATS ONE PAIR'],
+ ['As Jh Ah Jd Ad Ac 8h 8c 2s','SAME BEST FIVE RANKS'],
+ ['Kh Qd Ah Kd 9h Ts Jc Qs Ks','ACE HIGH BEATS KING HIGH'],
  ['Ac Kc As Ad Qc Jc Tc Ah 3s','ROYAL FLUSH BEATS THREE OF A KIND'],
  ['9c 8c 7h 7s 7c 6c 5c 7d 2s','STRAIGHT FLUSH BEATS FOUR OF A KIND'],
  ['As 9c Ks Th Qd Jc 7s 5h 2d','HIGH CARD  ACE BEATS KING'],
@@ -423,7 +447,7 @@ for(let n=0;n<500;n++){
  checkShowdown(pack.slice(0,9))
 }
 assert.deepEqual(m.saved,preShow)
-console.log('Showdown explanations, highlighted cards, wheel, kicker and split cases for both seats, and 500 random best-five displays passed')
+console.log('Showdown explanations, highlighted cards, wheel, kicker and split cases for both seats, and 500 random physical best-five displays passed')
 // The panel selector is write-only as far as gameplay is concerned.
 // Every page must be reachable by tapping ordinary keyboard keys.
 const device=new Spectrum(tape)

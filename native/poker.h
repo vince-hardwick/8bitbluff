@@ -165,3 +165,9 @@ void luckyFlash(void);
 u16 percent(u16 n);
 // Help and Expert's samples are idle during the exposed turn.
 #define rivers ((u8*)0x5b80)
+
+// Bank 1 visual effects. Pose depends only on public table state.
+enum { BLINK, LOOK, THINK, RELIEF, SHOCK };
+void pose(u8 p,u8 expression);
+void showWinners(void);
+void turnSurface(u8 y,u8 step);

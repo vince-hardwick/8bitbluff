@@ -33,6 +33,7 @@ loaderEnd equ $
         jp back
         jp fillrow
         jp savepatch
+        jp mirror
 
 tape:   ld ix,0c000h
 tapeAt: ld bc,07ffdh
@@ -117,6 +118,54 @@ present:
         halt
 unhide: ld a,01eh
         jp mapram
+; For motion on an otherwise identical pair of screens, mirror only
+; the touched cells. As in present, both changes of display are at
+; vblank. Copy just the cards or face, including gaps in the rectangle.
+mirror: halt
+        ld a,017h
+        call mapram
+cellRow:
+        call addr
+        push hl
+        ex de,hl
+        call span
+        ld (dest),hl
+        pop hl
+        ld a,8
+scanCopy:
+        push af
+        push hl
+        call span
+        pop hl
+        inc h
+        pop af
+        dec a
+        jr nz,scanCopy
+        ld a,(rows)
+        dec a
+        ld (rows),a
+        jr z,mirrorDone
+        ld hl,(dest)
+        ld a,(cols)
+        ld b,0
+        ld c,a
+        or a
+        sbc hl,bc
+        ld c,32
+        add hl,bc
+        ld (dest),hl
+        jr cellRow
+mirrorDone:
+        halt
+        jp unhide
+span:   ld d,h
+        set 7,d
+        ld e,l
+        ld bc,0
+        ld a,(cols)
+        ld c,a
+        ldir
+        ret
 ; Both pictures are packed above the shadow screen in bank 7.
 ; Unpack into the hidden screen, keeping bank 7 visible throughout.
 title:  ld hl,TITLE_DATA

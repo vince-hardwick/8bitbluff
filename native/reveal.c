@@ -61,5 +61,5 @@ void luckyFlash(void){
   centred(169,winner?"CPU LONG SHOT":"LONG SHOT WIN",i==1?WHITE:GOLD);
   blip(CLICK);swap();wait(4);
  }
- bar(21,BLACK);
+ bar(21,0); // Restore the original blank row, including its BRIGHT bit.
 }

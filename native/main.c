@@ -222,18 +222,12 @@ u8 strategy(void){
 
 // The only art primitive here is the 8x8 ULA cell. Sprites are stored
 // in page 6 as (attribute + eight rows) for each cell, left to right.
-void card(u8 x,u8 y,u8 c,u8 big){
- u8 w=3+big,ht=4+big,i,j,s;
- at(x,y);
- if(c==NOT){sprite(0xe324,3,4);return;}
- if(c==55){sprite(0xe390,4,5);return;}
- s=suitOf[c];ink=120+cfg.suit[s];
- for(j=0;j<ht;j++){
-  at(x,y+j);
-  for(i=0;i<w;i++)paint(156);
- }
- at(x,y);paint(189+rankOf[c]);
- at(x+w-1,y+ht-1);paint(160+rankOf[c]);
+// Full and turning cards share both rank tiles and the original suit art.
+static void marks(u8 x,u8 y,u8 c,u8 big,u8 inset){
+ u8 i,s=suitOf[c];
+ ink=120+cfg.suit[s];
+ at(x+inset,y);paint(189+rankOf[c]);
+ at(x+2+big-inset,y+3+big);paint(160+rankOf[c]);
  if(big){
   i=128+s*4;
   at(x+1,y+1);paint(i++);paint(i++);
@@ -242,6 +236,42 @@ void card(u8 x,u8 y,u8 c,u8 big){
  }else{
   at(x+1,y+1);paint(144+s);
   at(x+1,y+2);paint(148+s);
+ }
+}
+void card(u8 x,u8 y,u8 c,u8 big){
+ u8 w=3+big,ht=4+big,i,j;
+ at(x,y);
+ if(c==NOT){sprite(0xe324,3,4);return;}
+ if(c==55){sprite(0xe390,4,5);return;}
+ ink=120;
+ for(j=0;j<ht;j++){
+  at(x,y+j);
+  for(i=0;i<w;i++)paint(156);
+ }
+ marks(x,y,c,big,0);
+}
+// The display is mirrored in banks 5 and 7 between animation steps.
+// This path is only valid when nothing outside the rectangle has changed.
+static void patch(u8 x,u8 y,u8 w,u8 ht){
+ at(x,y);cols=w;rows=ht;proc(0x6067);
+}
+// Turn the opening pair, the flop or one later community card together.
+// Bank 1 supplies the turning surface. Bank 6 holds the original rank and
+// suit tiles. A card is indexed only after the edge has faced the player.
+void turnCards(u8 y,u8 first,u8 n){
+ u8 big=y==6,w=3+big,start=big?2+5*first:12;
+ u8 *cards=big?board+first:h[y==1];
+ for(u8 step=1;step<=5;step++){
+  for(u8 j=0;j<n;j++){
+   u8 x=start+(w+1)*j;
+   if(step==5)card(x,y,cards[j],big);
+   else{
+    at(x,y);page(1);turnSurface(y,step);page(6);
+    if(step>=3)marks(x,y,cards[j],big,1);
+   }
+  }
+  // The final player hand is presented with the first action prompt.
+  if(y!=12||step<5)patch(start,y,n*(w+1)-1,w+1);
  }
 }
 void portrait(u8 who,u8 x,u8 y){
@@ -263,12 +293,16 @@ void erase(u8 x,u8 y,u8 n){
 }
 // The chip lane runs from the two stacks through the pot. Bank 6
 // contains the neutral art and two 3x2 expression patches per player.
-void seat(u8 p){
+static void faceAt(u8 p){
  u8 y=p?1:12,who=p?rules.villain:me->face;
  portrait(who,0,y);
  if(handDone&&winner!=2){
   at(1,y+1);sprite(0xfe50+54*(who+(winner==p?4:0)),3,2);
  }
+}
+void seat(u8 p){
+ u8 y=p?1:12,who=p?rules.villain:me->face;
+ faceAt(p);
  u8 active=!handDone&&!locked&&actor==p&&((stack[0]&&stack[1])||current[0]!=current[1]);
  u8 top=y*8;
  put(40,top+1,active?(p?88:104):(p?PINK:CYAN),p?faces[who]:me->name);
@@ -284,6 +318,31 @@ void seat(u8 p){
  stackView(p);
 }
 
+// Pose changes are independent of the deal, the random generator and the
+// AI. Schedule from elapsed video frames even with the odds display off.
+static void expression(u8 p,u8 mood){
+ page(1);pose(p,mood);page(6);
+}
+void odds(void);
+static void idleFace(u8 tick){
+ u8 p=tick&1,y=p?1:12;
+ u8 glance=(tick^(tick>>1))&2;
+ expression(p,glance?LOOK:BLINK);
+ patch(1,y+1,2,1);
+ // While the eyes are moving, use the available frames to keep
+ // refining odds. Keep the exact river cap and respond to keys.
+ u8 delay=glance?9:2,t=frames;
+ u16 cap=street==5?990:16384,before=tries;
+ if(oddsOn&&tries<cap){
+  page(7);
+  while(!key&&tries<cap&&(u8)(frames-t)<delay)sample(street);
+  page(6);
+ }
+ while(!key&&(u8)(frames-t)<delay)vsync();
+ portrait(p?rules.villain:me->face,0,y);
+ patch(1,y+1,2,1);
+ if(before<cap&&tries==cap&&!key){odds();swap();}
+}
 void poolDisplay(u16 total){
  // The final amount stays on the rail after the actual pot empties.
  u8 paid=handDone&&!prize;
@@ -293,6 +352,11 @@ void poolDisplay(u16 total){
  if(!paid)pile(total,10,GOLD);
 }
 
+static void handLabel(void){
+ if(street&&visibleBoard==street)centred(89,cats[category(myscore)],SMALL|4);
+ else if(!street&&!hiding)
+  centred(89,rankOf[h[0][0]]==rankOf[h[0][1]]?"PAIR":suitOf[h[0][0]]==suitOf[h[0][1]]?"SUITED":"OFFSUIT",SMALL|4);
+}
 void table(u16 total){
  page(6);proc(0x605e);
  num(144,0,15,hand);
@@ -305,9 +369,7 @@ void table(u16 total){
  // Continue the green rail through the label. White here would run into
  // the bottom edge of the community cards in the row immediately above.
  if(handDone&&folded==NOT)centred(89,"SHOWDOWN",SMALL|4);
- else if(street&&visibleBoard==street)centred(89,cats[category(myscore)],SMALL|4);
- else if(!street&&!hiding)
-  centred(89,rankOf[h[0][0]]==rankOf[h[0][1]]?"PAIR":suitOf[h[0][0]]==suitOf[h[0][1]]?"SUITED":"OFFSUIT",SMALL|4);
+ else handLabel();
 }
 void draw(void){table(handDone?lastPot:pot);}
 void foot(u8 x,u8 code,const char *s){
@@ -345,6 +407,12 @@ void deposit(u8 p,u16 amount){
  for(u8 i=0;i<7;i++)fly(i==2||i==3?29:28,p?3+i:15-i,piece);
 }
 
+// A fresh deal already draws the exact table for the next action.
+static u8 tableReady;
+static void actionTable(void){
+ if(!tableReady)draw();
+ tableReady=0;
+}
 void transition(u8 p,u16 amount){
  // The ledger is final before rendering. Show the old pot until the
  // moving chips arrive, without changing what the next actor owes.
@@ -367,20 +435,23 @@ void transition(u8 p,u16 amount){
    for(j=0;j<2;j++){
     u8 who=j^(!btn);
     fly(5+i*3,who?4:9,0);
-    card(12+i*4,who?1:12,who?NOT:h[0][i],0);
+    card(12+i*4,who?1:12,NOT,0);
    }
   }
-  hiding=0;
+  // The last flying back and its destination are the only changes.
+  hiding=0;patch(8,btn?1:9,11,7);turnCards(12,0,2);
  }else{
+  u8 first=visibleBoard;
   while(visibleBoard<street){
    u8 x=2+5*visibleBoard;
    fly(x-2,5,0);
    fly(x,6,0);
-   card(x,6,board[visibleBoard],1);
+   at(x,6);page(1);turnSurface(6,0);page(6);
    visibleBoard++;
   }
+  patch(2+5*(street-1),6,4,5);turnCards(6,first,street-first);
  }
- swap();
+ handLabel();tableReady=1;
 }
 void actions(void){
  if(price){hotkey(16,21,'F',80);text("FOLD");}
@@ -537,7 +608,7 @@ u16 desired;
 u8 human(void){
  u8 k=0;
  for(;;){
-  draw();details();actions();
+  actionTable();details();actions();
   if(oddsOn){
    // Returning from Help keeps the same public cards and sample pool.
    if(k=='H'&&tries){target();odds();}
@@ -548,8 +619,14 @@ u8 human(void){
   if(eventId)group=(eventId==FLYING_BLIND?BLIND_PLAY:EVENT_PLAY)+
                      (price?(ceiling>high?0:1):high?2:3);
   panel=group;
+  u16 since=frames;
+  u8 tick=(u8)(hand+stage),interval=58;
   while(!key){
-   if(oddsOn)tips();else vsync();
+   if((u16)(frames-since)>=interval){
+    idleFace(tick++);
+    since=frames;interval=82+((tick*23)&63);
+   }
+   else if(oddsOn)tips();else vsync();
   }
   k=get(panel);
   if(k=='F'&&price)return 'F';
@@ -601,6 +678,9 @@ void commit(u8 move){
 }
 void runout(void){
  u8 previous=14;
+ if(tableReady)swap(); // A blind may have exhausted the stack on the deal.
+ tableReady=0;
+ if(street<5)turnCards(1,0,2);
  locked=1;allAt=street;
  while(street<5){
   draw();
@@ -629,6 +709,7 @@ void runout(void){
  }
  settle();
 }
+u8 badBeat,survived;
 void noteBeat(void){
  if(winner==2)return;
  u8 from=allAt!=NOT&&allAt<5?allAt:4;
@@ -640,6 +721,7 @@ void noteBeat(void){
   page(7);while(n--)sample(from);page(6);
   loss=percent(successful);
  }
+ badBeat=loss>=90;
  u16 *saved=winner?&me->bad:&me->lucky;
  if(loss>50&&loss>*saved){
   *saved=loss;
@@ -650,9 +732,11 @@ void noteBeat(void){
 }
 void settle(void){
  u8 show=folded==NOT;
+ badBeat=survived=0;
  if(show){
   cpuscore=score(1);page(6);
   winner=myscore==cpuscore?2:myscore<cpuscore?0:1;
+  survived=winner!=2&&!stack[winner];
   me->shown++;
   noteBeat();
   if(!winner)me->victories++;
@@ -731,6 +815,7 @@ void showdown(void){
   }
  }
  explain();
+ page(1);showWinners();page(6);
 }
 // A split uses two distinct 18-byte backing patches. Draw both BEFORE
 // the vblank flip, then restore the hidden screen in the same pass.
@@ -757,12 +842,27 @@ void payout(void){
  blip(winner==2?CLICK:winner?LOSE:WIN);
 }
 void result(void){
+ tableReady=0;
+ // The award exists only on first arrival. Help and Records must not
+ // repeat the flip, and a fold must never expose the CPU cards.
+ if(prize&&folded==NOT&&(!locked||allAt==5))turnCards(1,0,2);
  draw();
  if(folded==NOT)showdown();
  else centred(145,folded?"CPU FOLDED":"YOU FOLDED",WHITE);
  centred(160,finished?(winner?"CPU WINS MATCH":"YOU WIN MATCH"):
     winner==2?"SPLIT POT":winner==1?"CPU WINS":"YOU WIN",GOLD);
- if(prize){if(locked&&allAt<5&&winner!=2&&(winner?allCpu:allHuman)<=10)luckyFlash();payout();}
+ if(prize){
+  u8 longShot=locked&&allAt<5&&winner!=2&&(winner?allCpu:allHuman)<=10;
+  if(survived||badBeat||longShot){
+   if(survived)expression(winner,RELIEF);
+   if(badBeat)expression(!winner,SHOCK);
+   if(longShot)luckyFlash();
+   else{swap();wait(6);}
+   // Return to the normal win/loss expressions before chips move.
+   faceAt(0);faceAt(1);
+  }
+  payout();
+ }
  if(finished&&eventId)centred(169," SPACE  EVENT RESULT ",SMALL|96);
  else centred(169,finished?" SPACE  NEW MATCH ":"  SPACE   NEXT HAND  ",SMALL|96);
  if(finished&&eventId){foot(74,'L',"RECORDS");foot(146,'H',"HELP");}
@@ -1032,7 +1132,8 @@ void main(void){
   if((!stack[0]||!stack[1])&&current[0]==current[1]){runout();continue;}
   calculate();
   if(actor==1){
-   draw();details();centred(169,"CPU THINKING...",SMALL|PINK);swap();
+   actionTable();expression(cpu,THINK);
+   details();centred(169,"CPU THINKING...",SMALL|PINK);swap();
    u8 t=frames;
    k=strategy();
    while((u8)(frames-t)<22)vsync();
