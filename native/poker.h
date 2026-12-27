@@ -1,0 +1,167 @@
+#pragma once
+typedef unsigned char u8;
+typedef unsigned int u16;
+typedef signed int i16;
+typedef unsigned long u32;
+#define byte(a) (*(volatile u8*)(a))
+#define word(a) (*(volatile u16*)(a))
+#define proc(a) ((void(*)(void))(a))()
+#define send(a,v) ((void(*)(u8))(a))(v)
+#define rnd() ((u8(*)(void))0x6043)()
+#define frames word(0x5b00)
+#define key byte(0x5b02)
+// Output-only key group for optional emulator keyboards. The Z80 reads
+// every action from the unmodified Spectrum keyboard matrix.
+#define panel byte(0x5b13)
+enum { BUSY, TITLE, PLAY, SIZE, NUMERIC, SETUP, NAME, BOARD, CONFIRM, AGAIN, BACK, CHECK, FACING_ALL, OPEN,
+       RESUME, NEW_MATCH, BLINDS, STACKS, SUITS, HELP, TITLE_HELP, EVENTS, EVENT_PREVIEW,
+       EVENT_PAUSE, EVENT_END, EVENT_NEXT, BLIND_PLAY, BLIND_ALL, BLIND_CHECK, BLIND_OPEN, EVENT_DONE, EVENT_HAND, BLIND_HAND,
+       EVENT_PLAY, EVENT_ALL, EVENT_CHECK, EVENT_OPEN };
+#define music byte(0x5b04)
+#define fx byte(0x5b05)
+#define seed (*(volatile u32*)0x5b06)
+#define ink byte(0x5b0b)
+#define pen word(0x5b40)
+#define px(x,y) (pen=(u8)(x)|((u16)(y)<<8))
+#define SMALL 128u
+#define text(p) ((void(*)(const char*))0xe150)(p)
+#define glyph(c) send(0xe153,(c))
+#define width(p) ((u8(*)(const char*))0xe156)(p)
+#define dest word(0x5b0c)
+#define src word(0x5b0e)
+#define cols byte(0x5b10)
+#define rows byte(0x5b11)
+#define swap() proc(0x6046)
+#define vsync() proc(0x604f)
+#define page(x) send(0x6052,0x18|(x))
+#define clear() proc(0x6055)
+#define paint(c) send(0x604c,(c))
+#define at(x,y) (dest=0x5800+(x)+32*(y))
+#define fill() proc(0x6061)
+#define min(a,b) ((a)<(b)?(a):(b))
+#define max(a,b) ((a)>(b)?(a):(b))
+#define WHITE 71
+#define GOLD 70
+#define CYAN 69
+#define GREEN 68
+#define PINK 67
+#define RED 66
+#define BLACK 64
+#define SYM 13
+#define NOT 255
+#define hero 0
+#define cpu 1
+#define DEAL 11
+#define CLICK 12
+#define POT 13
+#define WIN 14
+#define LOSE 15
+
+typedef struct {
+ char name[7];
+ u16 played, won, ties, folds, shown, victories, matches, titles, streak, run;
+ u16 big, best, all, good, chopped, bad, lucky, raised, entered, stole, expert;
+ u8 face,badCards[9],luckyCards[9],bestCards[7],badAt,luckyAt;
+} Record;
+typedef struct {
+ u16 sb,bb,st[2],period;
+ u8 level,musicOn,sfx,guide,suit[4],player,villain;
+} Config;
+// Per-seat history follows the original signature and records. Unused
+// bytes on earlier tapes are already zero, so old profiles stay valid.
+typedef struct {
+ u8 opportunities,aggression,faced,folds,checked,stabs,shown,weak;
+} Reads;
+typedef struct {
+ u16 sig;
+ Config cfg;
+ Record tab[4];
+ u16 end;
+ Reads reads[4];
+ u16 awards[4][8]; // One counter per event per profile, after the v14 data.
+} Library;
+#define put(x,y,a,s) do{ px(x,y); ink=(a);text(s); }while(0)
+#define num(x,y,a,n) do{ px(x,y); ink=(a);number(n); }while(0)
+
+extern __at (0x5e00) Library lib;
+extern const char *const levels[];
+extern const char *const faces[];
+extern const char *const cats[];
+extern u8 fiveRanks[2][5],kind[2],decider,boardPlays,winner;
+void explain(void);
+extern Config choice;
+void copy(u8 *to,const u8 *p,u8 n);
+void hotkey(u8 x,u8 row,u8 code,u8 colour);
+void right(u8 x,u8 y,u8 a,const char *s);
+void number(u16 n);
+void space(void);
+void bar(u8 y,u8 a);
+void centred(u8 y,const char *s,u8 a);
+void head(const char *s);
+void rule(u8 y);
+void pile(u16 value,u8 bottom,u8 colour);
+u8 units(u16 value);
+void portrait(u8 who,u8 x,u8 y);
+void blip(u8 type);
+u8 get(u8 mode);
+#define CANCEL 65535u
+u16 enterNumber(u8 row,u16 old,u16 lo,u16 up);
+void showSetup(u8 mode);
+void changeSetting(u8 k);
+void clearPrompt(void);
+
+// Bank 1 entry points. Only fixed RAM may page a different bank in.
+// The evaluator and Help are idle during a decision. Reuse their 640
+// scratch bytes for the two hypothetical cards and result of each deal.
+#define DEALS 192
+typedef struct {u8 a,b,result;} Probe;
+#define probes ((Probe*)0x5b80)
+extern u8 street,stage,raises,actor,btn,folded,board[],h[2][2],rankOf[],suitOf[];
+extern u16 price,blind,high,ceiling,minimum,pot,current[],stack[],myscore;
+extern const u16 bits[],straights[];
+extern u16 desired;
+extern Record *me;
+u8 uniform(u8 n);
+u8 category(u16 n);
+void resetLine(void);
+void observe(u8 move);
+void learn(void);
+u8 decide(void);
+
+enum { REX, ACE, RUBY, DUKE };
+enum { FREE_PLAY, CHAMPIONSHIP, EXPERT_CUP, CHIP_CHAIR, SUDDEN_DEATH, COMEBACK, FLYING_BLIND, HIGH_ROLLER, CLEAN_SWEEP };
+// Match presets live outside the saved settings. Only ordinary play
+// uses the user's stack sizes, blind schedule, CPU and skill.
+extern u8 eventId,roundIndex;
+extern __at(0x5b60) Config eventCfg;
+#define cfg lib.cfg
+#define rules (*(eventId?&eventCfg:&cfg))
+#define oddsOn (eventId!=FLYING_BLIND && cfg.guide)
+#define tour(id) ((id)==CHAMPIONSHIP||(id)==EXPERT_CUP||(id)==CLEAN_SWEEP)
+extern u8 playing,finished,handDone,locked,expert,allAt,allHuman,allCpu;
+extern u8 deck[],left,visibleBoard,preRaise,vpip,lastMove,acted;
+extern u16 hand,last,small,lastPot,prize,cpuscore;
+extern u16 tries,successful,split;
+extern u8 trial[];
+extern const char *const styles[];
+void setupHint(void);
+void settings(void);
+void wait(u8 n);
+void mini(u8 c);
+void sprite(u16 where,u8 w,u8 ht);
+void label(u8 x,u8 y,u8 k,const char *s);
+void section(u8 y,const char *title);
+void beginHand(void);
+void beginMatch(void);
+void scoreMatch(void);
+u8 casual(u8 power);
+u8 eventMenu(void);
+void eventResult(void);
+void pauseEvent(void);
+u8 confirmTitle(void);
+void eventSeat(void);
+u8 allInPanel(u8 previous);
+void luckyFlash(void);
+u16 percent(u16 n);
+// The evaluator and Expert's samples are idle during the exposed turn.
+#define rivers ((u8*)0x5b80)

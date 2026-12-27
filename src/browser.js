@@ -1,0 +1,113 @@
+import {Spectrum,FRAME,display} from './machine.js'
+import {keypad} from './keys.js'
+
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false})
+const picture=ctx.createImageData(320,240)
+// The emulated raster includes 32 border pixels left/right and 24 above/below.
+// Centre it over the native canvas so only the active picture is scaled.
+function render(frame){
+ display(machine.screen,machine.border,frame&16,picture.data)
+ ctx.putImageData(picture,(canvas.width-picture.width)/2,(canvas.height-picture.height)/2)
+}
+// Keep the original key so the renamed game loads existing profiles and records.
+const storage='poker128k.spectrum.ram.v1'
+let audio,channels,last='',machine
+// The program uses AY tone mode on A, B and C, with software-controlled
+// volumes. No audio samples or note sequences reside in the host.
+function enableSound(){
+ if(!window.AudioContext)return
+ if(!audio){
+  audio=new AudioContext()
+  // Roll off the hard upper harmonics of an ideal square oscillator.
+  // The period, amplitude and envelopes still come from the AY registers.
+  const speaker=audio.createBiquadFilter()
+  speaker.type='lowpass';speaker.frequency.value=1300;speaker.Q.value=-3
+  speaker.connect(audio.destination)
+  channels=Array.from({length:3},()=>{
+   const osc=audio.createOscillator(),amp=audio.createGain()
+   osc.type='square';amp.gain.value=0
+   osc.connect(amp);amp.connect(speaker);osc.start()
+   return {osc,amp}
+  })
+ }
+ if(audio.state==='suspended')audio.resume().catch(()=>{})
+}
+function sound(ay){
+ if(!channels)return
+ channels.forEach(({osc,amp},i)=>{
+  const period=ay[i*2]|(ay[i*2+1]&15)<<8
+  const vol=(ay[7]&(1<<i))||!period?0:ay[8+i]&15
+  if(vol)osc.frequency.value=Math.min(20000,1773400/(16*period))
+  amp.gain.setTargetAtTime(vol?0.11*Math.pow(1.414,vol-15):0,audio.currentTime,0.005)
+ })
+}
+function persist(){
+ if(!machine)return
+ const text=btoa(String.fromCharCode(...machine.saved))
+ if(text===last)return
+ try{localStorage.setItem(storage,text);last=text}catch{}
+}
+async function start(){
+ const request=await fetch('./HeadsUpHoldEm128K.tap?v=16')
+ if(!request.ok)throw Error('Could not read tape')
+ machine=new Spectrum(new Uint8Array(await request.arrayBuffer()))
+ try{
+  const data=atob(localStorage.getItem(storage)||'')
+  if(data.length===machine.saved.length)machine.saved.set(Uint8Array.from(data,c=>c.charCodeAt(0)))
+ }catch{}
+ window.addEventListener('pagehide',persist)
+ // Hold even a short tap across one ULA interrupt scan.
+ const pending=[]
+ const touchKeys=keypad((key,mode)=>{
+  enableSound()
+  pending.push([key,true,mode],[key,false])
+ })
+ // The keyboard group is display metadata only. A tap enters the same
+ // matrix as a physical key and must survive one complete interrupt scan.
+ const group=()=>machine.cpu.regs.im===2?machine.banks[5][0x1b13]:0
+ function scan(){
+  const [key,down,mode]=pending[0]
+  if(mode){
+   const current=group()
+   if(!current||machine.banks[5][0x1b02])return
+   if(current!==mode){pending.splice(0,2);return}
+  }
+  machine.key(key,down)
+  pending.shift()
+ }
+ let frame=0,then=performance.now(),elapsed=0
+ function keyboard(e){
+  if(e.ctrlKey||e.metaKey||e.altKey)return
+  const k=e.key==='Enter'?'\r':e.key==='Backspace'?'D':e.key.toUpperCase()
+  if(!/^[A-Z0-9 \r]$/.test(k))return
+  e.preventDefault()
+  if(e.repeat)return
+  if(e.type==='keydown')enableSound()
+  pending.push([k,e.type==='keydown'])
+ }
+ window.addEventListener('keydown',keyboard)
+ window.addEventListener('keyup',keyboard)
+ window.addEventListener('blur',()=>{pending.length=0;machine.keys.fill(255);persist()})
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){persist();audio?.suspend()}
+  else {then=performance.now();audio?.resume().catch(()=>{})}
+ })
+ const ms=FRAME/3546.8
+ function tick(now){
+  elapsed+=Math.min(now-then,100);then=now
+  if(elapsed>=ms){
+   while(elapsed>=ms){
+    if(machine.cpu.regs.iff1&&pending.length)scan()
+    machine.frame();frame++;elapsed-=ms
+    if(frame%20===0)persist()
+   }
+   if(machine.cpu.regs.im===2)touchKeys(group())
+   render(frame)
+   sound(machine.ay)
+  }
+  requestAnimationFrame(tick)
+ }
+ render(0)
+ requestAnimationFrame(tick)
+}
+start().catch(err=>{console.error(err);canvas.replaceWith('Tape load failed. Reload to retry.')})

@@ -1,0 +1,10 @@
+{
+  "name": "heads-up-hold-em-128k",
+  "private": true, "type": "module",
+  "scripts": { "build": "node build.mjs", "tape": "sh build.sh", "test": "node test.mjs && node table-test.mjs && node expert-test.mjs && node events-test.mjs" },
+  "devDependencies": {
+    "z80-emulator": "2.3.0",
+    "esbuild": "0.25.12",
+    "pngjs": "7.0.0"
+  }
+}

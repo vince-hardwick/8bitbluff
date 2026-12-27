@@ -1,0 +1,1129 @@
+// Heads Up Hold 'Em 128K. Only hardware ports, ROM tape routine and RAM are required.
+// SDCC's first argument is in A or HL. Byte results in A, words in DE.
+#include <string.h>
+#include "poker.h"
+
+void main(void);
+void entry(void) __naked {
+ __asm
+ jp _main
+ __endasm;
+}
+
+__at (0x5e00) Library lib;
+Record *me;
+u8 eventId,roundIndex,titlePending;
+__at(0x5b60) Config eventCfg;
+u8 playing,handDone,finished,street,btn,actor,folded,locked,acted,stage,raises;
+u8 visibleBoard,hiding;
+u8 h[2][2],board[5],deck[52],left,allAt,preRaise,vpip,expert;
+u16 current[2],stack[2],blind,small,pot,last,hand,price,high,ceiling,minimum;
+u16 lastPot,myscore,cpuscore;
+u8 winner,lastMove,lastWho,allHuman,allCpu;
+u8 qbuf[8];
+const char *const levels[]={"ROOKIE","REGULAR","EXPERT"};
+const char *const faces[]={"REX","ACE","RUBY","DUKE"};
+const char *const streets[]={"PREFLOP","FLOP","TURN","RIVER"};
+const char *const cats[]={"HIGH CARD","ONE PAIR","TWO PAIR","THREE OF A KIND","STRAIGHT","FLUSH","FULL HOUSE","FOUR OF A KIND","STRAIGHT FLUSH","ROYAL FLUSH"};
+const u16 cuts[]={6185,3325,2467,1609,1599,322,166,10,1};
+const u8 primes[]={2,3,5,7,11,13,17,19,23,29,31,37,41};
+const u16 bits[]={1,2,4,8,16,32,64,128,256,512,1024,2048,4096};
+const u16 straights[]={4111,31,62,124,248,496,992,1984,3968,7936};
+
+u8 rankOf[52],suitOf[52];
+u16 bitOf[52];
+#define hi ((const u16*)0xdb00)
+void zero(u8 *p,u16 n){while(n--)*p++=0;}
+void copy(u8 *to,const u8 *p,u8 n){while(n--)*to++=*p++;}
+
+u8 digits(u16 n){
+ u8 i=0;
+ do{qbuf[i++]='0'+n%10;n/=10;}while(n);
+ return i;
+}
+void number(u16 n){
+ u8 i=digits(n);
+ while(i)glyph(qbuf[--i]);
+}
+void space(void){glyph(32);}
+void bar(u8 y,u8 a){at(0,y);ink=a;fill();}
+void centred(u8 y,const char *s,u8 a){
+ ink=a;
+ px(128-width(s)/2,y);text(s);
+}
+void right(u8 x,u8 y,u8 a,const char *s){
+ ink=a;
+ px(x-width(s),y);text(s);
+}
+// Inverted keycaps own their attribute square. Text starts on the far
+// side of that boundary, regardless of the width of the key letter.
+void hotkey(u8 x,u8 row,u8 code,u8 colour){
+ px(x+1,row*8);ink=colour;glyph(code);
+ px(x+13,row*8);ink=WHITE;
+}
+void wait(u8 n){while(n--)vsync();}
+u8 get(u8 mode){
+ u8 k;
+ panel=mode;
+ while(!key)vsync();
+ k=key;key=0;panel=BUSY;
+ return k;
+}
+void blip(u8 type){
+ if(cfg.sfx){
+  fx=type==WIN?83:type==DEAL?226:type==POT?129:type==LOSE?249:175;
+  byte(0x5b0a)=type==WIN?11:type==CLICK?6:9;
+ }
+}
+u8 uniform(u8 maxval){
+ u8 mask=1,x;
+ while(mask<maxval-1)mask=mask*2+1;
+ do{x=rnd()&mask;}while(x>=maxval);
+ return x;
+}
+void sprite(u16 where,u8 w,u8 ht){
+ src=where;cols=w;rows=ht;proc(0x6058);
+}
+void rule(u8 y){
+ at(0,y);ink=1;
+ for(u8 x=0;x<32;x++)paint(185);
+}
+void head(const char *s){
+ clear();bar(0,15);
+ at(0,0);sprite(0xe300,4,1);
+ put(37,0,15,"HEADS UP HOLD 'EM");put(132,0,14,"128K");
+ right(248,0,15,s);
+}
+void settings(void);
+void leaderboard(void);
+void guide(void);
+void draw(void);
+void settle(void);
+void newMatch(void);
+void newHand(void);
+
+// Convert the five-card subsets to rank/suit/prime tuples. The assembled
+// evaluator returns the lowest of up to 21 Kev scores (1 = royal flush).
+u8 temp[7];
+u16 scoreTemp(u8 n){
+ u8 a,b,c,d,e,i,j;
+ u8 *out=(u8*)0x5b81;
+ byte(0x5b80)=n==7?21:n==6?6:1;
+ for(a=0;a<n-4;a++)for(b=a+1;b<n-3;b++)for(c=b+1;c<n-2;c++)
+ for(d=c+1;d<n-1;d++)for(e=d+1;e<n;e++){
+  qbuf[0]=a;qbuf[1]=b;qbuf[2]=c;qbuf[3]=d;qbuf[4]=e;
+  for(i=0;i<5;i++){
+   j=temp[qbuf[i]];
+   *out++=bitOf[j];*out++=bitOf[j]>>8;
+   *out++=1<<suitOf[j];*out++=primes[rankOf[j]];
+  }
+ }
+ return ((u16(*)(void))0x6040)();
+}
+u16 score(u8 who){
+ temp[0]=h[who][0];temp[1]=h[who][1];
+ copy(temp+2,board,street);
+ return scoreTemp(street+2);
+}
+u8 category(u16 score){
+ u8 i=0;
+ while(i<9&&score<=cuts[i])i++;
+ return i;
+}
+
+// Direct seven-card comparator for simulations. This avoids 42 separate
+// five-card searches per deal. Compare category, principal ranks, kickers.
+// Bank 7 E000..FFFF maps a 13-bit mask to population and straight high.
+#define info(m) (((const u8*)0xe000)[(m)])
+#define pop(m) (info(m)>>4)
+#define straight(m) (info(m)&15)
+u16 top(u16 m){return m>255?hi[m>>8]<<8:hi[(u8)m];}
+u16 trim(u16 m,u8 n){u8 k=pop(m);while(k>n){m&=m-1;k--;}return m;}
+typedef struct {u8 type;u16 main,other;} Value;
+Value val[2];
+u16 sm[4],un,pair,trip,quad;
+u8 trial[9],pool[52],poolN,simKnown,spread;
+u16 tries,successful,split,first,second;
+
+#define done(t,x,y) do{v->type=(t);v->main=(x);v->other=(y);return;}while(0)
+// Build four suit masks with one page-aligned lookup per card. The
+// table at BB00h holds the destination low byte and both rank bytes.
+// All four mask words must share a page (asserted by the tape builder).
+static void collect(u8 *cards) __naked {
+ cards;
+ __asm
+ ld de,#0
+ ld (_sm),de
+ ld (_sm+2),de
+ ld (_sm+4),de
+ ld (_sm+6),de
+ ld d,#0xbb
+ ld b,#7
+ 00001$:
+ ld a,(hl)
+ inc hl
+ add a,a
+ add a,a
+ ld e,a
+ push hl
+ ld a,(de)
+ ld l,a
+ ld h,#>(_sm)
+ inc e
+ ld a,(de)
+ or (hl)
+ ld (hl),a
+ inc l
+ inc e
+ ld a,(de)
+ or (hl)
+ ld (hl),a
+ pop hl
+ djnz 00001$
+ ret
+ __endasm;
+}
+void evaluate(Value *v,u8 *cards){
+ u16 a,b,c,d,k,m;
+ u8 i;
+ collect(cards);
+ a=sm[0];b=sm[1];c=sm[2];d=sm[3];
+ un=a|b|c|d;
+ pair=(a&b)|(c&d)|((a|b)&(c|d));
+ trip=((a&b)&(c|d))|((c&d)&(a|b));
+ quad=a&b&c&d;
+ for(i=0;i<4;i++){
+  m=sm[i];if(pop(m)>=5){
+   if(straight(m))done(8,straight(m),0);
+   done(5,trim(m,5),0);
+  }
+ }
+ if(quad)done(7,quad,top(un^quad));
+ if(trip){
+  k=top(trip);m=pair^k;
+  if(m)done(6,k,top(m));
+ }
+ if(straight(un))done(4,straight(un),0);
+ if(trip)done(3,trip,trim(un^trip,2));
+ if(pair){
+  if(pair&(pair-1)){k=trim(pair,2);done(2,k,top(un^k));}
+  done(1,pair,trim(un^pair,3));
+ }
+ done(0,trim(un,5),0);
+}
+u8 compare(void){
+ evaluate(val,trial);
+ evaluate(val+1,trial+2);
+ if(val[0].type!=val[1].type)return val[0].type>val[1].type;
+ if(val[0].main!=val[1].main)return val[0].main>val[1].main;
+ if(val[0].other!=val[1].other)return val[0].other>val[1].other;
+ return 2;
+}
+void simStart(u8 who,u8 known,u8 other){
+ u8 i,k;
+ simKnown=other;
+ spread=!other&&(known==5||(who==cpu&&rules.level==2));
+ trial[0]=h[who][0];trial[1]=h[who][1];copy(trial+2,board,known);
+ if(other){trial[7]=h[!who][0];trial[8]=h[!who][1];}
+ poolN=0;
+ for(i=0;i<52;i++){
+  for(k=0;k<known+2;k++)if(i==trial[k])break;
+  if(k==known+2&&(!other||(i!=trial[7]&&i!=trial[8])))pool[poolN++]=i;
+ }
+ // Shuffle once. A walk around the ring then covers different physical
+ // pairs and spreads blockers evenly, even in a short Expert search.
+ if(spread)for(i=poolN-1;i;i--){
+  u8 j=uniform(i+1),c=pool[i];pool[i]=pool[j];pool[j]=c;
+ }
+ tries=successful=split=first=0;second=1;
+}
+u8 sample(u8 have){
+ u8 i,x,j,outcome;
+ if(spread){
+  // River: 45 vertices and offsets 1..22 cover all 990 pairs. For
+  // Expert, 192 trials finish well before any pair could repeat.
+  j=first+second;
+  if(j>=poolN)j-=poolN;
+  trial[7]=pool[first];trial[8]=pool[j];
+  if(++first==poolN){first=0;second++;}
+  // Draw the remaining public cards independently without disturbing
+  // the ring. The pool already excludes the bot and the known board.
+  for(i=have+2;i<7;i++){
+   u8 k;
+   do{
+    do{j=rnd()&63;}while(j>=poolN);
+    x=pool[j];
+    if(x==trial[7]||x==trial[8]){k=0;continue;}
+    for(k=have+2;k<i&&trial[k]!=x;k++);
+   }while(k!=i);
+   trial[i]=x;
+  }
+ }else if(simKnown&&have==4){
+  trial[6]=pool[first++];
+ }else{
+  u8 n=poolN;
+  for(i=have+2;i<(simKnown?7:9);i++){
+   do{j=rnd()&63;}while(j>=n);
+   x=pool[j];pool[j]=pool[--n];pool[n]=trial[i]=x;
+  }
+ }
+ outcome=compare(); tries++;
+ if(outcome==1)successful++;else if(outcome==2)split++;
+ return outcome;
+}
+u16 percent(u16 n){return ((u32)n*100+tries/2)/tries;}
+u8 equity(void){return ((u32)successful*100+(u32)split*50+tries/2)/tries;}
+u8 strategy(void){
+ u8 skill=rules.level;
+ u8 n=skill?96:32;
+ u8 power;
+ simStart(1,street,0);
+ page(7);
+ if(skill==2){
+  Probe *p=probes;
+  for(n=0;n<DEALS;n++,p++){
+   p->result=sample(street);
+   p->a=trial[7];p->b=trial[8];
+  }
+  page(1);u8 move=decide();page(6);
+  return move;
+ }
+ while(n--)sample(street);
+ power=equity();
+ page(1);u8 move=casual(power);page(6);
+ return move;
+}
+
+// The only art primitive here is the 8x8 ULA cell. Sprites are stored
+// in page 6 as (attribute + eight rows) for each cell, left to right.
+void card(u8 x,u8 y,u8 c,u8 big){
+ u8 w=3+big,ht=4+big,i,j,s;
+ at(x,y);
+ if(c==NOT){sprite(0xe324,3,4);return;}
+ if(c==55){sprite(0xe390,4,5);return;}
+ s=suitOf[c];ink=120+cfg.suit[s];
+ for(j=0;j<ht;j++){
+  at(x,y+j);
+  for(i=0;i<w;i++)paint(156);
+ }
+ at(x,y);paint(189+rankOf[c]);
+ at(x+w-1,y+ht-1);paint(160+rankOf[c]);
+ if(big){
+  i=128+s*4;
+  at(x+1,y+1);paint(i++);paint(i++);
+  at(x+1,y+2);paint(i++);paint(i);
+  at(x+1,y+3);paint(176+s*2);paint(177+s*2);
+ }else{
+  at(x+1,y+1);paint(144+s);
+  at(x+1,y+2);paint(148+s);
+ }
+}
+void portrait(u8 who,u8 x,u8 y){
+ at(x,y);sprite(0xe444+144*who,4,4);
+}
+// Settlement credits the stacks once. Until the packets land, display
+// each recipient's balance just before the award, including any refund.
+u16 prize;
+void stackView(u8 p){
+ u8 y=p?1:12;
+ u16 balance=stack[p];
+ if(handDone&&(winner==p||winner==2))balance-=prize;
+ num(168,(y+2)*8,WHITE,balance);
+ pile(balance,y+3,p?PINK:CYAN);
+}
+void erase(u8 x,u8 y,u8 n){
+ at(x,y);ink=0;
+ while(n--)paint(156);
+}
+// The chip lane runs from the two stacks through the pot. Bank 6
+// contains the neutral art and two 3x2 expression patches per player.
+void seat(u8 p){
+ u8 y=p?1:12,who=p?rules.villain:me->face;
+ portrait(who,0,y);
+ if(handDone&&winner!=2){
+  at(1,y+1);sprite(0xfe50+54*(who+(winner==p?4:0)),3,2);
+ }
+ u8 active=!handDone&&!locked&&actor==p&&((stack[0]&&stack[1])||current[0]!=current[1]);
+ u8 top=y*8;
+ put(40,top+1,active?(p?88:104):(p?PINK:CYAN),p?faces[who]:me->name);
+ if(p&&eventId)eventSeat();
+ else put(40,top+11,SMALL|7,p?"CPU":"YOU");
+ if(btn==p)put(73,top+9,112,"D");
+ if(!handDone&&current[p]){
+  put(40,top+25,SMALL|GOLD,"BET ");number(current[p]);
+ }
+ if(!hiding)for(u8 i=0;i<2;i++)
+  card(12+4*i,y,(p&&!locked&&(!handDone||folded!=NOT))?NOT:h[p][i],0);
+ put(168,top+8,SMALL|7,"STACK");
+ stackView(p);
+}
+
+void poolDisplay(u16 total){
+ // The final amount stays on the rail after the actual pot empties.
+ u8 paid=handDone&&!prize;
+ erase(16,5,10);
+ erase(28,10,2);
+ put(136,40,GOLD,paid?"PAID ":"POT ");number(total);
+ if(!paid)pile(total,10,GOLD);
+}
+
+void table(u16 total){
+ page(6);proc(0x605e);
+ num(144,0,15,hand);
+ num(186,0,14,small);glyph('/');number(blind);
+ seat(1);seat(0);
+ right(113,41,SMALL|7,streets[stage]);
+ at(15,5);ink=5;paint(184);
+ poolDisplay(total);
+ for(u8 i=0;i<5;i++)card(2+5*i,6,i<visibleBoard?board[i]:55,1);
+ // Continue the green rail through the label. White here would run into
+ // the bottom edge of the community cards in the row immediately above.
+ if(handDone&&folded==NOT)centred(89,"SHOWDOWN",SMALL|4);
+ else if(street&&visibleBoard==street)centred(89,cats[category(myscore)],SMALL|4);
+ else if(!street&&!hiding)
+  centred(89,rankOf[h[0][0]]==rankOf[h[0][1]]?"PAIR":suitOf[h[0][0]]==suitOf[h[0][1]]?"SUITED":"OFFSUIT",SMALL|4);
+}
+void draw(void){table(handDone?lastPot:pot);}
+void foot(u8 x,u8 code,const char *s){
+ px(x,185);ink=SMALL|CYAN;glyph(code);
+ put(x+10,185,SMALL|7,s);
+}
+void bottom(void){
+ foot(10,'S',eventId?"EVENT":"SETUP");foot(74,'L',"RECORDS");
+ foot(146,'H',"HELP");if(eventId!=FLYING_BLIND)foot(210,'B',"ODDS");else put(201,185,SMALL|GOLD,"NO ODDS");
+}
+// Set aside two cells per moving chip. The card sprite needs a larger
+// patch but never flies while a pot is being awarded.
+#define PATCH 0xe6b0
+void counter(u8 x,u8 y,u8 piece,u16 slot){
+ at(x,y);
+ if(!piece){sprite(slot,2,1);return;}
+ src=slot;cols=2;rows=1;proc(0x6064);
+ at(x,y);sprite(piece==1?0xe684:0xe696,2,1);
+}
+void fly(u8 x,u8 y,u8 piece){
+ if(piece){
+  counter(x,y,piece,PATCH);
+  swap();counter(x,y,0,PATCH);
+ }else{
+  at(x,y);src=PATCH;cols=3;rows=4;proc(0x6064);
+  card(x,y,NOT,0);
+  swap();at(x,y);sprite(PATCH,3,4);
+ }
+}
+void deposit(u8 p,u16 amount){
+ // Move along the empty corridor beside the cards. Save and restore
+ // attributes as well as pixels when crossing the rail or a caption.
+ u8 piece=units(amount)>1?2:1;
+ blip(POT);
+ for(u8 i=0;i<7;i++)fly(i==2||i==3?29:28,p?3+i:15-i,piece);
+}
+
+void transition(u8 p,u16 amount){
+ // The ledger is final before rendering. Show the old pot until the
+ // moving chips arrive, without changing what the next actor owes.
+ u8 i,j;
+ if(amount){
+  table(pot-amount);
+  deposit(p,amount);
+  poolDisplay(pot);
+  swap();return;
+ }
+ hiding=!street;
+ table(street?pot:0);
+ if(!street){
+  deposit(btn,current[btn]);poolDisplay(current[btn]);
+  deposit(!btn,current[!btn]);poolDisplay(pot);
+ }
+ blip(DEAL);
+ if(!street){
+  for(i=0;i<2;i++){
+   for(j=0;j<2;j++){
+    u8 who=j^(!btn);
+    fly(5+i*3,who?4:9,0);
+    card(12+i*4,who?1:12,who?NOT:h[0][i],0);
+   }
+  }
+  hiding=0;
+ }else{
+  while(visibleBoard<street){
+   u8 x=2+5*visibleBoard;
+   fly(x-2,5,0);
+   fly(x,6,0);
+   card(x,6,board[visibleBoard],1);
+   visibleBoard++;
+  }
+ }
+ swap();
+}
+void actions(void){
+ if(price){hotkey(16,21,'F',80);text("FOLD");}
+ hotkey(88,21,'C',96);
+ if(price){text("CALL ");number(price);}else text("CHECK");
+ if(ceiling>high){hotkey(192,21,'R',112);text(high?"RAISE":"BET");}
+ bottom();
+}
+void calculate(void){
+ high=max(current[0],current[1]);price=high-current[actor];
+ ceiling=min(current[0]+stack[0],current[1]+stack[1]);
+ minimum=min(ceiling,high+last);
+}
+void details(void){
+ // BET at each seat already shows the total committed this street.
+ // Only CALL on the action strip quotes the extra amount still required.
+ if(lastMove){
+  const char *s=lastMove=='R'?"CPU RAISES":lastMove=='K'?"CPU CHECKS":lastMove=='C'?"CPU CALLS":"CPU BETS";
+  if(!lastWho)s=lastMove=='R'?"YOU RAISE":lastMove=='K'?"YOU CHECK":lastMove=='C'?"YOU CALL":"YOU BET";
+  centred(161,s,SMALL|WHITE);
+ }else if(!street)centred(161,"BLINDS POSTED",SMALL|7);
+ else rule(20);
+ if(!oddsOn||actor){num(106,145,SMALL|7,left);text(" IN DECK");}
+}
+void target(void){
+ u8 i,k,n=0,f=0,distinct;
+ u16 m=0,missing=0,smask[4]={0,0,0,0},want;
+ if(!street||street==5)return;
+ for(i=0;i<street+2;i++){
+  u8 c=i<2?h[0][i]:board[i-2];
+  smask[suitOf[c]]|=bitOf[c];m|=bitOf[c];
+ }
+ for(i=0;i<10;i++){
+  want=straights[i]&~m;
+  if(want&&!(want&(want-1))&&!(missing&want)){missing|=want;n++;}
+ }
+ page(7);
+ distinct=pop(m);
+ for(i=0;i<4;i++)if(pop(smask[i])==4)f=1;
+ page(6);
+ k=category(myscore);
+ if(k>=5)f=0;
+ if(k>=4)n=0;
+ const char *s=0;
+ if(f&&n)s=n==1?"FLUSH + INSIDE   12 OUTS":"FLUSH + STRAIGHT   15 OUTS";
+ else if(f)s="FLUSH DRAW  9 OUTS";
+ else if(n){
+  u8 open=0;
+  for(i=0;i<9;i++)if((m&(15<<i))==(15<<i))open=1;
+  s=n==1?"INSIDE STRAIGHT  4 OUTS":open?"OPEN STRAIGHT  8 OUTS":"DOUBLE GUTSHOT  8 OUTS";
+ }
+ else if(k==3)s=street==3?"FULL HOUSE / QUADS  7 OUTS":"FULL HOUSE / QUADS  10 OUTS";
+ else if(k==2)s=street==4&&distinct==3?"FULL HOUSE DRAW  6 OUTS":"FULL HOUSE DRAW  4 OUTS";
+ else if(k==1)s="TRIPS DRAW  2 OUTS";
+ if(s)centred(153,s,SMALL|CYAN);
+}
+void odds(void){
+ u8 a,b;
+ a=percent(successful);b=percent(split);
+ if(a+b>100)b=100-a;
+ bar(17,BLACK);bar(18,BLACK);
+ put(16,136,GREEN,"WIN ");number(a);glyph('%');
+ put(101,136,RED,"LOSE ");number(100-a-b);glyph('%');
+ put(187,136,GOLD,"SPLIT ");number(b);glyph('%');
+ at(10,17);ink=1;paint(184);at(21,17);paint(184);
+ put(16,145,SMALL|7,(street==5&&tries==990)||(locked&&street==4)?"EXACT ":"EST ");number(tries);
+ // Exposed cards leave the deck as the entire unseen set.
+ num(101,145,SMALL|7,left);text(" DECK");
+ if(!locked){num(187,145,SMALL|7,left+2);text(" UNSEEN");}
+}
+void assistance(void){
+ simStart(0,street,0);
+ target();
+ centred(136,"CALCULATING...",7);
+}
+void tips(void){
+ u16 stop=street==5?990:16384;
+ if(tries>=stop){vsync();return;}
+ page(7);
+ u8 n=tries<32?16:tries<128?32:96;
+ while(n--&&tries<stop&&!key)sample(street);
+ page(6);
+ if(tries&&!key){
+  odds();swap();
+ }
+}
+u16 enterNumber(u8 row,u16 old,u16 lo,u16 up){
+ u16 v=old;
+ u8 fresh=1,k;
+ while(1){
+  bar(row,BLACK);num(111,row*8,GOLD,v);glyph('_');swap();
+  k=get(NUMERIC);
+  if(k==' ')return CANCEL;
+  if(k==13&&v>=lo&&v<=up)return v;
+  if(k=='D'){fresh=0;v/=10;}
+  if(k>='0'&&k<='9'){
+   if(fresh)v=0;
+   fresh=0;
+   if(v<=up/10&&v*10+k-'0'<=up)v=v*10+k-'0';
+  }
+ }
+}
+// A raise is a street total. Size the increment from the pot after
+// calling. Use division first so even a 19,998-chip pot fits in 16 bits.
+u16 potPreset(u8 k){
+ u16 n=pot+price;
+ if(k=='1')n/=3;
+ if(k=='2')n/=2;
+ if(k=='3')n-=((n+3)/4);
+ n+=high;
+ return min(ceiling,max(minimum,n));
+}
+u16 betMenu(void){
+ u16 v=minimum;
+ u8 k;
+ for(;;){
+  for(u8 row=17;row<24;row++)bar(row,BLACK);
+  put(13,136,GOLD,high?"RAISE TO  ":"BET  ");number(v);
+  put(13,149,SMALL|7,"RANGE  ");number(minimum);text(" - ");number(ceiling);
+  put(121,137,SMALL|CYAN,"M MIN");put(163,137,SMALL|CYAN,"P POT");put(206,137,SMALL|CYAN,"A MAX");
+  put(121,149,SMALL|WHITE,"O LESS");put(163,149,SMALL|WHITE,"I MORE");put(206,149,SMALL|WHITE,"N NUMBER");
+  centred(161,"1  1/3 POT     2  1/2 POT     3  3/4 POT",SMALL|GOLD);
+  put(17,176,96," ENTER  CONFIRM ");right(239,176,WHITE,"SPACE  CANCEL");
+  swap();
+  k=get(SIZE);
+  if(k==' ')return 0;
+  if(k==13)return v;
+  if(k=='M'||k=='D')v=minimum;
+  if(k=='A')v=ceiling;
+  if(k=='P'||(k>='1'&&k<='3'))v=potPreset(k);
+  if(k=='O')v=v>minimum+blind?v-blind:minimum;
+  if(k=='I')v=min(ceiling,v+blind);
+  if(k=='N'){
+   for(u8 row=17;row<24;row++)bar(row,BLACK);
+   centred(146,"TYPE TOTAL",SMALL|7);
+   centred(185,"D ERASE       ENTER OK       SPACE BACK",SMALL|CYAN);
+   u16 edited=enterNumber(20,v,minimum,ceiling);
+   if(edited!=CANCEL)v=edited;
+  }
+ }
+}
+u8 special(u8 k){
+ switch(k){
+  case 'S':if(eventId)pauseEvent();else settings();return 1;
+  case 'L':leaderboard();return 1;
+  case 'H':guide();return 1;
+  case 'B':if(eventId==FLYING_BLIND)return 1;cfg.guide=!cfg.guide;return 1;
+  case 'M':cfg.musicOn=!cfg.musicOn;music=cfg.musicOn;return 1;
+ }
+ return 0;
+}
+u16 desired;
+u8 human(void){
+ u8 k=0;
+ for(;;){
+  draw();details();actions();
+  if(oddsOn){
+   // Returning from Help keeps the same public cards and sample pool.
+   if(k=='H'&&tries){target();odds();}
+   else assistance();
+  }
+  swap();
+  u8 group=price?(ceiling>high?PLAY:FACING_ALL):high?CHECK:OPEN;
+  if(eventId)group=(eventId==FLYING_BLIND?BLIND_PLAY:EVENT_PLAY)+
+                     (price?(ceiling>high?0:1):high?2:3);
+  panel=group;
+  while(!key){
+   if(oddsOn)tips();else vsync();
+  }
+  k=get(panel);
+  if(k=='F'&&price)return 'F';
+  if(k=='C')return 'C';
+  if(k=='R'&&ceiling>high){
+   desired=betMenu();
+   if(desired)return 'R';
+  }
+  if(special(k)&&!playing)return 'X';
+ }
+}
+
+void newHand(void){
+ page(1);beginHand();page(6);
+ transition(0,0);key=0;
+}
+void newMatch(void){
+ page(1);beginMatch();page(6);
+ transition(0,0);key=0;
+}
+void nextStreet(void){
+ current[0]=current[1]=lastMove=acted=raises=0;last=blind;
+ actor=!btn;
+ stage++;
+ do{board[street++]=deck[--left];}while(street<3);
+ myscore=score(0);
+ page(6);transition(0,0);
+ key=0;
+}
+void commit(u8 move){
+ u16 v=high,amt;
+ page(1);observe(move);page(6);
+ if(move=='F'){folded=actor;settle();return;}
+ if(move=='R'){
+  v=desired;
+  last=v-high;raises++;acted=0;
+  if(!actor&&!street)preRaise=1;
+ }
+ amt=v-current[actor];
+ if(!actor&&!street&&amt)vpip=1;
+ current[actor]=v;stack[actor]-=amt;pot+=amt;
+ lastWho=actor;lastMove=move=='R'?(high?'R':'B'):(price?'C':'K');
+ actor=!actor;
+ if(amt)transition(!actor,amt);else blip(CLICK);
+ if(v==current[actor]&&acted&&stack[0]&&stack[1]){
+  if(street==5)settle();else nextStreet();
+ }else acted=1;
+ key=0;
+}
+void runout(void){
+ u8 previous=14;
+ locked=1;allAt=street;
+ while(street<5){
+  draw();
+  if(oddsOn||street==allAt){
+   simStart(0,street,1);page(7);
+   u8 n=street==4?44:street==allAt?192:96;
+   for(u8 i=0;i<n;i++){
+    u8 result=sample(street);
+    if(street==4){
+     rivers[2*i]=trial[6];rivers[2*i+1]=result;
+    }
+   }
+   page(6);
+   if(street==allAt){
+    allHuman=percent(successful);
+    allCpu=percent(tries-successful-split);
+   }
+  }
+  if(oddsOn)previous=allInPanel(previous);
+  else{
+   centred(160,"ALL IN",GOLD);
+   num(106,145,SMALL|7,left);text(" IN DECK");swap();
+  }
+  wait(street==4?(oddsOn?92:46):34);
+  nextStreet();
+ }
+ settle();
+}
+void noteBeat(void){
+ if(winner==2)return;
+ u8 from=allAt!=NOT&&allAt<5?allAt:4;
+ u16 loss;
+ if(allAt!=NOT&&allAt<5)loss=winner?allHuman:allCpu;
+ else{
+  u8 n=44;
+  simStart(winner==1?0:1,from,1);
+  page(7);while(n--)sample(from);page(6);
+  loss=percent(successful);
+ }
+ u16 *saved=winner?&me->bad:&me->lucky;
+ if(loss>50&&loss>*saved){
+  *saved=loss;
+  if(winner)me->badAt=from;else me->luckyAt=from;
+  u8 *p=winner?me->badCards:me->luckyCards;
+  copy(p,h[0],2);copy(p+2,h[1],2);copy(p+4,board,5);
+ }
+}
+void settle(void){
+ u8 show=folded==NOT;
+ if(show){
+  cpuscore=score(1);page(6);
+  winner=myscore==cpuscore?2:myscore<cpuscore?0:1;
+  me->shown++;
+  noteBeat();
+  if(!winner)me->victories++;
+  if(locked){
+   me->all++;if(!winner)me->good++;if(winner==2)me->chopped++;
+  }
+ }else{
+  winner=!folded;
+  u16 refund=current[winner]-current[folded];
+  stack[winner]+=refund;pot-=refund;
+  if(!winner)me->stole++;
+  if(!folded)me->folds++;
+ }
+ prize=winner==2?pot/2:pot;
+ if(winner==2){stack[0]+=prize;stack[1]+=prize;me->ties++;}
+ else stack[winner]+=pot;
+ if(!winner){
+  me->won++;me->run++;if(me->run>me->streak)me->streak=me->run;
+  if(pot>me->big)me->big=pot;
+ }else me->run=0;
+ if(myscore&&(!me->best||myscore<me->best)){
+  me->best=myscore;copy(me->bestCards,h[0],2);copy(me->bestCards+2,board,street);
+  for(u8 i=2+street;i<7;i++)me->bestCards[i]=NOT;
+ }
+ page(1);learn();scoreMatch();page(6);
+}
+
+// Each bit represents one rank. Expand the two masks in comparison
+// order, keeping duplicate ranks together and kickers in descending order.
+u8 fiveRanks[2][5],kind[2],decider,boardPlays;
+const u8 repeats[]={1,2,2,3,1,1,3,4};
+void orderRanks(u8 p){
+ Value *v=&val[p];
+ u8 *out=fiveRanks[p];
+ u8 t=v->type,i,j;
+ if(t==4||t==8){
+  // Straight indices start at 1 for the five-high wheel.
+  i=v->main+2;
+  for(j=0;j<5;j++,i--)*out++=i==255?12:i;
+  return;
+ }
+ u16 mask=v->main;
+ u8 n=repeats[t];
+ for(u8 pass=0;pass<2;pass++){
+  for(i=13;i--;){
+   if(mask&bits[i])for(j=n;j;j--)*out++=i;
+  }
+  mask=v->other;
+  n=t==6?2:1;
+ }
+}
+void showdown(void){
+ // The payout is already settled by Kev. Reuse the seven-card masks
+ // for display only, now that BOTH sets of hole cards are public.
+ simStart(0,5,1);
+ page(7);compare();
+ orderRanks(0);orderRanks(1);
+ kind[0]=category(myscore);kind[1]=category(cpuscore);
+ decider=NOT;
+ if(winner==2){
+  copy(temp,board,5);
+  boardPlays=scoreTemp(5)==myscore;
+ }else if(kind[0]==kind[1]){
+  for(u8 i=0;i<5;i++)if(fiveRanks[0][i]!=fiveRanks[1][i]){decider=i;break;}
+ }
+ page(6);
+ for(u8 p=0;p<2;p++){
+  u8 y=17+p;
+  put(13,y*8,p?PINK:CYAN,p?"CPU":"YOU");
+  put(51,y*8,p==winner?(decider==NOT?GOLD:WHITE):7,cats[kind[p]]);
+  for(u8 i=0;i<5;i++){
+   at(22+2*i,y);
+   // Highlight a complete pair, trip or quad, or just the deciding kicker.
+   ink=decider!=NOT&&fiveRanks[p][i]==fiveRanks[p][decider]?(p==winner?112:WHITE):7;
+   paint(189+fiveRanks[p][i]);
+  }
+ }
+ explain();
+}
+// A split uses two distinct 18-byte backing patches. Draw both BEFORE
+// the vblank flip, then restore the hidden screen in the same pass.
+void packets(u8 i,u8 piece){
+ u8 x=i==2||i==3?29:28;
+ if(winner!=hero)counter(winner==2?27:x,9-i,piece,PATCH);
+ if(winner!=cpu)counter(winner==2?29:x,9+i,piece,PATCH+18);
+}
+void payout(void){
+ u8 piece=units(prize)>1?2:1;
+ swap();wait(5);
+ for(u8 y=7;y<=10;y++)erase(27,y,4);
+ blip(POT);
+ for(u8 i=0;i<7;i++){
+  packets(i,piece);swap();packets(i,0);
+ }
+ prize=0;
+ poolDisplay(lastPot);
+ for(u8 p=0;p<2;p++)if(winner==p||winner==2){
+  erase(21,p?3:14,5);
+  erase(28,p?4:15,2);
+  stackView(p);
+ }
+ blip(winner==2?CLICK:winner?LOSE:WIN);
+}
+void result(void){
+ draw();
+ if(folded==NOT)showdown();
+ else centred(145,folded?"CPU FOLDED":"YOU FOLDED",WHITE);
+ centred(160,finished?(winner?"CPU WINS MATCH":"YOU WIN MATCH"):
+    winner==2?"SPLIT POT":winner==1?"CPU WINS":"YOU WIN",GOLD);
+ if(prize){if(locked&&allAt<5&&winner!=2&&(winner?allCpu:allHuman)<=10)luckyFlash();payout();}
+ if(finished&&eventId)centred(169," SPACE  EVENT RESULT ",SMALL|96);
+ else centred(169,finished?" SPACE  NEW MATCH ":"  SPACE   NEXT HAND  ",SMALL|96);
+ if(finished&&eventId){foot(74,'L',"RECORDS");foot(146,'H',"HELP");}
+ else bottom();
+ swap();key=0;
+ u8 k=get(!eventId?AGAIN:finished?EVENT_DONE:eventId==FLYING_BLIND?BLIND_HAND:EVENT_HAND);
+ if(finished&&eventId&&(k==' '||k==13||k=='S')){eventResult();return;}
+ if(k==' '||k==13){if(finished)newMatch();else newHand();}
+ else special(k);
+}
+
+// Unwind the menu and the current hand before waiting for a title key.
+// Calling the title loop from a menu would nest another game on the stack.
+u8 confirmTitle(void){
+ clearPrompt();
+ centred(164,"RETURN TO TITLE?  Y/N",GOLD);
+ if(playing&&!finished)
+  centred(180,eventId?"THIS ENDS YOUR EVENT":"THIS ENDS YOUR MATCH",SMALL|WHITE);
+ swap();
+ u8 k;
+ do{k=get(CONFIRM);}while(k!='Y'&&k!='N'&&k!=' ');
+ if(k!='Y')return 0;
+ playing=finished=handDone=locked=eventId=roundIndex=0;
+ titlePending=1;
+ return 1;
+}
+
+// Setup draws with bank 6 mapped. The fixed-RAM presentation routine
+// always restores that bank before returning to its caller.
+Config choice;
+void settings(void){
+ page(6);
+ copy((u8*)&choice,(u8*)&cfg,sizeof(Config));
+ for(;;){
+  u8 active=playing&&!finished;
+  u8 changed=choice.player!=cfg.player||choice.sb!=cfg.sb||choice.bb!=cfg.bb||
+   choice.st[0]!=cfg.st[0]||choice.st[1]!=cfg.st[1]||choice.period!=cfg.period;
+  u8 mode=active?(changed?NEW_MATCH:RESUME):(finished?NEW_MATCH:SETUP);
+  showSetup(mode);
+  swap();
+  u8 k=get(mode);
+  blip(CLICK);
+  if(k=='T'){
+   if(confirmTitle())return;
+   continue;
+  }
+  if(k=='G'){
+   if(eventMenu())return;
+   continue;
+  }
+  if(k==13||k==' '||(mode==RESUME&&k=='N')){
+   if(active&&(changed||k=='N')){
+    clearPrompt();
+    centred(171,"RESTART MATCH?  Y/N",GOLD);swap();
+    if(get(CONFIRM)!='Y'){
+     // Only discard changes that would invalidate the hand in progress.
+     choice.player=cfg.player;
+     choice.sb=cfg.sb;choice.bb=cfg.bb;choice.period=cfg.period;
+     choice.st[0]=cfg.st[0];choice.st[1]=cfg.st[1];
+     continue;
+    }
+   }
+   if(!active||changed||k=='N')playing=0;
+   copy((u8*)&cfg,(u8*)&choice,sizeof(Config));
+   music=cfg.musicOn;me=&lib.tab[cfg.player];
+   if(cfg.level!=2)expert=0;
+   return;
+  }
+  changeSetting(k);
+  // Persist applied settings immediately. During a live match keep
+  // changes to the seat and betting structure pending until confirmed.
+  if(!active)copy((u8*)&cfg,(u8*)&choice,sizeof(Config));
+  else{
+   cfg.musicOn=choice.musicOn;cfg.sfx=choice.sfx;cfg.guide=choice.guide;
+   cfg.level=choice.level;cfg.villain=choice.villain;
+   copy(cfg.suit,choice.suit,4);
+  }
+ }
+}
+void mini(u8 c){
+ if(c==NOT)return;
+ u8 s=suitOf[c];
+ ink=120+cfg.suit[s];paint(189+rankOf[c]);paint(152+s);
+}
+void recordCards(u8 y,u8 *p,u8 n){
+ at(2,y);
+ for(u8 i=0;i<n;i++){
+  if(n==9&&(i==2||i==4)){
+   put(i==2?57:113,y*8+1,SMALL|7,i==2?"V":"/");
+   at(i==2?9:16,y);
+  }
+  mini(p[i]);
+ }
+}
+void line(u8 side,u8 y,const char *s,u16 n){
+ // Align the units column even when one number has all five digits.
+ put(side?132:8,y,WHITE,s);
+ u8 i=digits(n);
+ px((side?250:119)-6*i,y);ink=GOLD;
+ while(i)glyph(qbuf[--i]);
+}
+void showRecord(u8 y,u16 value,u8 from,const char *s,u8 *c){
+ put(16,y*8,CYAN,s);
+ if(!value){text("  --");return;}
+ px(106,y*8);ink=GOLD;
+ if(from!=4)glyph('@');
+ number(value);glyph('%');
+ put(165,y*8+1,SMALL|7,from==4?"TURN":from?"FLOP":"PREFLOP");
+ recordCards(y+2,c,9);
+}
+void records(Record *r){
+ head(r->name);rule(10);
+ for(u8 row=1;row<=9;row++){at(15,row);ink=1;paint(184);}
+ line(0,12,"WINS",r->won);
+ line(0,22,"LOSSES",r->played-r->won-r->ties);
+ line(0,32,"SPLITS",r->ties);
+ line(0,46,"ALL IN WON",r->good);
+ line(0,56,"ALL IN LOST",r->all-r->good-r->chopped);
+ line(0,66,"ALL IN SPLIT",r->chopped);
+ line(1,12,"SHOWDOWNS WON",r->victories);
+ line(1,22,"WON BY FOLD",r->stole);
+ line(1,32,"BEST WIN STREAK",r->streak);
+ line(1,46,"BIGGEST POT WON",r->big);
+ line(1,56,"EXPERT TITLES",r->expert);
+ if(r->played){
+  put(132,67,SMALL|WHITE,"VPIP ");number((u32)r->entered*100/r->played);text("%    PFR ");number((u32)r->raised*100/r->played);glyph('%');
+ }
+ put(16,89,CYAN,"BEST   ");
+ if(r->best){text(cats[category(r->best)]);recordCards(13,r->bestCards,7);num(165,89,SMALL|GOLD,r->best);text("/7462");}
+ else text("--");
+ showRecord(15,r->bad,r->badAt,"BAD BEAT",r->badCards);
+ showRecord(19,r->lucky,r->luckyAt,"LUCKY WIN",r->luckyCards);
+ put(15,184,SMALL|7,"@ ESTIMATE     YOU V CPU / BOARD");
+ right(241,184,SMALL|GOLD,"SPACE BACK");swap();get(BACK);
+}
+void leaderboard(void){
+ u8 idx[4],i,j,k;
+ for(i=0;i<4;i++)idx[i]=i;
+ for(i=0;i<3;i++)for(j=i+1;j<4;j++){
+  Record *a=lib.tab+idx[i],*b=lib.tab+idx[j];
+  if(b->titles>a->titles||(b->titles==a->titles&&b->won>a->won)){
+   k=idx[i];idx[i]=idx[j];idx[j]=k;
+  }
+ }
+ for(;;){
+  head("LEADERBOARD");rule(19);
+  put(15,16,SMALL|CYAN,"PLAYER");put(122,16,SMALL|CYAN,"CUPS");put(168,16,SMALL|CYAN,"WINS");put(212,16,SMALL|CYAN,"HANDS");
+  for(i=0;i<4;i++){
+   Record *r=lib.tab+idx[i];
+   u8 y=3+4*i;
+   portrait(r->face,1,y);
+   if(i<3){at(6,y+3);ink=1;for(j=0;j<25;j++)paint(185);}
+   hotkey(48,y+1,'1'+i,112);
+   ink=CYAN;text(r->name);
+   u8 base=8*y+9;
+   num(122,base,GOLD,r->titles);num(168,base,GREEN,r->won);num(212,base,WHITE,r->played);
+  }
+  centred(162,"1 - 4   PLAYER RECORDS",GOLD);
+  centred(180,"SPACE   RETURN",SMALL|WHITE);
+  swap();k=get(BOARD);
+  if(k<'1'||k>'4')return;
+  records(&lib.tab[idx[k-'1']]);
+ }
+}
+// While Help is open the five-card evaluator is idle. Use its scratch
+// space to hold one tab, so the renderer can page the font back in.
+#define helpData ((u8*)0x5b80)
+void guideTab(u8 tab){
+ u8 *p=helpData;
+ const u8 *bytes=(const u8*)(0xfa00+512u*tab);
+ page(3);
+ for(u16 n=0;n<512;n++)p[n]=bytes[n];
+ page(6);
+ head(tab==0?"HAND RANKINGS":tab==1?"BREAKING TIES":"HOW TO PLAY");
+ if(!tab){
+  centred(9,"EACH HAND BEATS THOSE BELOW IT",SMALL|GOLD);
+  for(u8 i=0;i<10;i++){
+   u8 y=16+16*i;
+   num(i==9?7:13,y,GOLD,i+1);
+   put(27,y,CYAN,cats[9-i]);
+   at(17,y/8);
+   for(u8 j=0;j<5;j++){mini(*p++);dest++;}
+   px(27,y+9);ink=SMALL|7;
+   while(*p)glyph(*p++);
+   p++;
+  }
+ }else{
+  if(tab==1){rule(4);rule(11);rule(17);}
+  else {rule(8);rule(12);rule(20);}
+  while(*p!=NOT){
+   px(p[0],p[1]);ink=p[2];p+=3;
+   while(*p)glyph(*p++);
+   p++;
+  }
+ }
+ rule(22);
+ put(9,184,tab==0?104:WHITE," 1 HANDS ");
+ put(73,184,tab==1?104:WHITE," 2 TIES ");
+ put(129,184,tab==2?104:WHITE," 3 KEYS ");
+ right(247,185,SMALL|GOLD,playing?"SPACE BACK":"SPACE DEAL");
+}
+void guide(void){
+ u8 tab=0;
+ for(;;){
+  guideTab(tab);swap();
+  u8 k=get(playing?HELP:TITLE_HELP);
+  if(k==' '||k==13)return;
+  if(k>='1'&&k<='3')tab=k-'1';
+ }
+}
+void initialize(void){
+ u8 i;
+ if(lib.sig!=0x58ab||lib.end!=0xa136){
+  zero((u8*)&lib,sizeof(lib));
+  cfg.st[0]=cfg.st[1]=2000;
+  cfg.sb=10;cfg.bb=20;cfg.period=10;
+  cfg.guide=cfg.sfx=cfg.level=1;
+  cfg.suit[1]=cfg.suit[3]=2;
+  for(i=0;i<4;i++){
+   Record *r=&lib.tab[i];
+   copy(r->name,"SEAT 1",7);
+   r->name[5]+=i;r->face=(i+1)&3;
+  }
+  lib.end=0xa136;lib.sig=0x58ab;
+ }
+ // An interrupted edit may contain inconsistent blinds. Repair only
+ // the affected settings, so completed hand records always survive.
+ if(cfg.sb<1||cfg.sb>=cfg.bb||cfg.bb>min(cfg.st[0],cfg.st[1])||cfg.st[0]>9999||cfg.st[1]>9999){
+  cfg.sb=10;cfg.bb=20;cfg.st[0]=cfg.st[1]=2000;
+ }
+ cfg.player&=3;cfg.villain&=3;cfg.level%=3;
+ me=&lib.tab[cfg.player];
+ music=cfg.musicOn;
+ for(i=0;i<52;i++){
+  rankOf[i]=i%13;suitOf[i]=i/13;bitOf[i]=bits[rankOf[i]];
+  u8 *slot=(u8*)0xbb00+4*i;
+  slot[0]=(u8)(u16)&sm[suitOf[i]];
+  slot[1]=bitOf[i];slot[2]=bitOf[i]>>8;
+ }
+ seed=0x7fced531UL;
+ playing=finished=eventId=roundIndex=0;
+}
+// Keep the original SCREEN$ in the gaps between banked code and lookup
+// tables. Each block ends exactly where the next table starts. The visible
+// shadow screen stays untouched while the hidden picture is restored.
+static void titlePicture(u8 save){
+ page(1);
+ if(save)memcpy((void*)0xe700,(void*)0x4000,5120);
+ else memcpy((void*)0x4000,(void*)0xe700,5120);
+ page(7);
+ if(save)memcpy((void*)0xdd00,(void*)0x5800,768);
+ else memcpy((void*)0x5800,(void*)0xdd00,768);
+ page(6);
+ if(save)memcpy((void*)0xd700,(void*)0x5400,1024);
+ else memcpy((void*)0x5400,(void*)0xd700,1024);
+}
+static void titleMenu(void){
+ u8 k;
+ do{k=get(TITLE);}while(k!=' '&&k!=13&&k!='S'&&k!='H'&&k!='L'&&k!='G');
+ if(k=='G'){
+  copy((u8*)&choice,(u8*)&cfg,sizeof(Config));
+  if(!eventMenu())settings();
+ }else if(k!=' '&&k!=13)special(k);
+}
+void main(void){
+ initialize();
+ swap();
+ titlePicture(1);
+ titlePending=0;
+ titleMenu();
+ u8 k;
+ for(;;){
+  if(titlePending){
+   titlePending=0;
+   titlePicture(0);swap();key=0;
+   titleMenu();
+   continue;
+  }
+  if(!playing)newMatch();
+  if(handDone){result();continue;}
+  if((!stack[0]||!stack[1])&&current[0]==current[1]){runout();continue;}
+  calculate();
+  if(actor==1){
+   draw();details();centred(169,"CPU THINKING...",SMALL|PINK);swap();
+   u8 t=frames;
+   k=strategy();
+   while((u8)(frames-t)<22)vsync();
+  }else k=human();
+  if(k!='X')commit(k);
+ }
+}

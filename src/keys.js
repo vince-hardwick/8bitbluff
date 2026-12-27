@@ -1,0 +1,123 @@
+// The Z80 selects a key group at each input prompt (5B13h). These
+// buttons are a small keyboard, never an alternate poker controller.
+const space=' ',enter='\r'
+const deal=[space,'Deal','yellow'],back=[space,'Back'],cancel=[space,'Cancel']
+const ok=[enter,'Confirm','mint'],setup=['S','Setup'],records=['L','Records'],help=['H','Help']
+const modes=['G','Modes','yellow'],event=['S','Event'],title=['T','Title']
+const menu=[[['B','Odds'],['M','Music']],[setup,records,help]]
+const eventKeys=[[['B','Odds'],['M','Music']],[event,records,help]]
+const noOdds=[[['M','Music']],[event,records,help]]
+const keys=s=>[...s].map(c=>[c])
+const play=(call,raise,options=menu)=>['Table keys',[
+ [['F','Fold',call==='Check'?'off':'rose'],['C',call,'mint'],['R',raise||'Raise',raise?'yellow':'off']],
+ ...options
+]]
+// These keys mirror the Spectrum menus. Numeric values and presets
+// are selected, validated and saved entirely on the Z80.
+const setupKeys=(action,restart=false)=>['Game setup',[
+ [['1','Profile'],['2','Rename'],['3','You'],['4','CPU']],
+ [['6','Blinds'],['7','Stacks'],['8','Interval'],['9','Suits']],
+ [['E','Show Odds'],['5','CPU skill'],['Q','Music'],['W','Sound FX']],
+ [[enter,action,'mint'],modes,title,...(restart?[['N','Restart']]:[])]
+]]
+const apply=[cancel,[enter,'Apply','mint']]
+const presets=labels=>labels.map((label,i)=>[String(i+1),label])
+const guide=exit=>['Help',[[['1','Hands'],['2','Ties'],['3','How to play']],[exit]]]
+const panels={
+ 1:['Game keys',[[deal,modes],[setup,records,help]]],
+ 2:play('Call','Raise'),
+ 3:['Bet size',[
+  [['1','⅓ pot'],['2','½ pot'],['3','¾ pot']],
+  [['M','Min'],['P','Pot'],['A','Max']],
+  [['O','Less'],['I','More'],['N','Number']],
+  [cancel,ok]
+ ]],
+ 4:['Enter amount',[keys('12345'),keys('67890'),[['D','Erase'],cancel,ok]]],
+ 5:setupKeys('Play'),
+ 6:['Player name',[keys('QWERTYU'),keys('IOPASDF'),keys('GHJKLZX'),keys('CVBNM'),[['0','Erase'],cancel,[enter,'Save','mint']]]],
+ 7:['Player records',[keys('1234'),[back]]],
+ 8:['Confirm?',[[['N','No'],['Y','Yes','yellow']]]],
+ 9:['Next deal',[[[space,'Continue','yellow']],...menu]],
+ 10:['Game keys',[[back]]],
+ 11:play('Check','Raise'),
+ 12:play('Call',null),
+ 13:play('Check','Bet'),
+ 14:setupKeys('Resume',true),
+ 15:setupKeys('New match'),
+ 16:['Blinds',[
+  presets(['5 / 10','10 / 20','25 / 50','50 / 100']),
+  [['A','Auto ×2'],['5','Small'],['6','Big']],apply
+ ]],
+ 17:['Chip stacks',[
+  presets(['500','1,000','2,000','5,000']),
+  [['A','Both'],['5','Yours'],['6','CPU']],apply
+ ]],
+ 18:['Suit colours',[
+  presets(['Classic','4-colour','Mono','Red/blue']),
+  [['R','Spades'],['T','Hearts'],['Y','Clubs'],['U','Diamonds']],apply
+ ]],
+ 19:guide(back),
+ 20:guide(deal),
+ 21:['Game modes',[
+  [['1','Championship'],['2','Expert Cup']],
+  [['3','Chip & chair'],['4','Sudden death'],['5','Comeback']],
+  [['6','Flying blind'],['7','High roller'],['8','Clean sweep']],
+  [[space,'Setup']]
+ ]],
+ 22:['Event details',[[back,[enter,'Start','mint']]]],
+ 23:['Event paused',[[[space,'Resume','mint'],title,['X','Quit','rose']]]],
+ 24:['Event result',[[[space,'Modes'],[enter,'Play again','mint']]]],
+ 25:['Round won',[[[enter,'Next round','mint'],['X','Quit','rose']]]],
+ 26:play('Call','Raise',noOdds),
+ 27:play('Call',null,noOdds),
+ 28:play('Check','Raise',noOdds),
+ 29:play('Check','Bet',noOdds),
+ 30:['Event finished',[[[space,'Result','yellow']],[records,help]]],
+ 31:['Next deal',[[[space,'Continue','yellow']],...eventKeys]],
+ 32:['Next deal',[[[space,'Continue','yellow']],...noOdds]],
+ 33:play('Call','Raise',eventKeys),
+ 34:play('Call',null,eventKeys),
+ 35:play('Check','Raise',eventKeys),
+ 36:play('Check','Bet',eventKeys)
+}
+export function keypad(send){
+ const pad=document.querySelector('#pad'),legend=pad.querySelector('h2'),board=pad.querySelector('#keys')
+ let active=0
+ function update(mode){
+  if(!panels[mode]){
+   // Buffer rapid typing while a name or number is being redrawn.
+   if(active&&active!==4&&active!==6&&!pad.hasAttribute('aria-disabled'))pad.setAttribute('aria-disabled','true')
+   return
+  }
+  if(pad.hasAttribute('aria-disabled'))pad.removeAttribute('aria-disabled')
+  if(mode===active)return
+  active=mode
+  const [heading,rows]=panels[mode]
+  legend.textContent=heading
+  board.replaceChildren(...rows.map(row=>{
+   const group=document.createElement('div')
+   group.className='row'
+   for(const [key,label='',tone=''] of row){
+    const button=document.createElement('button')
+    button.type='button'
+    button.className=tone
+    button.disabled=tone==='off'
+    const cap=document.createElement('b')
+    cap.textContent=key===space?'Space':key===enter?'Enter':key
+    button.append(cap)
+    if(label){
+     const legend=document.createElement('span')
+     legend.textContent=label
+     button.append(legend)
+    }
+    button.addEventListener('click',()=>{
+     if(!pad.hasAttribute('aria-disabled'))send(key,mode)
+    })
+    group.append(button)
+   }
+   return group
+  }))
+ }
+ update(1)
+ return update
+}

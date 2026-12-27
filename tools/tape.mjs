@@ -1,0 +1,427 @@
+import fs from 'node:fs'
+import {createRequire} from 'node:module'
+import {initBanks,windows} from './kev.js'
+import {writeGuide} from './guide.js'
+import {faces as fonts,rankTiles} from './tiles.js'
+const {PNG}=createRequire(import.meta.url)('pngjs')
+const banks=Array.from({length:8},()=>Buffer.alloc(16384))
+initBanks(banks)
+writeGuide(banks[3])
+const gfx=banks[6],fast=banks[7]
+let j=0
+for(let mask=0;mask<8192;mask++){
+ if(banks[0].readUInt16LE(mask*2)){
+  fast.writeUInt16LE(0xc000+mask*2,j)
+  banks[0].copy(fast,j+2,mask*2,mask*2+2)
+  banks[1].copy(fast,j+4,mask*2,mask*2+2)
+  j+=6
+ }
+ const count=mask.toString(2).replaceAll('0','').length
+ fast[8192+mask]=(count<<4)|(windows.findLastIndex(m=>(mask&m)===m)+1)
+}
+if(j!==1287*6)throw Error('Mask count')
+// The pixel blitter, both typefaces and card art share bank 6.
+const font=gfx.subarray(0x1b00,0x2300)
+font.set(fonts[0])
+font.set(fonts[1],512)
+const type=fs.readFileSync('build/type.bin')
+if(type.length>0xe240-0xe150)throw Error('Text renderer overlaps chip tiles')
+gfx.set(type,0x2150)
+const shapes=[
+ [24,60,126,255,255,126,24,60],[0,102,255,255,126,60,24,0],
+ [24,60,24,126,255,102,24,60],[24,24,60,126,126,60,24,24]
+]
+function double(b){
+ let v=0
+ for(let i=7;i>=0;i--)v=(v<<2)|((b>>i&1)*3)
+ return v
+}
+for(let s=0;s<4;s++){
+ font.set(shapes[s],(152+s)*8)
+ for(let y=0;y<16;y++){
+  const b=shapes[s][y>>1],w=double(b)
+  const yy=y+4
+  for(let x=0;x<2;x++)font[(yy<16?128+s*4+(yy>>3)*2+x:176+s*2+x)*8+(yy&7)]=x?w&255:w>>8
+  font[(144+s+(y>>3)*4)*8+(y&7)]=y>=4&&y<12?shapes[s][y-4]:0
+ }
+}
+for(let i=0;i<13;i++){
+ const tile=rankTiles[i]
+ font.set(tile,(189+i)*8)
+ for(let y=0;y<8;y++)font[(160+i)*8+7-y]=parseInt(tile[y].toString(2).padStart(8,'0').split('').reverse().join(''),2)
+}
+const addr=(x,y)=>((y&192)<<5)|((y&7)<<8)|((y&56)<<2)|x
+function cell(t,x,y,a,bytes){
+ t[6144+y*32+x]=a
+ for(let j=0;j<8;j++)t[addr(x,y*8+j)]=bytes[j]||0
+}
+// Rasterise static captions on the tape's loading picture using the
+// same advances, pixel coordinates and colour cells as the Z80 blitter.
+function write(t,x,y,a,s,small=0){
+ const face=fonts[small]
+ const offsets=Array.from(s,c=>(c.charCodeAt(0)-32)*8)
+ if(x===null)x=(257-offsets.reduce((v,i)=>v+face[i],0))>>1
+ for(const i of offsets){
+  const step=face[i]
+  if(!step||x+step-1>256)throw Error('Invalid caption '+s)
+  for(let j=0;j<7-small*2;j++){
+   for(let k=0;k<step-1;k++){
+    const bit=x+k,col=bit>>3
+    t[6144+((y+j)>>3)*32+col]=a
+    if(face[i+j+1]&(128>>k))t[addr(col,y+j)]|=128>>(bit&7)
+   }
+  }
+  x+=step
+ }
+}
+function sprite(index,w,h,draw){
+ let p=index-0xc000
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const [attr,pattern]=draw(x,y)
+  gfx[p++]=attr
+  for(let k=0;k<8;k++)gfx[p++]=pattern[k]||0
+ }
+}
+const palette=(b)=>Array.from({length:8},(_,i)=>[i&2?b:0,i&4?b:0,i&1?b:0])
+// Spectrum screen encoding. Choose a single shared BRIGHT and two
+// colours per character square by minimising reconstruction error.
+function encodeImage(im,ox,oy,iw,ih,W,H){
+ const px=[]
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  let sum=[0,0,0],n=0
+  for(let v=Math.floor(oy+y*ih/H);v<Math.floor(oy+(y+1)*ih/H);v++)
+   for(let u=Math.floor(ox+x*iw/W);u<Math.floor(ox+(x+1)*iw/W);u++){
+    for(let i=0;i<3;i++)sum[i]+=im.data[4*(v*im.width+u)+i]
+    n++
+   }
+  px.push(sum.map(s=>Math.max(0,Math.min(255,(s/n-100)*1.22+100))))
+ }
+ return (x,y)=>{
+  let cost=Infinity,best
+  const pal=palette(255)
+  const delta=pal.map(([r,g,b])=>Array.from({length:64},(_,i)=>{
+   const p=px[(y*8+(i>>3))*W+x*8+(i&7)]
+   return 1.1*(p[0]-r)**2+1.35*(p[1]-g)**2+.9*(p[2]-b)**2
+  }))
+  for(let a=0;a<7;a++)for(let b=a+1;b<8;b++){
+   if(a!==0&&!(x>=7&&x<=9&&y>=5&&y<=8&&a===2&&b===7))continue
+   let err=0,bytes=Array(8).fill(0)
+   for(let i=0;i<64;i++){
+    const l=delta[a][i],r=delta[b][i]
+    err+=Math.min(l,r)
+    if(a!==0){
+     if(l>r)bytes[i>>3]|=128>>(i&7)
+    }else{
+     const rgb=px[(y*8+(i>>3))*W+x*8+(i&7)]
+     if(Math.max(...rgb)>112)bytes[i>>3]|=128>>(i&7)
+    }
+   }
+   if(err<cost){cost=err;best=[64+a*8+b,bytes]}
+  }
+  return best
+ }
+}
+const load=PNG.sync.read(fs.readFileSync('art/load.png'))
+const title=Buffer.alloc(6912)
+// A single solid ink on black keeps fine outlines continuous across cell
+// boundaries. On the heart card the second colour is red on white.
+const art=encodeImage(load,0,0,load.width,load.height,256,120)
+for(let y=0;y<15;y++)for(let x=0;x<32;x++)cell(title,x,y+5,...art(x,y))
+// Pin edge cells where two objects compete for ink. The bit pattern keeps
+// the silhouette while following the colour of the larger connected area.
+const inkGuide=[
+ // [local row, first column, last column, ink]
+ [0,29,30,7],[1,14,14,7],[2,18,18,7],[3,14,14,6],
+ [4,4,4,5],[8,4,4,7],
+ [9,12,12,7],[10,14,14,7],
+ [14,4,4,7],[12,2,2,7],
+ // Casino chips. Keep stripes continuous from one chip to the next.
+ [11,22,25,6],[12,23,25,6],[13,23,25,6],[14,23,25,6],
+ [12,22,22,1],
+ [13,26,26,2],[13,29,29,2],[14,26,26,2],[14,29,29,2]
+]
+for(const [y,left,right,c] of inkGuide)for(let x=left;x<=right;x++){
+ title[6144+(y+5)*32+x]=64+c
+}
+// When two forms cross a cell, carve back one edge with black. This
+// keeps small pieces of a different object from borrowing the ink.
+for(const [x,y,colour,bits] of [
+ [17,6,69,[0,0,0,0,0,7,15,14]],
+ [4,7,71,[1,1,1,1,0,0,0,0]],
+ [8,11,70,[240,240,240,224,96,0,0,0]],
+ [7,13,70,[240,240,224,192,0,0,0,0]],
+ [11,10,66,[252,254,254,255,255,255,255,255]],
+ [11,9,66,[192,224,224,240,240,248,248,252]],
+ [11,8,71,[103,113,120,62,63,31,15,7]],
+ [7,6,87,[248,241,255,255,226,224,224,224]],
+ [19,12,71,[0,0,0,0,0,7,7,7]],
+ [20,12,65,[0,0,0,1,255,255,255,255]],
+ [29,12,66,[0,0,0,0,0,0,248,254]],
+ [17,4,70,[0,48,248,192,0,0,0,0]]
+])cell(title,x,y+5,colour,bits)
+// The lettering is part of the 6,912-byte loading screen. Scale this
+// seven-row face to fit the full title above the original illustration.
+const glyphs={
+ H:[99,99,99,127,99,99,99],
+ E:[127,127,96,126,96,127,127],
+ A:[28,62,99,99,127,99,99],
+ D:[124,126,103,99,103,126,124],
+ S:[62,127,96,62,3,127,62],
+ U:[99,99,99,99,99,127,62],
+ P:[126,127,99,127,126,96,96],
+ O:[62,127,99,99,99,127,62],
+ L:[96,96,96,96,96,127,127],
+ "'":[3,3,2,0,0,0,0],
+ M:[99,119,127,107,99,99,99],
+ 1:[12,28,12,12,12,63],
+ 2:[62,3,7,28,48,63],
+ 8:[30,51,30,51,51,30],
+ K:[51,54,60,60,54,51]
+}
+// Both lines use two pixels per column. Shift by one pixel every
+// four scanlines to retain the slant of the original logo.
+function logoLine(s,top,width,scaleY){
+ const advance=ch=>ch===' '?7:ch==="'"?8:16
+ const height=glyphs[s[0]].length*scaleY
+ const slant=(height-1)>>2
+ const span=[...s].reduce((n,ch)=>n+advance(ch),0)-16+width*2+slant
+ let x=(256-span)>>1
+ if(x<0||top+height>40)throw Error('Logo outside the title area')
+ for(const ch of s){
+  if(ch!==' ')for(let j=0;j<height;j++){
+   const w=ch==="'"?2:width
+   const bits=double(glyphs[ch][Math.floor(j/scaleY)])
+   const start=x+((height-1-j)>>2)
+   for(let k=0;k<2*w;k++)if(bits&(1<<(2*w-1-k))){
+    const p=start+k
+    title[addr(p>>3,top+j)]|=128>>(p&7)
+   }
+  }
+  x+=advance(ch)
+ }
+}
+const logo="HEADS UP HOLD 'EM"
+logoLine(logo,2,7,3)
+logoLine('128K',26,6,2)
+title.fill(71,6144,6144+64)
+title.fill(69,6144+64,6144+96)
+// Gold 128K and the four suits sit in their own attribute cells.
+for(const row of [3,4])title.fill(70,6144+row*32+12,6144+row*32+20)
+for(const [col,suit] of [[9,0],[11,1],[20,3],[22,2]]){
+ const ink=suit%2?66:71
+ cell(title,col,3,ink,[0,0,0,0,...shapes[suit].slice(0,4)])
+ cell(title,col,4,ink,shapes[suit].slice(4))
+}
+function rule(t,x,y,a,pattern=255){cell(t,x,y,a,[0,0,0,pattern])}
+for(let x=0;x<32;x++){
+ if(x<8||x>23){
+  cell(title,x,3,5,[0,0,0,0,0,0,0,255])
+  rule(title,x,21,5)
+ }
+}
+write(title,null,168,112,'  SPACE   DEAL  ')
+write(title,9,185,69,'S SETUP',1)
+write(title,65,185,70,'G MODES',1)
+write(title,126,185,71,'L RECORDS',1)
+write(title,210,185,69,'H HELP',1)
+// The approved screen is already in Spectrum format. Read each cell's
+// attribute and eight interleaved scanlines directly, without resampling.
+const portraits=fs.readFileSync('art/portraits.scr')
+if(portraits.length!==6912)throw Error('Expected a full Spectrum portrait screen')
+function portraitCell(player,column,x,y){
+ const cx=8+column*8+x,cy=4+player*5+y
+ const attribute=portraits[6144+cy*32+cx]
+ const pixels=Array.from({length:8},(_,line)=>portraits[addr(cx,cy*8+line)])
+ return [attribute,pixels]
+}
+// Sheet columns are neutral, pleased, disappointed. Bank 6 keeps its
+// existing slot order (four losses followed by four wins). The Z80
+// copies a 3×2 patch, whose last column is identical to the base face.
+const expressions=0xfe50
+for(let id=0;id<4;id++){
+ sprite(0xe444+144*id,4,4,(x,y)=>portraitCell(id,0,x,y))
+ for(const [slot,column] of [2,1].entries()){
+  sprite(expressions+54*(4*slot+id),3,2,(x,y)=>portraitCell(id,column,x+1,y+1))
+ }
+}
+const rainbow=x=>[[66,64+16+6,64+48+4,64+32+5][x],[15,31,31,63,63,127,127,255]]
+sprite(0xe300,4,1,x=>rainbow(x))
+for(let i=0;i<4;i++)cell(gfx,i,0,...rainbow(i))
+for(let x=4;x<32;x++)cell(gfx,x,0,15,[])
+// Small type keeps room for a five-digit hand number and both blinds.
+write(gfx,35,1,15,logo,1)
+write(gfx,112,1,14,'128K',1)
+write(gfx,136,0,15,'#')
+// Hairline separator between hand count and blinds.
+cell(gfx,22,0,13,[0,16,16,16,16,16,0,0])
+// Hairline dividers, card slots and felt occupy their own attribute cells.
+for(const y of [1,12]){
+ for(const x of [11,19])for(let i=0;i<4;i++){
+  const seg=Array(8).fill(16)
+  if(i===0)seg.fill(0,0,3)
+  if(i===3)seg.fill(0,5)
+  cell(gfx,x,y+i,5,seg)
+ }
+}
+// One clear column either side of the board. Keep the four columns
+// at the right clear for the pot and the moving chips, even at 19,998.
+for(let y=6;y<11;y++){
+ cell(gfx,0,y,4,Array(8).fill(16))
+ cell(gfx,31,y,4,Array(8).fill(8))
+}
+for(const row of [5,11]){
+ for(let x=0;x<32;x++){
+  if(row===5 ? x>=8&&x<26 : x>=8&&x<24)continue
+  let b=[0,0,0,0,255,0,0,0]
+  if(!x)b=[0,0,0,0,3,4,8,16]
+  if(x===31)b=[0,0,0,0,192,32,16,8]
+  if(row===11)b.reverse()
+  cell(gfx,x,row,4,b)
+ }
+}
+for(let x=0;x<32;x++){
+ rule(gfx,x,16,1)
+ if(x<8||x>=24)rule(gfx,x,20,5)
+ rule(gfx,x,22,1)
+}
+font.set([0,254,254,254,254,254,254,0],188*8)
+font.set([16,16,16,16,16,16,16,16],184*8)
+font.set([0,0,0,255,0,0,0,0],185*8)
+font.set([0,16,24,28,24,16,0,0],186*8)
+font.set([0,8,24,56,24,8,0,0],187*8)
+sprite(0xe324,3,4,(x,y)=>{
+ const rows=[]
+ for(let k=0;k<8;k++){
+  let b=[0x44,0xaa,0x11,0xaa][k%4]
+  if(!x)b=(b&31)|160
+  if(x===2)b=(b&248)|5
+  if((!y&&k===0)||(y===3&&k===7))b=255
+  rows.push(b)
+ }
+ return [64+8+5,rows]
+})
+sprite(0xe390,4,5,(x,y)=>{
+ const rows=[]
+ for(let k=0;k<8;k++){
+  let b=x===0?128:x===3?1:0
+  if((!y&&k===0)||(y===4&&k===7))b=255
+  rows.push(b)
+ }
+ if((x===0||x===3)&&(y===0||y===4)){
+  const corner=[63,64,128,128,128,128,128,128]
+  if(y===4)corner.reverse()
+  for(let k=0;k<8;k++)rows[k]=x?parseInt(corner[k].toString(2).padStart(8,'0').split('').reverse().join(''),2):corner[k]
+ }
+ return [4,rows]
+})
+// Each tower is two cells wide. Four versions of the elliptical top
+// plus a striped middle section give sixteen heights in 32 scanlines.
+// Tile 232 follows the pixel blitter in the gap before the rainbow.
+for(const [i,rows] of [
+ [0,0,0,0x0ff0,0x381c,0x3ffc,0x1db8,0x07e0],
+ [0,0,0x0ff0,0x381c,0x3ffc,0x366c,0x1ff8,0x07e0],
+ [0,0x0ff0,0x381c,0x3ffc,0x76ee,0x3ffc,0x366c,0x1ff8],
+ [0x0ff0,0x781e,0x3ffc,0x66e6,0x3ffc,0,0x76ee,0x3ffc],
+ [0x3ffc,0x66e6,0x3ffc,0,0x3ffc,0x7336,0x3ffc,0]
+].entries()){
+ font.set(rows.map(v=>v>>8),(232+2*i)*8)
+ font.set(rows.map(v=>v&255),(233+2*i)*8)
+}
+// A 32x24 trophy fits between the rack tiles and the rainbow.
+const cup=[
+ 0x00000000,0x003ffc00,0x003ffc00,0x03ffffc0,
+ 0x022ffc40,0x022ffc40,0x022ffc40,0x032ffcC0,
+ 0x019ff980,0x00dffb00,0x007ffe00,0x001ff800,
+ 0x000ff000,0x0007e000,0x0003c000,0x00018000,
+ 0x00018000,0x00018000,0x0003c000,0x0007e000,
+ 0x000ff000,0x001ff800,0x001ff800,0x00000000
+]
+sprite(0xe290,4,3,(x,y)=>[70,cup.slice(8*y,8*y+8).map(row=>row>>>(24-8*x)&255)])
+// Each moving counter is 16 x 8. The larger stack is for a bigger bet.
+for(const [i,rows] of [
+ [0,[0,0x07e0,0x1c38,0x3ffc,0x36cc,0x1ff8,0x07e0,0]],
+ [1,[0x0ff0,0x381c,0x7ffe,0x6db6,0x3ffc,0x76ee,0x3ffc,0x0ff0]]
+])sprite(0xe684+18*i,2,1,x=>[70,rows.map(v=>x?v&255:v>>8)])
+const word=n=>[n&255,(n>>8)&255]
+const blk=(type,bytes)=>{
+ const a=Buffer.from([type,...bytes]);return Buffer.from([...word(a.length+1),...a,a.reduce((x,y)=>x^y,0)])
+}
+const file=(mode,name,data,p1,p2=32768)=>Buffer.concat([blk(0,[mode,...Buffer.from(name.padEnd(10)),...word(data.length),...word(p1),...word(p2)]),blk(255,data)])
+const basicNumber=n=>[...Buffer.from(String(n)),14,0,0,...word(n),0]
+const line=[0xe7,...basicNumber(0),58,0xda,...basicNumber(0),58,0xfb,58,0xfd,...basicNumber(24575),58,0xef,34,34,0xaa,58,0xef,34,34,0xaf,58,0xf9,0xc0,...basicNumber(24576),13]
+// Keep executable tokens away from the 128 editor's workspace at 5CE1.
+// The ROM auto-starts at 10, skipping the REM in line 1.
+const credit=Buffer.from((' '+logo+' 128K   ZX SPECTRUM ').padEnd(42))
+const basic=Buffer.from([0,1,...word(credit.length+2),0xea,...credit,13,0,10,...word(line.length),...line])
+const image=fs.readFileSync('build/game.bin'),boot=fs.readFileSync('build/boot.bin')
+const map=fs.readFileSync('build/game.map','utf8')
+const size=area=>parseInt(map.match(new RegExp('^_'+area+' +[0-9A-F]+ +([0-9A-F]+)','m'))[1],16)
+// Copy literal runs and encode repeats of 3..127 bytes with the high
+// bit set. The Z80 decodes into bank 5, leaving bank 6 free for menus.
+function packFrame(frame){
+ const packets=[]
+ for(let i=0;i<frame.length;){
+  let end=i+1
+  while(end<i+127&&frame[end]===frame[i])end++
+  if(end-i>=3)packets.push(128+end-i,frame[i])
+  else{
+   while(end<frame.length&&end<i+127&&
+     !(frame[end]===frame[end+1]&&frame[end]===frame[end+2]))end++
+   packets.push(end-i,...frame.subarray(i,end))
+  }
+  i=end
+ }
+ return Buffer.from([...packets,0])
+}
+const frame=packFrame(gfx.subarray(0,6912))
+banks[4].set(frame,14664)
+const start=area=>parseInt(map.match(new RegExp('^_'+area+' +([0-9A-F]+)','m'))[1],16)
+const menu=start('MENU'),lobby=start('LOBBY'),brain=size('BRAIN'),brainBase=start('BRAIN')
+const fixedEnd=start('HOME')+size('HOME')
+// titlePicture caches 5120 bitmap bytes below the bank 1 grids and
+// 1024 below the bank 6 fonts. The attributes fit at DD00h in bank 7.
+const brainLimit=0xe700-0xc000,lobbyLimit=0xd700-0xc000
+if(brainBase!==0x1c000||!brain||brainBase+brain!==image.length||brain>brainLimit)
+ throw Error('Bank 1 code overlaps the title picture')
+if(lobby!==0xc000||size('LOBBY')>lobbyLimit||menu<0xe6b0+4*5*9||
+   menu+size('MENU')>expressions||0xb800+size('DATA')>fixedEnd)
+ throw Error('Menu or data outside its RAM allocation')
+console.log('Rail size',frame.length,'Free menu / event / AI bytes',
+ expressions-menu-size('MENU'),lobbyLimit-size('LOBBY'),brainLimit-brain)
+gfx.fill(0,0,6912)
+image.copy(gfx,0,lobby,lobby+size('LOBBY'))
+image.copy(gfx,menu-0xc000,menu,menu+size('MENU'))
+const bin=image.subarray(0,fixedEnd)
+// Pasmo emits zero padding between its two ORGs. Leave the SDCC code in
+// that gap untouched and fail the build if any of the three regions grow
+// into their neighbours.
+const asm=Object.fromEntries([...fs.readFileSync('build/boot.sym','utf8')
+ .matchAll(/^(\w+)\s+EQU\s+([0-9A-F]+)H/gm)].map(m=>[m[1],parseInt(m[2],16)]))
+const {bootEnd,extraMusic,musicEnd}=asm
+for(const [a,b,end] of [[asm.scoreA,asm.scoreB,asm.bankkev],
+ [asm.jumpA,asm.jumpB,asm.velvetA],[asm.velvetA,asm.velvetB,musicEnd]]){
+ if(b-a!==256||end-b!==256)throw Error('Each rag needs 256 lead and 256 accompaniment steps')
+ const count=(asm.periodEnd-asm.periods)/2,dyads=(asm.dyadEnd-asm.dyads)/2
+ for(let i=0;i<256;i++){
+  const key=boot[a+i-0x6000],base=key&63,attack=base+[0,-1,0,1][key>>6]
+  const left=boot[b+i-0x6000]
+  if(key&&(!base||!attack||base>=count||attack>=count))throw Error('Lead note out of range')
+  if(left<128?left>=count:left-128>=dyads)throw Error('Invalid accompaniment')
+ }
+}
+if(!(asm.loaderEnd<=0x6040&&bootEnd>0x6000&&bootEnd<=0x6800&&0x6800+size('CODE')<=extraMusic&&
+ extraMusic<musicEnd&&musicEnd<=0xb800&&boot.length===musicEnd-0x6000&&
+ bin.length>=0xb800&&bin.length<=0xbb00&&bin[0x6800]===0xc3))throw Error('Program overlaps reserved memory')
+boot.copy(bin,0x6000,0,bootEnd-0x6000)
+boot.copy(bin,extraMusic,extraMusic-0x6000)
+console.log(`Extra music occupies ${musicEnd-extraMusic} bytes in bank 2, ${0xb800-musicEnd+extraMusic-0x6800-size('CODE')} bytes free between CODE and DATA`)
+bin.fill(0,0xb800,0xb800+size('DATA'))
+const tap=Buffer.concat([file(0,'HEADS UP',basic,10,basic.length),file(3,"HOLD 'EM",title,16384),
+ file(3,'128K',bin.subarray(0x6000),0x6000),blk(255,fast),blk(255,banks[3]),blk(255,banks[4]),blk(255,gfx),blk(255,image.subarray(brainBase))])
+fs.writeFileSync('dist/HeadsUpHoldEm128K.tap',tap)
+console.log(tap.length+' byte tape')
+// Test-only symbols. The web runtime has no access to the game's state.
+const refs=Object.fromEntries([...map.matchAll(/^\s*([\dA-F]{8})  _(\w+)\s+(?:main|expert|match|events|reveal|setup|chips)$/gm)].map(m=>[m[2],parseInt(m[1],16)&0xffff]))
+if((refs.sm&255)>248||asm.brainBytes!==brain)throw Error('Mask alignment or tape length mismatch')
+console.log('Expert bank code and constants:',brain,'bytes')
+fs.writeFileSync('tools/symbols.json',JSON.stringify(refs,null,2)+'\n')
