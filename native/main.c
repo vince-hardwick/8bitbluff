@@ -416,7 +416,8 @@ void foot(u8 x,u8 code,const char *s){
  put(x+10,185,SMALL|7,s);
 }
 void bottom(void){
- foot(56,'L',"RECORDS");foot(112,'G',"GRAPH");foot(160,'H',"HELP");
+ // The common keys are one pre-rendered strip, even on a final hand.
+ at(7,23);sprite(0xd5e7,17,1);
  if(finished&&eventId)return;
  foot(8,'S',eventId?"EVENT":"SETUP");
  if(eventId!=FLYING_BLIND)foot(208,'B',"ODDS");else put(201,185,SMALL|GOLD,"NO ODDS");

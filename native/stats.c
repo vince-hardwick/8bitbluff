@@ -6,8 +6,11 @@
 typedef struct {
  u16 start,total,hands,won[3],shown,big;
 } Stats;
+#define HISTORY_SIZE 2048u
+#define HISTORY_MASK (HISTORY_SIZE-1)
+#define PAGE_POINTS 30u
 __at(0xefe0) Stats stats;
-__at(0xf000) u16 chipHistory[2048];
+__at(0xf000) u16 chipHistory[HISTORY_SIZE];
 
 void resetStats(void){
  stats.start=rules.st[0];
@@ -18,14 +21,14 @@ void resetStats(void){
 
 void recordStats(void){
  if(stats.hands==65535)return;
- chipHistory[stats.hands++&2047]=stack[0];
+ chipHistory[stats.hands++&HISTORY_MASK]=stack[0];
  stats.won[winner]++;
  if(folded==NOT)stats.shown++;
  if(lastPot>stats.big)stats.big=lastPot;
 }
 
 static u16 balance(u16 n){
- return n?chipHistory[(n-1)&2047]:stats.start;
+ return n?chipHistory[(n-1)&HISTORY_MASK]:stats.start;
 }
 
 static void summary(void){
@@ -95,7 +98,7 @@ static u16 graph(u16 first,u8 count,u16 selected,u8 x,u8 step){
  put(200,41,SMALL|GOLD,"MAX ");number(peak);
  memset((void*)(0x5800+7*32),CYAN,4*32);
  memset((void*)(0x5800+11*32),PINK,5*32);
- for(u8 col=1;col<=30;col++){
+ for(u8 col=1;col<=PAGE_POINTS;col++){
   stripe(col,56,0x10);stripe(col,72,0x10);
   stripe(col,88,0xaa);
   stripe(col,104,0x10);stripe(col,120,0x10);
@@ -120,8 +123,8 @@ static void detail(u16 index){
 
 void matchStats(void){
  u16 last=stats.hands,index=last;
- u16 oldest=last>2048?last-2047:0;
- u8 count=last<30?last+1:30;
+ u16 oldest=last>HISTORY_SIZE?last-HISTORY_MASK:0;
+ u8 count=last<PAGE_POINTS?last+1:PAGE_POINTS;
  u16 first=last-(count-1);
  u8 step=count<=10?3:count<=15?2:1;
  u8 leftEdge=(32-(count-1)*step)/2;
@@ -137,7 +140,7 @@ void matchStats(void){
   else{
    put(8,169,SMALL|WHITE,"VIEW ");number(first);glyph('-');number(first+count-1);
   }
-  if(oldest)put(176,169,SMALL|GOLD,"LAST 2048");
+  if(oldest){put(176,169,SMALL|GOLD,"LAST ");number(HISTORY_SIZE);}
   put(8,185,SMALL|WHITE,"1/2 HAND");
   put(56,185,SMALL|WHITE,"3/4 PAGE");
   put(104,185,SMALL|WHITE,"5 FIRST");
@@ -152,12 +155,12 @@ void matchStats(void){
     if(k==' '||k==13)return;
     if(k=='1'&&index>oldest)index--;
     if(k=='2'&&index<last)index++;
-    if(k=='3')index=index-oldest>30?index-30:oldest;
-    if(k=='4')index=last-index>30?index+30:last;
+    if(k=='3')index=index-oldest>PAGE_POINTS?index-PAGE_POINTS:oldest;
+    if(k=='4')index=last-index>PAGE_POINTS?index+PAGE_POINTS:last;
     if(k=='5')index=oldest;
     if(k=='0')index=last;
    }while(previous==index);
-   if(index<first){first=max(oldest,index>29?index-29:0);break;}
+   if(index<first){first=index-oldest>=count?index-(count-1):oldest;break;}
    if(index-first>=count){first=min(last-(count-1),index);break;}
    // Both screens still hold this page. Only move the marker, redraw
    // the two affected bars and clear the old balances.

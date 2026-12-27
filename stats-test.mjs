@@ -8,6 +8,9 @@ const tape=readFileSync('dist/HeadsUpHoldEm128K.tap')
 const s=JSON.parse(readFileSync('tools/symbols.json'))
 let m=new Spectrum(tape)
 const panel=()=>m.readMemory(0x5b13)
+function writeWord(a,n){
+ m.writeMemory(a,n&255);m.writeMemory(a+1,n>>8)
+}
 function hit(key,mode){
  if(key){m.key(key,true);m.frame();m.key(key,false);m.frame()}
  for(let i=0;i<450;i++){
@@ -47,7 +50,8 @@ balances(2000,2000)
 hit(' ',2)
 assert.deepEqual(m.screen,before)
 assert.deepEqual(m.saved,profile)
-hit('F',9)
+const fold=hit('F',9)+2
+assert(fold<=50,'First fold took '+fold+' frames, compared with 50 in v21')
 label(122,185,'GRAPH',1)
 hit('G',39)
 // The uncalled half of the big blind was returned before payment.
@@ -80,13 +84,12 @@ console.log('Graph direction, lead, marker and hand navigation passed')
 // without having to wait for thousands of real-time deals.
 function results(from,to){
  const saved={...m.cpu.regs},page=m.page
- const write=(a,n)=>{m.writeMemory(a,n&255);m.writeMemory(a+1,n>>8)}
  m.writePort(0x7ffd,24)
  const r=m.cpu.regs
  r.iff1=r.iff2=r.halted=0
  for(let i=from;i<=to;i++){
-  write(s.stack,1000+i%2500);write(s.stack+2,3000-i%2500)
-  m.writeMemory(s.winner,0);m.writeMemory(s.folded,255);write(s.lastPot,100)
+  writeWord(s.stack,1000+i%2500);writeWord(s.stack+2,3000-i%2500)
+  m.writeMemory(s.winner,0);m.writeMemory(s.folded,255);writeWord(s.lastPot,100)
   r.pc=s.recordStats
   m.cpu.pushWord(0x3fff)
   for(let j=0;r.pc!==0x3fff;j++){
@@ -140,14 +143,13 @@ console.log('The 16-bit match limit leaves the last complete graph intact')
 // the chips, evaluates the showdown and handles the match result.
 function showdown(total,board,prompt){
  const holes=[12,25,37,50] // two aces against two kings
- const set=(a,n)=>{m.writeMemory(a,n&255);m.writeMemory(a+1,n>>8)}
  holes.forEach((card,i)=>m.writeMemory(s.h+i,card))
  board.forEach((card,i)=>m.writeMemory(s.board+i,card))
  for(const [key,value] of Object.entries({street:5,visibleBoard:5,stage:3,left:43,acted:1}))m.writeMemory(s[key],value)
- set(s.myscore,best([...holes.slice(0,2),...board]))
- set(s.stack,10);set(s.stack+2,0);set(s.current,0);set(s.current+2,10)
- for(const a of [s.price,s.high,s.minimum,s.ceiling])set(a,10)
- set(s.pot,total-10)
+ writeWord(s.myscore,best([...holes.slice(0,2),...board]))
+ writeWord(s.stack,10);writeWord(s.stack+2,0);writeWord(s.current,0);writeWord(s.current+2,10)
+ for(const a of [s.price,s.high,s.minimum,s.ceiling])writeWord(a,10)
+ writeWord(s.pot,total-10)
  hit('C',prompt)
  label(122,185,'GRAPH',1)
  const save=m.saved.slice()

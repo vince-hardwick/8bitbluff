@@ -170,7 +170,7 @@ Pasmo assembles the bootstrap, keyboard, AY interrupt service, paging, random ge
 | 1 | Dealing, match scoring, opponents, likelihood tables, table effects and Expert scratch space and three board grids at FC00h–FFFFh |
 | 2 | Fixed upper program code, playlist and two additional scores, state, card masks, IM 2 vectors and stack |
 | 5 | Standard ULA picture, scratch and saved records, bootstrap and lower program code |
-| 6 | Events, all-in display, fonts, text renderer, sprites and their backing store, Setup and showdown text |
+| 6 | Events, all-in display, table key strip, fonts, text renderer, sprites and their backing store, Setup and showdown text |
 | 7 | Shadow ULA picture, hand evaluator, Help tabs and packed table and title pictures |
 
 ### Hand scoring
@@ -205,17 +205,17 @@ The tape builder measures free space in bytes. It excludes the stack, display bu
 
 | Region | v21 | v22 |
 | --- | ---: | ---: |
-| Bank 0 | 13,173 | 4,045 |
+| Bank 0 | 13,173 | 4,021 |
 | Banks 3 and 4 | 32,768 | 32,768 |
-| Fixed program | 103 | 83 |
+| Fixed program | 103 | 120 |
 | Opponents, match code and effects | 540 | 540 |
-| Events | 38 | 188 |
+| Events | 38 | 35 |
 | Setup and showdown | 53 | 53 |
 | Space beside banked tables and pictures | 2,217 | 2,217 |
 | Smaller gaps and reserved format padding | 597 | 554 |
-| **Total spare** | **49,489** | **40,448** |
+| **Total spare** | **49,489** | **40,308** |
 
-Of the 40,448 spare bytes, 39,894 are in the first seven rows. Banks 3 and 4 each provide a separate 16 KiB span at C000h–FFFFh. The Z80 can map one bank into that window at a time. All 83 spare profile bytes remain available.
+Of the 40,308 spare bytes, 39,754 are in the first seven rows. Banks 3 and 4 each provide a separate 16 KiB span at C000h–FFFFh. The Z80 can map one bank into that window at a time. All 83 spare profile bytes remain available.
 
 Until the hands are revealed each seat can use only its own two cards and the public board. The physical deck count is 48 minus the board size. The unseen set includes the two unknown hole cards. There are no burns. On the flop and turn the live estimate refines in batches until the player acts or 16,384 deals are sampled. On the river, a shuffled ring of 45 cards with offsets 1 through 22 covers all 990 unordered pairs once, without favouring low ranks in the early samples. With both hands exposed on the turn the 44 possible rivers are enumerated exactly. Other earlier all-in estimates use sampling. Percentages are rounded, and a draw completing need not win.
 
@@ -278,7 +278,9 @@ The table suite in `table-test.mjs` checks both seats and all 24 character state
 
 The motion suite in `motion-test.mjs` captures the visible screen at each swap. It checks every portrait in both seats, hidden cards on folds, matching thinking poses with different hole cards, the card turns, the all-in reactions and a return from Help. The showdown tests independently enumerate all 21 five-card subsets per player to check which physical cards have gold borders.
 
-The Expert suite in `expert-test.mjs` intercepts memory reads during a decision, guards the human hole cards, private score, future board and undealt pack, and verifies how the same samples are reweighted. It tests bet sizes, draw classification, traps, turn plans, saved tendencies and short stacks. The two overlaid code sections share the same link image at separate offsets. Their tape blocks are loaded into banks 1 and 6. The tape builder checks the sizes before writing the image.
+The Expert suite in `expert-test.mjs` intercepts memory reads during a decision, guards the human hole cards, private score, future board and undealt pack, and verifies how the same samples are reweighted. It tests bet sizes, draw classification, traps, turn plans, saved tendencies and short stacks.
+
+The Match Stats suite in `stats-test.mjs` checks payouts, hand navigation, long matches, reset behaviour and hidden cards. The tape builder checks that the code and data fit the regions listed in the [native engine](#native-engine) table.
 
 The event suite in `events-test.mjs` drives all eight events, including victory, defeat, retry, mid-match confirmation, blind increases and separate profiles. It checks the three bet shortcuts and all 24 opponent and skill combinations. An independent five-card scorer checks the exact winning rivers, with assertions on the actual animated bar, every card tile, colour and suit, and the Flying Blind lock.
 
