@@ -17,7 +17,7 @@ brainBytes equ EXPERT_SIZE
         ld de,brainBytes
         call tape
         ld a,10h
-        ld de,OPENING_SIZE
+        ld de,BANK0_SIZE
         call tape
         jr setup
 loaderEnd equ $
@@ -37,6 +37,8 @@ loaderEnd equ $
         jp fillrow
         jp savepatch
         jp mirror
+        jp statsPage
+        jp statsFlip
 
 tape:   ld ix,0c000h
 tapeAt: ld bc,07ffdh
@@ -108,6 +110,24 @@ mapram: push bc
 waitframe:
         halt
         ret
+; On entry the visible screen is in 7. Ferry the typefaces, renderer
+; and header from 6 to 0 through the hidden bitmap, then redraw it.
+statsPage:
+        ld hl,0db00h
+        ld de,04000h
+        ld bc,0900h
+        ldir
+        call selectStats
+        ld hl,04000h
+        ld de,0db00h
+        ld bc,0900h
+        ldir
+        ret
+statsFlip:
+        call present
+selectStats:
+        ld a,018h
+        jp mapram
 ; Use shadow page 7 as the stable front buffer during edits to page 5.
 ; At vblank expose 5, mirror it into 7, and switch back at vblank.
 present:

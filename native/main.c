@@ -416,8 +416,10 @@ void foot(u8 x,u8 code,const char *s){
  put(x+10,185,SMALL|7,s);
 }
 void bottom(void){
- foot(10,'S',eventId?"EVENT":"SETUP");foot(74,'L',"RECORDS");
- foot(146,'H',"HELP");if(eventId!=FLYING_BLIND)foot(210,'B',"ODDS");else put(201,185,SMALL|GOLD,"NO ODDS");
+ foot(56,'L',"RECORDS");foot(112,'G',"GRAPH");foot(160,'H',"HELP");
+ if(finished&&eventId)return;
+ foot(8,'S',eventId?"EVENT":"SETUP");
+ if(eventId!=FLYING_BLIND)foot(208,'B',"ODDS");else put(201,185,SMALL|GOLD,"NO ODDS");
 }
 // Set aside two cells per moving chip. The card sprite needs a larger
 // patch but never flies while a pot is being awarded.
@@ -638,10 +640,14 @@ u16 betMenu(void){
   }
  }
 }
+void showStats(void){
+ proc(0x606a);matchStats();page(6);
+}
 u8 special(u8 k){
  switch(k){
   case 'S':if(eventId)pauseEvent();else settings();return 1;
   case 'L':leaderboard();return 1;
+  case 'G':showStats();return 1;
   case 'H':guide();return 1;
   case 'B':if(eventId==FLYING_BLIND)return 1;cfg.guide=!cfg.guide;return 1;
   case 'M':cfg.musicOn=!cfg.musicOn;music=cfg.musicOn;return 1;
@@ -654,8 +660,8 @@ u8 human(void){
  for(;;){
   actionTable();details();actions();
   if(oddsOn){
-   // Returning from Help keeps the same public cards and sample pool.
-   if(k=='H'&&tries){target();odds();}
+   // Both views pause the same public cards and sample pool.
+   if((k=='H'||k=='G')&&tries){target();odds();}
    else assistance();
   }
   swap();
@@ -688,6 +694,7 @@ void newHand(void){
  transition(0,0);key=0;
 }
 void newMatch(void){
+ page(0);resetStats();
  page(1);beginMatch();page(6);
  transition(0,0);key=0;
 }
@@ -805,7 +812,8 @@ void settle(void){
   me->best=myscore;copy(me->bestCards,h[0],2);copy(me->bestCards+2,board,street);
   for(u8 i=2+street;i<7;i++)me->bestCards[i]=NOT;
  }
- page(1);learn();scoreMatch();page(6);
+ page(1);learn();scoreMatch();
+ page(0);recordStats();page(6);
 }
 
 // Each bit represents one rank. Expand the two masks in comparison
@@ -909,8 +917,7 @@ void result(void){
  }
  if(finished&&eventId)centred(169," SPACE  EVENT RESULT ",SMALL|96);
  else centred(169,finished?" SPACE  NEW MATCH ":"  SPACE   NEXT HAND  ",SMALL|96);
- if(finished&&eventId){foot(74,'L',"RECORDS");foot(146,'H',"HELP");}
- else bottom();
+ bottom();
  swap();key=0;
  u8 k=get(!eventId?AGAIN:finished?EVENT_DONE:eventId==FLYING_BLIND?BLIND_HAND:EVENT_HAND);
  if(finished&&eventId&&(k==' '||k==13||k=='S')){eventResult();return;}

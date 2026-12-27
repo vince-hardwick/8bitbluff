@@ -16,7 +16,7 @@ typedef unsigned long u32;
 enum { BUSY, TITLE, PLAY, SIZE, NUMERIC, SETUP, NAME, BOARD, CONFIRM, AGAIN, BACK, CHECK, FACING_ALL, OPEN,
        RESUME, NEW_MATCH, BLINDS, STACKS, SUITS, HELP, TITLE_HELP, EVENTS, EVENT_PREVIEW,
        EVENT_PAUSE, EVENT_END, EVENT_NEXT, BLIND_PLAY, BLIND_ALL, BLIND_CHECK, BLIND_OPEN, EVENT_DONE, EVENT_HAND, BLIND_HAND,
-       EVENT_PLAY, EVENT_ALL, EVENT_CHECK, EVENT_OPEN, LINEUP, TABLE_STYLE };
+       EVENT_PLAY, EVENT_ALL, EVENT_CHECK, EVENT_OPEN, LINEUP, TABLE_STYLE, GRAPH };
 #define music byte(0x5b04)
 #define fx byte(0x5b05)
 #define seed (*(volatile u32*)0x5b06)
@@ -164,6 +164,11 @@ void section(u8 y,const char *title);
 void beginHand(void);
 void beginMatch(void);
 void scoreMatch(void);
+// Bank 0. Stats share no state with the saved profile.
+void resetStats(void);
+void recordStats(void);
+void matchStats(void);
+void showStats(void);
 u8 casual(u8 power);
 u8 eventMenu(void);
 void eventResult(void);

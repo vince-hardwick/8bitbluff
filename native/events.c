@@ -192,6 +192,8 @@ void eventResult(void){
    showEvent(id,roundIndex);primary(" ENTER  NEXT ROUND ","X  QUIT");swap();
   }
  }else{
+  u8 k;
+  results:
   head("RESULTS");
   if(!winner)trophy();else portrait(eventCfg.villain,14,1);
   centred(48,titles[id-1],GOLD);
@@ -209,9 +211,10 @@ void eventResult(void){
   }
   put(56,145,SMALL|CYAN,me->name);
   put(106,145,SMALL|GOLD,"EVENT WINS ");number(lib.awards[cfg.player][id-1]);
-  primary(winner?" ENTER  RETRY ":" ENTER  REPLAY ","SPACE  MODES");swap();
-  u8 k;
-  do{k=get(EVENT_END);}while(k!=13&&k!=' ');
+  primary(winner?" ENTER  RETRY ":" ENTER  REPLAY ","SPACE  MODES");
+  centred(177,"G GRAPH",SMALL|CYAN);swap();
+  do{k=get(EVENT_END);}while(k!=13&&k!=' '&&k!='G');
+  if(k=='G'){showStats();goto results;}
   if(k==' '){leaveEvent();return;}
   roundIndex=0;configureEvent(id,0);
  }

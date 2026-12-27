@@ -4,9 +4,10 @@ const space=' ',enter='\r'
 const deal=[space,'Deal','yellow'],back=[space,'Back'],cancel=[space,'Cancel']
 const ok=[enter,'Confirm','mint'],setup=['S','Setup'],records=['L','Records'],help=['H','Help']
 const modes=['G','Modes','yellow'],event=['S','Event'],title=['T','Title']
-const menu=[[['B','Odds'],['M','Music']],[setup,records,help]]
-const eventKeys=[[['B','Odds'],['M','Music']],[event,records,help]]
-const noOdds=[[['M','Music']],[event,records,help]]
+const graph=['G','Graph'],music=['M','Music'],options=[['B','Odds'],music,graph]
+const menu=[options,[setup,records,help]]
+const eventKeys=[options,[event,records,help]]
+const noOdds=[[music,graph],[event,records,help]]
 const keys=s=>[...s].map(c=>[c])
 const play=(call,raise,options=menu)=>['Table keys',[
  [['F','Fold',call==='Check'?'off':'rose'],['C',call,'mint'],['R',raise||'Raise',raise?'yellow':'off']],
@@ -66,13 +67,13 @@ const panels={
  ]],
  22:['Event details',[[back,[enter,'Start','mint']]]],
  23:['Event paused',[[[space,'Resume','mint'],title,['X','Quit','rose']]]],
- 24:['Event result',[[[space,'Modes'],[enter,'Play again','mint']]]],
+ 24:['Event result',[[[space,'Modes'],graph,[enter,'Play again','mint']]]],
  25:['Round won',[[[enter,'Next round','mint'],['X','Quit','rose']]]],
  26:play('Call','Raise',noOdds),
  27:play('Call',null,noOdds),
  28:play('Check','Raise',noOdds),
  29:play('Check','Bet',noOdds),
- 30:['Event finished',[[[space,'Result','yellow']],[records,help]]],
+ 30:['Event finished',[[[space,'Result','yellow']],[records,graph,help]]],
  31:['Next deal',[[[space,'Continue','yellow']],...eventKeys]],
  32:['Next deal',[[[space,'Continue','yellow']],...noOdds]],
  33:play('Call','Raise',eventKeys),
@@ -87,6 +88,11 @@ const panels={
  38:['Table theme',[
   presets(['Classic','Midnight','Casino']),
   [['4','Royal'],['5','Monochrome']],apply
+ ]],
+ 39:['Match stats',[
+  [['1','Previous'],['2','Next']],
+  [['3','Page back'],['4','Page ahead']],
+  [['5','First'],['0','Latest'],back]
  ]]
 }
 export function keypad(send){

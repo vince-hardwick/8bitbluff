@@ -44,14 +44,14 @@ const play=[
  [15,55,white,'ACTS FIRST BEFORE THE FLOP.'],
  [15,72,cyan,'C CHECK OR CALL'],[139,72,cyan,'F FOLD'],
  [15,81,cyan,'R BET OR RAISE'],[139,81,cyan,'A MAX BET'],
- [15,90,small+cyan,'1=1/3    2=1/2    3=3/4    P=POT'],
+ [15,90,small+cyan,'1=1/3  2=1/2  3=3/4  P=POT'],
  [15,104,gold,'B ODDS AND DRAW TARGETS'],
  [15,113,white,'UNSEEN = DECK + HIDDEN CARDS'],
  [15,122,white,'RIVER EXACT AFTER 990 DEALS.'],
  [15,131,white,'OUTS CAN HIT AND STILL LOSE.'],
  [15,140,white,'BAD BEAT? THE FAVOURITE LOST AFTER'],
  [15,149,white,'GOING ALL IN OR ON THE LAST CARD.'],
- [15,169,small+grey,'S SETUP/EVENT  M MUSIC  L RECORDS']
+ [15,169,small+grey,'S SETUP/EVENT  M MUSIC  L RECORDS  G GRAPH']
 ]
 export function writeGuide(bank){
  const caps=[1,10,166,322,1599,1609,2467,3325,6185,7462]

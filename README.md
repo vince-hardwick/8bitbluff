@@ -14,6 +14,7 @@ On touch devices and narrow tabs, tap the keys below the picture in portrait or 
 | --- | --- |
 | Space | Deal, advance a hand or leave a secondary screen |
 | G on the title or setup screen | Open game modes and see this profile’s event wins |
+| G at the table or on the event Results screen | Open Match Stats and the chip graph |
 | S during an event | See the current round, resume or quit |
 | T in Setup or Event pause | Return to the title. Y confirms and N cancels. |
 | S in free play | Set player profile, name, portraits, chip stacks, blind levels, doubling interval, difficulty, AY audio, tips and suit colours |
@@ -31,6 +32,21 @@ On touch devices and narrow tabs, tap the keys below the picture in portrait or 
 | M at the table | Toggle music |
 
 A raise is the total amount you are committing for this betting round. The game works out the pot after you call, rounds the chosen fraction down to whole chips and adds it to the current high bet. If you face 20 with 10 already in and a pot of 30, three quarters of the pot raises to 50. The minimum legal raise and the shorter stack limit every preset. You can fine-tune the amount before confirming.
+
+## Match Stats
+
+Press **G** or tap **Graph** on your turn, after a hand or on the event Results screen. The top row counts completed hands, outright wins for each player, split pots and showdowns. Big Pot is the largest pot either player contested, after returning any uncalled chips. A split at showdown counts once in each of those two columns.
+
+The graph starts before the first blinds and adds a bar after each payout. Above the dotted line, cyan shows how far you led. Below it, magenta shows the CPU lead. A mark on the line means equal stacks. **Max** is the largest lead on the displayed page. A small lead always gets at least one pixel. The gold arrows select a hand and the numbers below give the exact stacks and lead at that point. An unfinished hand leaves the graph at the last payout.
+
+| Key | Move around the graph |
+| --- | --- |
+| 1 / 2 | Previous / next hand |
+| 3 / 4 | Go back / forward 30 points |
+| 5 / 0 | First available point / latest result |
+| Space | Return to the game |
+
+Each new match, event round or retry starts a fresh graph. It lasts for the current session. After 2,048 hands, **Last 2048** marks the retained window. The totals still include earlier hands. At 65,535 completed hands the counters and graph stop together and the screen says **Stats full**. The profile records under **L** remain separate.
 
 ## Game modes
 
@@ -149,7 +165,7 @@ Pasmo assembles the bootstrap, keyboard, AY interrupt service, paging, random ge
 
 | RAM bank | Purpose |
 | --- | --- |
-| 0 | Starting hand tables at C000h–CC8Ah |
+| 0 | Starting hand tables at C000h–CC8Ah, Match Stats code from CC8Bh, drawing resources at DB00h–E3FFh, match counters in EFE0h–EFFFh and stack history at F000h–FFFFh |
 | 3 and 4 | Entirely free. The tape loader and game leave these banks untouched. |
 | 1 | Dealing, match scoring, opponents, likelihood tables, table effects and Expert scratch space and three board grids at FC00h–FFFFh |
 | 2 | Fixed upper program code, playlist and two additional scores, state, card masks, IM 2 vectors and stack |
@@ -177,23 +193,29 @@ Event settings temporarily replace free-play rules. Eight 16-bit counters per se
 
 The Spectrum stores eight by eight pixels of ink and paper colours in one attribute byte. The renderer reuses the original table bitmap, then changes just the attributes of the cloth, rails, empty spaces and trim before showing a frame. That saves four extra pictures and keeps the card faces intact. The preview uses fixed cards so browsing themes never touches the deck. The setting takes one byte at offset 428 in the 512-byte save. Old profiles start on Classic.
 
-### RAM budget for v21
+### Match history
+
+The native game records a hand once, immediately after settlement. Reopening a result cannot award chips or count a win again. Every chip belongs to one of the two players at this point. Storing just your balance in a two-byte slot lets the game recover the other stack by subtraction. The 4,096-byte buffer reuses the oldest slot when full. Only the start and the settled results go into the graph. No cards or live bets are needed.
+
+On opening the graph, fixed code copies the fonts, text routine and header art from bank 6 to bank 0 through the hidden screen. This keeps the existing lettering without adding another copy to the tape. Moving within a page redraws only the changed columns and balances before flipping the screen. It took six frames (about 120 ms) to move one hand in the browser emulator on both a short and a full page.
+
+### RAM budget for v22
 
 The tape builder measures free space in bytes. It excludes the stack, display buffers, interrupt vectors and holes inside lookup tables.
 
-| Region | v20 | v21 |
+| Region | v21 | v22 |
 | --- | ---: | ---: |
-| Bank 0 | 16,384 | 13,173 |
+| Bank 0 | 13,173 | 4,045 |
 | Banks 3 and 4 | 32,768 | 32,768 |
-| Fixed program | 265 | 103 |
-| Opponents, match code and effects | 637 | 540 |
-| Events | 38 | 38 |
+| Fixed program | 103 | 83 |
+| Opponents, match code and effects | 540 | 540 |
+| Events | 38 | 188 |
 | Setup and showdown | 53 | 53 |
 | Space beside banked tables and pictures | 2,217 | 2,217 |
-| Smaller gaps and reserved format padding | 605 | 597 |
-| **Total spare** | **52,967** | **49,489** |
+| Smaller gaps and reserved format padding | 597 | 554 |
+| **Total spare** | **49,489** | **40,448** |
 
-Of the 49,489 spare bytes, 48,892 are in the first seven rows. Banks 3 and 4 each provide a separate 16 KiB span at C000h–FFFFh. The Z80 can map one bank into that window at a time. All 83 spare profile bytes remain available.
+Of the 40,448 spare bytes, 39,894 are in the first seven rows. Banks 3 and 4 each provide a separate 16 KiB span at C000h–FFFFh. The Z80 can map one bank into that window at a time. All 83 spare profile bytes remain available.
 
 Until the hands are revealed each seat can use only its own two cards and the public board. The physical deck count is 48 minus the board size. The unseen set includes the two unknown hole cards. There are no burns. On the flop and turn the live estimate refines in batches until the player acts or 16,384 deals are sampled. On the river, a shuffled ring of 45 cards with offsets 1 through 22 covers all 990 unordered pairs once, without favouring low ranks in the early samples. With both hands exposed on the turn the 44 possible rivers are enumerated exactly. Other earlier all-in estimates use sampling. Percentages are rounded, and a draw completing need not win.
 

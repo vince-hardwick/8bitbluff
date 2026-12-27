@@ -5,7 +5,7 @@
     "start": "node tools/serve.mjs",
     "build": "node build.mjs",
     "tape": "sh build.sh",
-    "test": "node test.mjs && node table-test.mjs && node motion-test.mjs && node expert-test.mjs && node events-test.mjs && node themes-test.mjs",
+    "test": "node test.mjs && node table-test.mjs && node motion-test.mjs && node expert-test.mjs && node events-test.mjs && node themes-test.mjs && node stats-test.mjs",
     "test:exhaustive": "node rank-test.mjs",
     "test:compare": "node compare-test.mjs"
   },
