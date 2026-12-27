@@ -75,6 +75,17 @@ function run(read,benchmark=false){
   return elapsed+m.tStateCount
  }
  function record(key,cycles){(times[key]??=[]).push(cycles)}
+ function decision(i,skill,opponent,stage,button,a,b,bets){
+  call(s.resetLine,1)
+  put(s.lib+12,skill);put(s.lib+21,opponent)
+  put(s.h+2,a,b);put(s.street,stage?stage+2:0)
+  put(s.stage,stage);put(s.actor,1);put(s.btn,button)
+  for(const [key,value] of Object.entries({blind:20,ceiling:2000,...bets})){
+   put(s[key],value&255,value>>8)
+  }
+  put(s.raises,0);put(0x5b06,i+1,2,3,4)
+  return call(s.strategy,6)
+ }
  if(benchmark){
   // One deterministic deal per class. Compare raw estimates before
   // deliberate personality and difficulty adjustments.
@@ -84,13 +95,7 @@ function run(read,benchmark=false){
    const errors=[],duration=[]
    for(let i=0;i<169;i++){
     const a=Math.floor(i/13),b=i%13+(i%13>=a?13:0)
-    call(s.resetLine,1)
-    put(s.lib+12,skill);put(s.lib+21,i%8);put(s.h+2,a,b)
-    put(s.street,0);put(s.stage,0);put(s.actor,1);put(s.btn,1)
-    for(const [key,value] of Object.entries({blind:20,pot:30,price:10,high:20,minimum:40,ceiling:2000}))
-     put(s[key],value&255,value>>8)
-    put(s.raises,0);put(0x5b06,i+1,2,3,4)
-    duration.push(call(s.strategy,6))
+    duration.push(decision(i,skill,i%8,0,1,a,b,{pot:30,price:10,high:20,minimum:40}))
     const eq=skill===2?m.readMemory(s.rangeEq):read===current?m.readMemory(s.opening+2):
      Math.round((word(s.successful)*100+word(s.split)*50)/word(s.tries))
     const {wins,ties,total}=data[i]
@@ -125,15 +130,8 @@ function run(read,benchmark=false){
   if(i>=48)continue
   // One random hand on each street at each skill and opponent.
   const skill=i%3,opponent=Math.floor(i/3)%4,stage=Math.floor(i/12)
-  call(s.resetLine,1)
-  put(s.lib+12,skill);put(s.lib+21,opponent)
-  put(s.h+2,deck[0],deck[1]);put(s.street,stage?stage+2:0)
-  put(s.stage,stage);put(s.actor,1);put(s.btn,0)
-  for(const [key,value] of Object.entries({blind:20,pot:120,price:0,high:0,minimum:20,ceiling:2000})){
-   put(s[key],value&255,value>>8)
-  }
-  put(s.raises,0);put(0x5b06,i+1,2,3,4)
-  record((stage?'strategy':'opening')+skill,call(s.strategy,6))
+  const duration=decision(i,skill,opponent,stage,0,deck[0],deck[1],{pot:120,price:0,high:0,minimum:20})
+  record((stage?'strategy':'opening')+skill,duration)
   assert.equal(word(s.tries),stage||read===prior?[32,96,192][skill]:0)
   if(!stage){
    assert([67,82].includes(r.a))

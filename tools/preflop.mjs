@@ -18,8 +18,8 @@ for(let mask=0;mask<8192;mask++){
 // suit. Cycling through four suits avoids flushes even with seven cards.
 function mixed(key){
  const hand=[]
- for(let i=0;key;i++,key=Math.floor(key/5))
-  for(let j=key%5;j--;)hand.push(i+13*(hand.length%4))
+ for(let i=0,digits=key;digits;i++,digits=Math.floor(digits/5))
+  for(let j=digits%5;j--;)hand.push(i+13*(hand.length%4))
  // Equal ranks take consecutive suits and therefore distinct cards.
  const value=best(hand)
  ranks.set(key,value)
@@ -118,6 +118,8 @@ function deal(start,left){
  }
 }
 deal(0,5)
+// C(19,7) rank multisets minus those with five or more of one rank.
+assert.equal(ranks.size,49205,'Missing seven-card rank patterns')
 for(const [i,row] of totals.entries()){
  const hands=holdings.filter(h=>h.id===i)
  const {a,b}=hands[0]

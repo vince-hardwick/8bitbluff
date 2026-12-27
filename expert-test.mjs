@@ -334,8 +334,9 @@ if(process.argv[2]){
    }
    const error=Math.abs(eq-ev/sumW)
    maxError=Math.max(error,maxError);n++;sum+=error
+   // The tape rounds to a whole percent. Reference wins and half
+   // splits can add up to another 0.0075 percentage points of error.
    assert(error<=0.50751,hands[i]+' '+eq+' '+ev/sumW+' '+line+' '+freq)
-
   }
  }
  console.log('Independent range check',n,'cases, maximum error',maxError,'mean',sum/n)
