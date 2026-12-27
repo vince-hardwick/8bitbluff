@@ -16,7 +16,7 @@ const play=(call,raise,options=menu)=>['Table keys',[
 // These keys mirror the Spectrum menus. Numeric values and presets
 // are selected, validated and saved entirely on the Z80.
 const setupKeys=(action,restart=false)=>['Game setup',[
- [['1','Profile'],['2','Rename'],['3','You'],['4','CPU']],
+ [['1','Profile'],['2','Rename'],['3','You'],['4','CPU'],['D','Timer']],
  [['6','Blinds'],['7','Stacks'],['8','Interval'],['9','Suits'],['0','Table']],
  [['E','Show Odds'],['5','CPU skill'],['Q','Music'],['W','Sound FX']],
  [[enter,action,'mint'],modes,title,...(restart?[['N','Restart']]:[])]

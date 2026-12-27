@@ -81,6 +81,7 @@ typedef struct {
  Reads reads[4];
  u16 awards[4][8]; // One counter per event per profile, after the v14 data.
  u8 felt; // Appended after the awards. Old saves contain zero (Classic).
+ u8 seconds; // One shared decision limit. Zero keeps untimed play.
 } Library;
 enum { CLASSIC, MIDNIGHT, CASINO, ROYAL, MONOCHROME, FELTS };
 void colourTable(u8 theme,u8 dealt);
@@ -170,7 +171,15 @@ void resetStats(void);
 void recordStats(void);
 void matchStats(void);
 void showStats(void);
-// Bank 4 analyses public draws. Scoring runs in 7 via fixed code.
+// Bank 4 secondary screens. Only fixed code switches to the bank
+// containing the portraits (6), guide text or scorer (7).
+#define viewFlip() proc(0x6073)
+void leaderboard(void);
+void guide(void);
+void recordPortrait(u8 face,u8 y);
+u8 *helpTab(u8 tab);
+extern u8 qbuf[8];
+u8 digits(u16 n);
 extern u8 temp[7];
 u16 outScore(u8 n);
 u8 identifyOuts(void);

@@ -189,7 +189,7 @@ static void drawOuts(u8 count,u8 used,u8 first){
  centred(169,"BOARD PAIRS COUNT. KICKERS ALONE DO NOT.",SMALL|7);
  rule(22);
  right(248,184,GOLD,"SPACE BACK");
- proc(0x6073);
+ viewFlip();
 }
 
 void showOuts(void){

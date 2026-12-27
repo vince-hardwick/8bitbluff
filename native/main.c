@@ -60,10 +60,20 @@ void hotkey(u8 x,u8 row,u8 code,u8 colour){
  px(x+13,row*8);ink=WHITE;
 }
 void wait(u8 n){while(n--)vsync();}
+// The interrupt inserts NOT in the keyboard slot when time runs out.
+#define secondsLeft byte(0x5b1c)
+#define subTick byte(0x5b1d)
+#define timing byte(0x5b1e)
+static u8 shown;
+static void drawClock(void);
+static void refreshClock(void);
 u8 get(u8 mode){
  u8 k;
  panel=mode;
- while(!key)vsync();
+ while(!key){
+  if(timing)refreshClock();
+  vsync();
+ }
  k=key;key=0;panel=BUSY;
  return k;
 }
@@ -93,8 +103,6 @@ void head(const char *s){
  right(248,0,15,s);
 }
 void settings(void);
-void leaderboard(void);
-void guide(void);
 void draw(void);
 void settle(void);
 void newMatch(void);
@@ -359,10 +367,10 @@ static void idleFace(u8 tick){
  u16 cap=street==5?990:16384,before=tries;
  if(street&&oddsOn&&tries<cap){
   page(7);
-  while(!key&&tries<cap&&(u8)(frames-t)<delay)sample(street);
+  while(!key&&shown==secondsLeft&&tries<cap&&(u8)(frames-t)<delay)sample(street);
   page(6);
  }
- while(!key&&(u8)(frames-t)<delay)vsync();
+ while(!key&&shown==secondsLeft&&(u8)(frames-t)<delay)vsync();
  portrait(who,0,y);
  patch(1,y+1,2,eyeRows);
  if(before<cap&&tries==cap&&!key){odds();swap();}
@@ -585,11 +593,17 @@ void tips(void){
  u16 stop=street==5?990:16384;
  if(!street||tries>=stop){vsync();return;}
  page(7);
- u8 n=tries<32?16:tries<128?32:96;
- while(n--&&tries<stop&&!key)sample(street);
+ // A timed batch also ends at each second boundary. Give it room
+ // for more samples between redraws after the initial estimate.
+ u8 n=tries<32?16:tries<128?32:timing?144:96;
+ // End a batch at the next clock change. Include the new digits in
+ // the odds redraw so a full batch cannot delay the warning.
+ while(n--&&tries<stop&&!key&&shown==secondsLeft)sample(street);
  page(6);
  if(tries&&!key){
-  odds();swap();
+  odds();
+  if(shown!=secondsLeft)drawClock();
+  swap();
  }
 }
 u16 enterNumber(u8 row,u16 old,u16 lo,u16 up){
@@ -598,6 +612,7 @@ u16 enterNumber(u8 row,u16 old,u16 lo,u16 up){
  while(1){
   bar(row,BLACK);num(111,row*8,GOLD,v);glyph('_');swap();
   k=get(NUMERIC);
+  if(k==NOT)return 0; // A live bet always has a positive minimum.
   if(k==' ')return CANCEL;
   if(k==13&&v>=lo&&v<=up)return v;
   if(k=='D'){fresh=0;v/=10;}
@@ -631,6 +646,7 @@ u16 betMenu(void){
   put(17,176,96," ENTER  CONFIRM ");right(239,176,WHITE,"SPACE  CANCEL");
   swap();
   k=get(SIZE);
+  if(k==NOT)return CANCEL;
   if(k==' ')return 0;
   if(k==13)return v;
   if(k=='M'||k=='D')v=minimum;
@@ -643,6 +659,7 @@ u16 betMenu(void){
    centred(146,"TYPE TOTAL",SMALL|7);
    centred(185,"D ERASE       ENTER OK       SPACE BACK",SMALL|CYAN);
    u16 edited=enterNumber(20,v,minimum,ceiling);
+   if(!edited)return CANCEL;
    if(edited!=CANCEL)v=edited;
   }
  }
@@ -650,22 +667,44 @@ u16 betMenu(void){
 void showStats(void){
  proc(0x606a);matchStats();page(6);
 }
+// The bank 4 screens use the same permanent copy of the typefaces.
+// The first visit uses the hidden screen as a transfer buffer.
+static u8 viewsReady;
+static void openView(void (*drawView)(void)){
+ if(!viewsReady){proc(0x6070);viewsReady=1;}
+ else page(4);
+ drawView();
+ page(6);
+}
 u8 special(u8 k){
  switch(k){
   case 'S':if(eventId)pauseEvent();else settings();return 1;
-  case 'L':leaderboard();return 1;
+  case 'L':openView(leaderboard);return 1;
   case 'G':showStats();return 1;
-  case 'H':guide();return 1;
+  case 'H':openView(guide);return 1;
   case 'B':if(eventId==FLYING_BLIND)return 1;cfg.guide=!cfg.guide;return 1;
   case 'M':cfg.musicOn=!cfg.musicOn;music=cfg.musicOn;return 1;
  }
  return 0;
 }
 u16 desired;
-u8 human(void){
+static void drawClock(void){
+ shown=secondsLeft;
+ at(5,14);ink=shown<=5?80:112;
+ paint(157);paint(156);paint(156);paint(156);
+ px(50,112);number(shown);glyph('S');
+}
+static void refreshClock(void){
+ if(secondsLeft&&shown!=secondsLeft){
+  drawClock();
+  patch(5,14,4,1);
+ }
+}
+static u8 chooseMove(u8 timed){
  u8 k=0;
  for(;;){
   actionTable();details();actions();
+  if(timed)drawClock();
   if(oddsOn){
    // Secondary screens pause the public cards and sample pool.
    if((k=='H'||k=='G'||k=='O')&&tries){target();odds();}
@@ -677,9 +716,11 @@ u8 human(void){
                      (price?(ceiling>high?0:1):high?2:3);
   if(oddsOn&&(street==3||street==4))group|=HAS_OUTS;
   panel=group;
+  timing=timed;
   u16 since=frames;
   u8 tick=(u8)(hand+stage),interval=58;
   while(!key){
+   if(timed)refreshClock();
    if((u16)(frames-since)>=interval){
     idleFace(tick++);
     since=frames;interval=82+((tick*23)&63);
@@ -687,17 +728,39 @@ u8 human(void){
    else if(oddsOn)tips();else vsync();
   }
   k=get(panel);
+  if(k==NOT)return NOT;
   if(k=='O'&&(group&HAS_OUTS)){
-   proc(0x6070);showOuts();page(6);continue;
+   timing=0;
+   openView(showOuts);continue;
   }
   if(k=='F'&&price)return 'F';
   if(k=='C')return 'C';
   if(k=='R'&&ceiling>high){
    desired=betMenu();
+   if(desired==CANCEL)return NOT;
    if(desired)return 'R';
   }
+  // Hold the fractional second through secondary screens. Music,
+  // odds, cancelling an edit and unrecognised keys never stop time.
+  if(k=='H'||k=='L'||k=='S'||k=='G')timing=0;
   if(special(k)&&!playing)return 'X';
  }
+}
+
+u8 human(void){
+ shown=0;
+ secondsLeft=lib.seconds;
+ subTick=50;
+ u8 move=chooseMove(lib.seconds);
+ timing=0;
+ if(key==NOT)key=0;
+ if(move!=NOT)return move;
+ drawClock();
+ for(u8 y=17;y<24;y++)bar(y,BLACK);
+ centred(144,"TIME UP",GOLD);
+ centred(160,price?"AUTO FOLD":"AUTO CHECK",WHITE);
+ swap();wait(35);key=0;
+ return price?'F':'C';
 }
 
 void newHand(void){
@@ -955,6 +1018,11 @@ u8 confirmTitle(void){
 // Setup draws with bank 6 mapped. The fixed-RAM presentation routine
 // always restores that bank before returning to its caller.
 Config choice;
+static const u8 limits[]={0,10,20,30,60};
+static u8 timeIndex(void){
+ for(u8 i=1;i<sizeof limits;i++)if(lib.seconds==limits[i])return i;
+ return 0;
+}
 void settings(void){
  page(6);
  copy((u8*)&choice,(u8*)&cfg,sizeof(Config));
@@ -964,6 +1032,9 @@ void settings(void){
    choice.st[0]!=cfg.st[0]||choice.st[1]!=cfg.st[1]||choice.period!=cfg.period;
   u8 mode=active?(changed?NEW_MATCH:RESUME):(finished?NEW_MATCH:SETUP);
   showSetup(mode);
+  label(136,10,'D',"TIMER");
+  if(lib.seconds){num(201,80,CYAN,lib.seconds);glyph('S');}
+  else put(201,80,7,"OFF");
   swap();
   u8 k=get(mode);
   blip(CLICK);
@@ -993,7 +1064,8 @@ void settings(void){
    if(cfg.level!=2)expert=0;
    return;
   }
-  if(k=='0')tableOptions();
+  if(k=='D')lib.seconds=limits[(timeIndex()+1)%sizeof limits];
+  else if(k=='0')tableOptions();
   else changeSetting(k);
   // Persist applied settings immediately. During a live match keep
   // changes to the seat and betting structure pending until confirmed.
@@ -1010,131 +1082,18 @@ void mini(u8 c){
  u8 s=suitOf[c];
  ink=120+cfg.suit[s];paint(189+rankOf[c]);paint(152+s);
 }
-void recordCards(u8 y,u8 *p,u8 n){
- at(2,y);
- for(u8 i=0;i<n;i++){
-  if(n==9&&(i==2||i==4)){
-   put(i==2?57:113,y*8+1,SMALL|7,i==2?"V":"/");
-   at(i==2?9:16,y);
-  }
-  mini(p[i]);
- }
-}
-void line(u8 side,u8 y,const char *s,u16 n){
- // Align the units column even when one number has all five digits.
- put(side?132:8,y,WHITE,s);
- u8 i=digits(n);
- px((side?250:119)-6*i,y);ink=GOLD;
- while(i)glyph(qbuf[--i]);
-}
-void showRecord(u8 y,u16 value,u8 from,const char *s,u8 *c){
- put(16,y*8,CYAN,s);
- if(!value){text("  --");return;}
- px(106,y*8);ink=GOLD;
- if(from!=4)glyph('@');
- number(value);glyph('%');
- put(165,y*8+1,SMALL|7,from==4?"TURN":from?"FLOP":"PREFLOP");
- recordCards(y+2,c,9);
-}
-void records(Record *r){
- head(r->name);rule(10);
- for(u8 row=1;row<=9;row++){at(15,row);ink=1;paint(184);}
- line(0,12,"WINS",r->won);
- line(0,22,"LOSSES",r->played-r->won-r->ties);
- line(0,32,"SPLITS",r->ties);
- line(0,46,"ALL IN WON",r->good);
- line(0,56,"ALL IN LOST",r->all-r->good-r->chopped);
- line(0,66,"ALL IN SPLIT",r->chopped);
- line(1,12,"SHOWDOWNS WON",r->victories);
- line(1,22,"WON BY FOLD",r->stole);
- line(1,32,"BEST WIN STREAK",r->streak);
- line(1,46,"BIGGEST POT WON",r->big);
- line(1,56,"EXPERT TITLES",r->expert);
- if(r->played){
-  put(132,67,SMALL|WHITE,"VPIP ");number((u32)r->entered*100/r->played);text("%    PFR ");number((u32)r->raised*100/r->played);glyph('%');
- }
- put(16,89,CYAN,"BEST   ");
- if(r->best){text(cats[category(r->best)]);recordCards(13,r->bestCards,7);num(165,89,SMALL|GOLD,r->best);text("/7462");}
- else text("--");
- showRecord(15,r->bad,r->badAt,"BAD BEAT",r->badCards);
- showRecord(19,r->lucky,r->luckyAt,"LUCKY WIN",r->luckyCards);
- put(15,184,SMALL|7,"@ ESTIMATE     YOU V CPU / BOARD");
- right(241,184,SMALL|GOLD,"SPACE BACK");swap();get(BACK);
-}
-void leaderboard(void){
- u8 idx[4],i,j,k;
- for(i=0;i<4;i++)idx[i]=i;
- for(i=0;i<3;i++)for(j=i+1;j<4;j++){
-  Record *a=lib.tab+idx[i],*b=lib.tab+idx[j];
-  if(b->titles>a->titles||(b->titles==a->titles&&b->won>a->won)){
-   k=idx[i];idx[i]=idx[j];idx[j]=k;
-  }
- }
- for(;;){
-  head("LEADERBOARD");rule(19);
-  put(15,16,SMALL|CYAN,"PLAYER");put(122,16,SMALL|CYAN,"CUPS");put(168,16,SMALL|CYAN,"WINS");put(212,16,SMALL|CYAN,"HANDS");
-  for(i=0;i<4;i++){
-   Record *r=lib.tab+idx[i];
-   u8 y=3+4*i;
-   portrait(r->face,1,y);
-   if(i<3){at(6,y+3);ink=1;for(j=0;j<25;j++)paint(185);}
-   hotkey(48,y+1,'1'+i,112);
-   ink=CYAN;text(r->name);
-   u8 base=8*y+9;
-   num(122,base,GOLD,r->titles);num(168,base,GREEN,r->won);num(212,base,WHITE,r->played);
-  }
-  centred(162,"1 - 4   PLAYER RECORDS",GOLD);
-  centred(180,"SPACE   RETURN",SMALL|WHITE);
-  swap();k=get(BOARD);
-  if(k<'1'||k>'4')return;
-  records(&lib.tab[idx[k-'1']]);
- }
+void recordPortrait(u8 face,u8 y){
+ page(6);portrait(face,1,y);page(4);
 }
 // Copy one Help tab into the idle Expert sample space before
 // paging the font back in. The first tab fits in half the space.
-#define helpData ((u8*)0x5b80)
-void guideTab(u8 tab){
- u8 *p=helpData;
+u8 *helpTab(u8 tab){
+ u8 *p=(u8*)0x5b80;
  page(7);
  if(!tab)memcpy(p,(const u8*)0xe000,256);
  else memcpy(p,(const u8*)(0xdf00+512u*tab),512);
- page(6);
- head(tab==0?"HAND RANKINGS":tab==1?"BREAKING TIES":"HOW TO PLAY");
- if(!tab){
-  centred(9,"EACH HAND BEATS THOSE BELOW IT",SMALL|GOLD);
-  for(u8 i=0;i<10;i++){
-   u8 y=16+16*i;
-   num(i==9?7:13,y,GOLD,i+1);
-   put(27,y,CYAN,cats[9-i]);
-   at(17,y/8);
-   for(u8 j=0;j<5;j++){mini(*p++);dest++;}
-   px(27,y+9);ink=SMALL|7;
-   while(*p)glyph(*p++);
-   p++;
-  }
- }else{
-  if(tab==1){rule(4);rule(11);rule(17);}
-  else {rule(8);rule(12);rule(20);}
-  while(*p!=NOT){
-   px(p[0],p[1]);ink=p[2];p+=3;
-   while(*p)glyph(*p++);
-   p++;
-  }
- }
- rule(22);
- put(9,184,tab==0?104:WHITE," 1 HANDS ");
- put(73,184,tab==1?104:WHITE," 2 TIES ");
- put(129,184,tab==2?104:WHITE," 3 KEYS ");
- right(247,185,SMALL|GOLD,playing?"SPACE BACK":"SPACE DEAL");
-}
-void guide(void){
- u8 tab=0;
- for(;;){
-  guideTab(tab);swap();
-  u8 k=get(playing?HELP:TITLE_HELP);
-  if(k==' '||k==13)return;
-  if(k>='1'&&k<='3')tab=k-'1';
- }
+ page(4);
+ return p;
 }
 void initialize(void){
  u8 i;
@@ -1158,6 +1117,7 @@ void initialize(void){
  }
  cfg.player&=3;cfg.villain%=CAST_SIZE;cfg.level%=3;
  if(lib.felt>=FELTS)lib.felt=CLASSIC;
+ lib.seconds=limits[timeIndex()];
  for(i=0;i<4;i++)lib.tab[i].face%=CAST_SIZE;
  me=&lib.tab[cfg.player];
  music=cfg.musicOn;

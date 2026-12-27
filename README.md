@@ -29,6 +29,7 @@ On touch devices and narrow tabs, tap the keys below the picture in portrait or 
 | O, I in the editor | Decrease or increase by one big blind |
 | Enter, Space in the editor | Confirm or cancel |
 | B | Toggle Show Odds, including draw targets |
+| D in Setup | Cycle the decision clock through Off, 10, 20, 30 and 60 seconds |
 | O on the flop or turn | See the cards that can improve your hand when Show Odds is on |
 | M at the table | Toggle music |
 
@@ -73,6 +74,14 @@ Four-round events start each match with fresh stacks. A loss ends the run. Space
 Press H at the title, during your turn or after a hand. The guide opens on **1 Hands**, with the strongest hand at the top. Every row has an example in your suit colours. **2 Ties** explains kickers, split pots and the ace-low straight. **3 Keys** shows the controls and odds information. The same choices are on the touch keypad.
 
 Space returns to your hand or result. During play the cards, pot and current odds samples are preserved. When you open Help from the title, Space deals the first hand.
+
+### Timed poker
+
+Press **S** at the title, then **D** or tap **Timer** in Setup. The limit starts at **Off**. Choose 10, 20, 30 or 60 seconds per decision. Your choice is saved for all profiles, free play and all eight events. Set it before entering an event. Changing it during free play takes effect on your next decision.
+
+The clock appears under **YOU** when you can act. It turns red for the final five seconds. It keeps running while you edit a bet, type an amount or change your mind. Toggling music or odds gives you no extra time. Opening Help, Graph, Outs, Records, Setup or the event pause screen suspends the clock. Returning restores the same time, including the fraction of a second.
+
+At **TIME UP**, the game discards any unconfirmed bet. You automatically check if you owe nothing and fold if you face a bet. A key registered before the deadline takes priority. A new key on the expiry frame is too late. The computer's thinking time and dealing animations never use your allowance.
 
 ### Identify outs
 
@@ -181,7 +190,7 @@ Pasmo assembles the bootstrap, keyboard, AY interrupt service, paging, random ge
 | --- | --- |
 | 0 | Starting hand tables at C000h–CC8Ah, Match Stats code from CC8Bh, drawing resources at DB00h–E3FFh, match counters in EFE0h–EFFFh and stack history at F000h–FFFFh |
 | 3 | Entirely free. The tape loader and game leave this bank untouched. |
-| 4 | Outs analysis and screen from C000h, with drawing resources copied to DB00h–E3FFh on entry |
+| 4 | Outs, Help, leaderboard and player records from C000h. They share drawing resources at DB00h–E3FFh |
 | 1 | Dealing, match scoring, opponents, likelihood tables, table effects and Expert scratch space and three board grids at FC00h–FFFFh |
 | 2 | Fixed upper program code, playlist and two additional scores, state, card masks, IM 2 vectors and stack |
 | 5 | Standard ULA picture, scratch and saved records, bootstrap and lower program code |
@@ -220,24 +229,32 @@ On opening the graph, fixed code copies the fonts, text routine and header art f
 
 The lists use the idle Help buffer. The live simulation keeps its own cards, counters and sample pool. The player can browse without changing the wager or saved profile.
 
-### RAM budget for v23
+### Timing and bank switching
+
+The Spectrum's 50 Hz interrupt counts down the decision in game frames. The seconds, partial second and running flag occupy 5B1Ch–5B1Eh. The clock works through long calculations and across the normal frame counter's rollover. If the browser suspends emulation in a background tab, game time stops too. The saved limit uses one byte at offset 429. Zero and unknown values select Off.
+
+The odds calculation checks the keyboard and clock between samples. After the initial estimate, a timed batch can run for up to 144 samples. A change of second ends the batch early so the clock and odds can share a screen update. Between updates the game can redraw just the four clock cells.
+
+The linker places the code from `native/views.c` and `native/outs.c` together in the VIEWS section. The build checks that the combined code fits below DB00h. On the first visit to one of these screens, fixed code copies the fonts, text renderer and header from bank 6. Later visits reuse that copy. Fixed code also fetches portraits from bank 6 and Help text from bank 7 before returning to bank 4.
+
+### RAM budget for v24
 
 The tape builder measures free space in bytes. It excludes the stack, display buffers, interrupt vectors and holes inside lookup tables.
 
-| Region | v22 | v23 |
+| Region | v23 | v24 |
 | --- | ---: | ---: |
 | Bank 0 | 4,021 | 4,021 |
 | Bank 3 | 16,384 | 16,384 |
-| Bank 4 | 16,384 | 10,907 |
-| Fixed program | 120 | 6 |
+| Bank 4 | 10,907 | 7,867 |
+| Fixed program | 6 | 2,371 |
 | Opponents, match code and effects | 540 | 540 |
 | Events | 35 | 35 |
 | Setup and showdown | 53 | 53 |
 | Space beside banked tables and pictures | 2,217 | 2,217 |
-| Smaller gaps and reserved format padding | 554 | 521 |
-| **Total spare** | **40,308** | **34,684** |
+| Smaller gaps and reserved format padding | 521 | 490 |
+| **Total spare** | **34,684** | **33,978** |
 
-Of the 34,684 spare bytes, 34,163 are in the first eight rows. Bank 3 provides an uninterrupted 16 KiB span at C000h–FFFFh. The Z80 can map one bank into that window at a time. All 83 spare profile bytes remain available.
+Of the 33,978 spare bytes, 33,488 are in the first eight rows. Bank 3 provides an uninterrupted 16 KiB span at C000h–FFFFh. The Z80 can map one bank into that window at a time. The saved profile area has 82 bytes free.
 
 Until the hands are revealed each seat can use only its own two cards and the public board. The physical deck count is 48 minus the board size. The unseen set includes the two unknown hole cards. There are no burns. On the flop and turn the live estimate refines in batches until the player acts or 16,384 deals are sampled. On the river, a shuffled ring of 45 cards with offsets 1 through 22 covers all 990 unordered pairs once, without favouring low ranks in the early samples. With both hands exposed on the turn the 44 possible rivers are enumerated exactly. Other earlier all-in estimates use sampling. Percentages are rounded, and a draw completing need not win.
 
@@ -307,6 +324,8 @@ The Match Stats suite in `stats-test.mjs` checks payouts, hand navigation, long 
 `outs-test.mjs` independently scores five-card subsets and checks every legal opposing pair for each improvement in its test deals. It also verifies the ranks, suit graphics, risk labels, page navigation, privacy and return to play on the emulated Spectrum.
 
 The event suite in `events-test.mjs` drives all eight events, including victory, defeat, retry, mid-match confirmation, blind increases and separate profiles. It checks the three bet shortcuts and all 24 opponent and skill combinations. An independent five-card scorer checks the exact winning rivers, with assertions on the actual animated bar, every card tile, colour and suit, and the Flying Blind lock.
+
+`timer-test.mjs` checks every time limit, the last legal input frame, automatic checks and folds, chip balances, both bet editors, pauses, all eight events and saved settings. It compares odds sampling with the clock on and off on the same flop. The comparison with v16 excludes the new Timer cells in Setup, which this suite checks directly.
 
 Two optional release checks run against the actual Z80 tape.
 

@@ -12,6 +12,10 @@ Play between two seats from their starting stacks until one wins all the chips o
 
 The difference between the two stacks at the start of a match or after a hand has been paid out. Equal stacks are level.
 
+**Decision clock**
+
+The time available for one player decision, including choosing a bet size. If time runs out, the player checks when there is nothing to call and folds otherwise.
+
 **Starting hand class**
 
 One of 169 groups of two starting cards. Pairs form 13 groups. Each of the other 78 rank combinations has a suited group and an offsuit group.

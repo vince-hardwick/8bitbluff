@@ -117,9 +117,10 @@ for(const deal of checks){
 console.log('Exact draws and risk flags passed',{deals:checks.length,outs,comparisons,worstCycles:worst})
 
 function hit(key,mode){
+ const prompts=Array.isArray(mode)?mode:[mode]
  m.key(key,true);m.frame();m.key(key,false);m.frame()
  for(let i=2;i<350;i++){
-  if(read(0x5b13)===mode&&!read(0x5b02))return i
+  if(prompts.includes(read(0x5b13))&&!read(0x5b02))return i
   m.frame()
  }
  assert.fail('After '+key+' expected '+mode+' got '+read(0x5b13))
@@ -267,14 +268,23 @@ boot()
 hit('G',21);hit('1',22);hit('\r',33);hit('C',eventOpenWithOuts)
 hit('O',40);hit(' ',eventOpenWithOuts)
 boot()
-hit('G',21);hit('6',22);hit('\r',26);hit('C',26);hit('C',29)
+hit('G',21);hit('6',22);hit('\r',26)
+// The deal mixes in keyboard timing. The opponent may check or bet.
+// Either prompt must keep Flying Blind locked.
+function blindPrompt(){
+ const expected=word(s.price)?26:29
+ assert.equal(read(0x5b13),expected)
+ return expected
+}
+hit('C',[26,29])
+if(!read(s.street))hit('C',[26,29])
 assert.equal(read(s.street),3)
 const send=m.writePort.bind(m)
 m.writePort=(port,v)=>{
  if(!(port&0x8002))assert.notEqual(v&7,4,'Flying Blind accessed the Outs bank')
  send(port,v)
 }
-hit('O',29);hit('B',29);hit('C',29)
+hit('O',blindPrompt());hit('B',blindPrompt());hit('C',[26,29])
 assert.equal(read(s.street),4)
-hit('O',29)
+hit('O',blindPrompt())
 console.log('Turn access, river and result lockout, Championship and Flying Blind passed')

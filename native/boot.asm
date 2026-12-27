@@ -20,7 +20,7 @@ brainBytes equ EXPERT_SIZE
         ld de,BANK0_SIZE
         call tape
         ld a,14h
-        ld de,OUTS_SIZE
+        ld de,VIEWS_SIZE
         call tape
         jr setup
 loaderEnd equ $
@@ -42,8 +42,8 @@ loaderEnd equ $
         jp mirror
         jp statsPage
         jp statsFlip
-        jp outsPage
-        jp outsFlip
+        jp viewsPage
+        jp viewsFlip
 
 tape:   ld ix,0c000h
 tapeAt: ld bc,07ffdh
@@ -73,6 +73,11 @@ src     equ 05b0eh
 cols    equ 05b10h
 rows    equ 05b11h
 tile    equ 05b12h
+; 5B14..1B belong to the AY player. One decision uses game time,
+; independently of the wrapping 16-bit frame counter.
+seconds equ 05b1ch
+subtick equ 05b1dh
+timing  equ 05b1eh
 
 setup:  xor a
         out (0feh),a
@@ -120,7 +125,7 @@ waitframe:
 statsPage:
         ld a,018h
         jr copyArt
-outsPage:
+viewsPage:
         ld a,01ch
 copyArt:
         push af
@@ -139,7 +144,7 @@ statsFlip:
         call present
         ld a,018h
         jp mapram
-outsFlip:
+viewsFlip:
         call present
         ld a,01ch
         jp mapram
@@ -388,6 +393,29 @@ interrupt:
         ld hl,(ticks)
         inc hl
         ld (ticks),hl
+        ld a,(timing)
+        or a
+        jr z,poll
+        ld hl,seconds
+        ld a,(hl)
+        or a
+        jr z,expired
+        inc hl
+        dec (hl)
+        jr nz,poll
+        ld (hl),50
+        dec hl
+        dec (hl)
+        jr nz,poll
+; Keep an earlier key. On the deadline itself expiry takes priority
+; over the new scan. Reassert it until the decision loop exits.
+expired:
+        ld hl,key
+        ld a,(hl)
+        or a
+        jr nz,poll
+        ld (hl),255
+poll:
         call scan
         call audio
         pop hl
