@@ -199,10 +199,28 @@ u8 sample(u8 have){
 }
 u16 percent(u16 n){return ((u32)n*100+tries/2)/tries;}
 u8 equity(void){return ((u32)successful*100+(u32)split*50+tries/2)/tries;}
+__at(0x5b80) Opening opening;
+// Only fixed code can switch out bank 1. The row lives in the idle
+// sampling buffer until the next lookup, Help screen or simulation.
+static void lookup(u8 who){
+ page(1);
+ u8 index=handClass(who);
+ page(0);
+ copy((u8*)&opening,(const u8*)0xc000+index*sizeof(Opening),sizeof(Opening));
+ page(6);
+ tries=0;
+}
 u8 strategy(void){
  u8 skill=rules.level;
  u8 n=skill?96:32;
  u8 power;
+ if(!street){
+  lookup(cpu);
+  page(1);
+  u8 move=openingMove(skill);
+  page(6);
+  return move;
+ }
  simStart(1,street,0);
  page(7);
  if(skill==2){
@@ -334,7 +352,7 @@ static void idleFace(u8 tick){
  // refining odds. Keep the exact river cap and respond to keys.
  u8 delay=glance?9:2,t=frames;
  u16 cap=street==5?990:16384,before=tries;
- if(oddsOn&&tries<cap){
+ if(street&&oddsOn&&tries<cap){
   page(7);
   while(!key&&tries<cap&&(u8)(frames-t)<delay)sample(street);
   page(6);
@@ -532,26 +550,31 @@ void target(void){
 }
 void odds(void){
  u8 a,b;
- a=percent(successful);b=percent(split);
+ if(!street&&!locked){a=opening.win;b=opening.tie;}
+ else{a=percent(successful);b=percent(split);}
  if(a+b>100)b=100-a;
  bar(17,BLACK);bar(18,BLACK);
  put(16,136,GREEN,"WIN ");number(a);glyph('%');
  put(101,136,RED,"LOSE ");number(100-a-b);glyph('%');
  put(187,136,GOLD,"SPLIT ");number(b);glyph('%');
  at(10,17);ink=1;paint(184);at(21,17);paint(184);
- put(16,145,SMALL|7,(street==5&&tries==990)||(locked&&street==4)?"EXACT ":"EST ");number(tries);
+ if(!street&&!locked)put(16,145,SMALL|7,"TABLE");
+ else{
+  put(16,145,SMALL|7,(street==5&&tries==990)||(locked&&street==4)?"EXACT ":"EST ");number(tries);
+ }
  // Exposed cards leave the deck as the entire unseen set.
  num(101,145,SMALL|7,left);text(" DECK");
  if(!locked){num(187,145,SMALL|7,left+2);text(" UNSEEN");}
 }
 void assistance(void){
+ if(!street){lookup(hero);odds();return;}
  simStart(0,street,0);
  target();
  centred(136,"CALCULATING...",7);
 }
 void tips(void){
  u16 stop=street==5?990:16384;
- if(tries>=stop){vsync();return;}
+ if(!street||tries>=stop){vsync();return;}
  page(7);
  u8 n=tries<32?16:tries<128?32:96;
  while(n--&&tries<stop&&!key)sample(street);

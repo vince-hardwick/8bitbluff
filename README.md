@@ -71,7 +71,7 @@ Gold borders mark the winning five cards and the other cards dim. A split shows 
 
 Uncalled bets return to the bettor before the payout. The gold chips then slide out to the winner. A split sends two equal shares to opposite seats at the same time. The stack displays update on arrival and PAID shows the total awarded. Returning from Help or Records keeps this final view.
 
-With Show Odds on, EST counts the deals sampled so far. EXACT means all possibilities have been checked. DECK counts the remaining physical cards and UNSEEN includes the two hidden CPU cards. When both hands are exposed the counts coincide and only DECK is shown.
+With Show Odds on, TABLE shows the preflop percentages immediately against a random legal hand. For example, ace-king wins outright about 66% of the time suited and 64% offsuit. After the flop, EST counts the deals sampled so far. EXACT means all possibilities have been checked. DECK counts the remaining physical cards and UNSEEN includes the two hidden CPU cards. When both hands are exposed the counts coincide and only DECK is shown.
 
 With Show Odds on, an all-in before the river shows your chance in cyan, a split in gold and the opponent in pink. Chances before the turn are estimates. With both hands exposed and four cards on the board, the game scores every remaining card. It lists the exact winning rivers for the player with fewer ways to win, or for you on equal chances. Split cards do not count as wins. The game pauses before dealing the last card. A win from a starting chance of 10% or lower gets a brief long-shot reaction.
 
@@ -121,7 +121,7 @@ Press S, then 4 in free play to see the eight rivals. The current selection is g
 
 ## Playing against Expert
 
-Press S and use 5 to select Expert. The three levels still sample 32, 96 and 192 deals respectively. Rookie and Regular add more uncertainty to each estimate and use simpler decisions. Show Odds still measures the player's chances against a random legal holding.
+Press S and use 5 to select Expert. Before the flop, all three levels use starting hand tables. From the flop onwards, Rookie, Regular and Expert sample 32, 96 and 192 deals respectively. Rookie and Regular add more uncertainty to each estimate and use simpler decisions. Show Odds still measures the player's chances against a random legal holding.
 
 Expert uses a range, a set of possible hands with different likelihoods. A preflop re-raise gives more weight to strong starting hands. A big call on a two-suit flop can also give weight to a flush draw. A later card can complete that draw, but the flop call is always evaluated using only the flop. A check leaves some room for slow play. A raise leaves some room for a bluff.
 
@@ -131,11 +131,17 @@ Expert considers draw quality, blockers, position and the effective stack left a
 
 ### How it fits
 
-The Z80 shuffles the unseen cards and pairs them at successive offsets on a ring. The first 192 pairs are distinct. Each unseen card appears in almost the same number of pairs. The remaining community cards are drawn without replacement for each trial. This reduces wasted samples and excludes cards held by the CPU or already on the board. The two proposed human cards and the win, loss or split result occupy three bytes per trial in the buffer at 5B80h. Help and the all-in display can reuse that buffer between decisions.
+Before the flop there are 13 pairs, 78 suited hands and 78 offsuit hands. For each class, `tools/preflop.mjs` counts every combination of 1,225 legal opposing hands and 1,712,304 possible boards per opposing hand. Renaming the suits preserves the winner, so the build scores one representative of each group of equivalent boards. For each board it sorts the remaining two-card hands by strength, counts weaker and tied hands and removes combinations that share a card. All the counts are integers. The build checks all 338 win and split percentages against [Numericana](https://numericana.com/answer/holdem.htm) to three decimal places without any network access.
+
+Each class occupies 19 bytes in bank 0. Two store rounded win and split percentages, with the remainder assigned to losses. The other 17 store whole percentages of equity, counting half of each split before rounding. One column assumes a random hand and one covers a check. Each of five call and raise categories has three columns for tight, typical and loose play. `tools/ranges.mjs` applies the same seven strength groups and weights as the native range model. These are exact counts under a model. The model can still misjudge the player.
+
+The Z80 copies one row into the idle sample buffer at 5B80h. Expert selects a column using public betting and the current profile's history. Rookie and Regular use the random-hand column with their usual judgement errors. The eight rivals still choose their actions and bet sizes independently. Revealing both hands changes the possible deals, so all-ins retain their own calculation.
+
+On later streets the Z80 shuffles the unseen cards and pairs them at successive offsets on a ring. The first 192 pairs are distinct. Each unseen card appears in almost the same number of pairs. The remaining community cards are drawn without replacement for each trial. This reduces wasted samples and excludes cards held by the CPU or already on the board. The two proposed human cards and the win, loss or split result occupy three bytes per trial in the buffer at 5B80h. Help and the all-in display can reuse that buffer between decisions.
 
 After sampling, fixed code pages in bank 1. In `native/expert.c` each street has a rank grid and a suit grid built from its own board prefix. A four-bit index for each rank allows a pair of ranks to address a byte directly. The game adds small signed scores in log space, then looks up a bounded weight. Two points for a win and one for a split yield weighted equity using only integer arithmetic. This avoids floating-point multiplication per street. At most 192 × 128 × 2 points accumulate, which fits in 16 bits.
 
-Two ranks fit into a byte as a pair of four-bit numbers. The largest valid pair, ace and ace, uses index CCh. Each 256-byte grid therefore has spare space at the end. The later streets use it for suit scores. The preflop grid uses it for temporary counts.
+Two ranks fit into a byte as a pair of four-bit numbers. The largest valid pair, ace and ace, uses index CCh. Each 256-byte grid therefore has spare space at the end. The later streets use it for suit scores. The opening rank grid is constant. The page at FC00h holds temporary counts.
 
 ## Native engine
 
@@ -143,8 +149,9 @@ Pasmo assembles the bootstrap, keyboard, AY interrupt service, paging, random ge
 
 | RAM bank | Purpose |
 | --- | --- |
-| 0, 3 and 4 | Entirely free. The tape loader and game leave these banks untouched. |
-| 1 | Dealing, match scoring, opponents, likelihood tables, table effects and four Expert grids at FC00h–FFFFh |
+| 0 | Starting hand tables at C000h–CC8Ah |
+| 3 and 4 | Entirely free. The tape loader and game leave these banks untouched. |
+| 1 | Dealing, match scoring, opponents, likelihood tables, table effects and Expert scratch space and three board grids at FC00h–FFFFh |
 | 2 | Fixed upper program code, playlist and two additional scores, state, card masks, IM 2 vectors and stack |
 | 5 | Standard ULA picture, scratch and saved records, bootstrap and lower program code |
 | 6 | Events, all-in display, fonts, text renderer, sprites and their backing store, Setup and showdown text |
@@ -170,24 +177,25 @@ Event settings temporarily replace free-play rules. Eight 16-bit counters per se
 
 The Spectrum stores eight by eight pixels of ink and paper colours in one attribute byte. The renderer reuses the original table bitmap, then changes just the attributes of the cloth, rails, empty spaces and trim before showing a frame. That saves four extra pictures and keeps the card faces intact. The preview uses fixed cards so browsing themes never touches the deck. The setting takes one byte at offset 428 in the 512-byte save. Old profiles start on Classic.
 
-### RAM budget for v20
+### RAM budget for v21
 
-The tape builder checks boundaries and reports independently usable spans and smaller gaps separately. Figures are in bytes. They exclude the stack, display buffers, interrupt vectors and holes inside lookup tables.
+The tape builder measures free space in bytes. It excludes the stack, display buffers, interrupt vectors and holes inside lookup tables.
 
-| Region | v19 | v20 |
+| Region | v20 | v21 |
 | --- | ---: | ---: |
-| Unused whole banks | 49,152 | 49,152 |
-| Fixed program | 729 | 265 |
-| Opponents, match code and effects | 1,106 | 637 |
-| Events | 433 | 38 |
+| Bank 0 | 16,384 | 13,173 |
+| Banks 3 and 4 | 32,768 | 32,768 |
+| Fixed program | 265 | 103 |
+| Opponents, match code and effects | 637 | 540 |
+| Events | 38 | 38 |
 | Setup and showdown | 53 | 53 |
 | Space beside banked tables and pictures | 2,217 | 2,217 |
-| Smaller gaps and reserved format padding | 606 | 605 |
-| **Total spare** | **54,296** | **52,967** |
+| Smaller gaps and reserved format padding | 605 | 597 |
+| **Total spare** | **52,967** | **49,489** |
 
-Of the 52,967 spare bytes, 52,362 are in the first six rows. Each of banks 0, 3 and 4 provides a separate 16 KiB span at C000h–FFFFh. The Z80 can map one of these banks into that window at a time.
+Of the 49,489 spare bytes, 48,892 are in the first seven rows. Banks 3 and 4 each provide a separate 16 KiB span at C000h–FFFFh. The Z80 can map one bank into that window at a time. All 83 spare profile bytes remain available.
 
-Until the hands are revealed each seat can use only its own two cards and the public board. The physical deck count is 48 minus the board size. The unseen set includes the two unknown hole cards. There are no burns. The live estimate refines in batches until the player acts or 16,384 deals are sampled. On the river, a shuffled ring of 45 cards with offsets 1 through 22 covers all 990 unordered pairs once, without favouring low ranks in the early samples. With both hands exposed on the turn the 44 possible rivers are enumerated exactly. Other earlier all-in estimates use sampling. Percentages are rounded, and a draw completing need not win.
+Until the hands are revealed each seat can use only its own two cards and the public board. The physical deck count is 48 minus the board size. The unseen set includes the two unknown hole cards. There are no burns. On the flop and turn the live estimate refines in batches until the player acts or 16,384 deals are sampled. On the river, a shuffled ring of 45 cards with offsets 1 through 22 covers all 990 unordered pairs once, without favouring low ranks in the early samples. With both hands exposed on the turn the 44 possible rivers are enumerated exactly. Other earlier all-in estimates use sampling. Percentages are rounded, and a draw completing need not win.
 
 ## Display and host
 
@@ -255,6 +263,16 @@ The event suite in `events-test.mjs` drives all eight events, including victory,
 Two optional release checks run against the actual Z80 tape.
 
 - `npm run test:exhaustive` scores all 2,598,960 five-card combinations and 107,068 six- and seven-card cases against an independent scorer. The latter cover every legal rank multiset with mixed suits, plus a flush variant where possible.
-- `npm run test:compare` needs the v16 commit in local Git history. It checks a v16 save, unchanged areas of menu screens, both pictures, 48 opponent decisions and timing against the same emulator. It compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
+- `npm run test:compare` needs the v16 commit in local Git history. It checks a v16 save, unchanged areas of menu screens, both pictures, 36 unchanged postflop decisions and their simulation results, 12 legal opening decisions and timing in the same emulator. Opening decisions can differ because they now use the tables and consume fewer random numbers. It compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
+
+After building the tape, run `npm run test:compare -- --openings` with the v20 tag available. This compares the opening decision routine for one fixed seed per class at each level against the full counts, with no betting history. These are mean absolute errors in percentage points before deliberate judgement errors, and mean emulated times without interrupts. The thinking pose still lasts at least 22 frames (about 440 ms).
+
+| Level | v20 error | v21 error | v20 time | v21 time |
+| --- | ---: | ---: | ---: | ---: |
+| Rookie | 7.149 | 0.249 | 143.4 ms | 6.7 ms |
+| Regular | 3.967 | 0.249 | 380.3 ms | 6.5 ms |
+| Expert | 2.667 | 0.249 | 892.0 ms | 7.4 ms |
+
+The Expert suite checks the 169 rounded equities across all 2,652 ordered deals. For an independent check of all 2,873 range entries, download [Daniel Felipe Montenegro's matchup matrix](https://github.com/dafmontenegro/holdem-preflop-equity/blob/8c4b5b86fce565acdb8f89bdc4540ca6d88bf2c5/web/headsup-matrix.json) and run `node expert-test.mjs path/to/headsup-matrix.json`. It weights the published matchups by the number of legal card combinations and the native likelihoods. The maximum observed difference was 0.500 percentage points rounded to three decimals.
 
 Earlier release verification also used JSSpeccy 3.2.0 with its Spectrum 128K ROMs, both fast loads and playback of standard tape pulses with ROM load traps disabled. No emulator ROMs are included in this project. Physical hardware remains untested.

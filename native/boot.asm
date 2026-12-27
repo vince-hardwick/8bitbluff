@@ -4,7 +4,7 @@
         di
         ld sp,0bff0h
 ; The visible loading screen is still in bank 5. Load just the space
-; above the shadow screen. Banks 0, 3 and 4 stay completely untouched.
+; above the shadow screen. Banks 3 and 4 stay completely untouched.
         ld a,17h
         ld ix,0db00h
         ld de,DATA_SIZE
@@ -15,6 +15,9 @@
         ld a,11h
 brainBytes equ EXPERT_SIZE
         ld de,brainBytes
+        call tape
+        ld a,10h
+        ld de,OPENING_SIZE
         call tape
         jr setup
 loaderEnd equ $

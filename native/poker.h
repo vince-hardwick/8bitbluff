@@ -122,6 +122,10 @@ void clearPrompt(void);
 #define DEALS 192
 typedef struct {u8 a,b,result;} Probe;
 #define probes ((Probe*)0x5b80)
+typedef struct {u8 win,tie,equity[17];} Opening;
+extern __at(0x5b80) Opening opening;
+u8 handClass(u8 who);
+u8 openingMove(u8 skill);
 extern u8 street,stage,raises,actor,btn,folded,board[],h[2][2],rankOf[],suitOf[];
 extern u16 price,blind,high,ceiling,minimum,pot,current[],stack[],myscore;
 extern const u16 bits[],straights[];

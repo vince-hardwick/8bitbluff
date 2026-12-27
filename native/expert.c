@@ -8,6 +8,13 @@ enum {NORMAL, TRAP, BARREL, SLOW, SEMI, BLUFF, VALUE, JAM, CHECK_RAISE};
 u8 lineTaken[4],history[4],plan[4],intent,rangeEq;
 u16 mass,points;
 
+// In ascending rank order, suited hands go below the diagonal.
+u8 handClass(u8 who){
+ u8 a=h[who][0],b=h[who][1],i=rankOf[a],j=rankOf[b];
+ u8 hi=max(i,j),lo=min(i,j);
+ return suitOf[a]==suitOf[b]?13*hi+lo:13*lo+hi;
+}
+
 void resetLine(void){
  for(u8 i=0;i<4;i++)lineTaken[i]=history[i]=plan[i]=0;
  intent=NORMAL;
@@ -63,16 +70,7 @@ void learn(void){
 // Log likelihoods in half-bit steps. Columns run from air to a monster.
 // Flat calls favour medium hands and draws. Even a very strong line
 // retains some weak holdings for bluffs, and checks allow slow plays.
-static const i8 evidence[7][8]={
- { 0, 0, 0, 0, 0, 0, 0,0},
- { 0, 0, 0, 0,-1,-2,-2,0},
- {-3,-1, 0, 1, 1, 0, 0,0},
- {-4,-2,-1, 1, 2, 1, 1,0},
- {-2,-1, 0, 1, 1, 2, 2,0},
- {-3,-2,-1, 0, 1, 3, 3,0},
- {-4,-3,-2, 0, 1, 3, 4,0}
-};
-static const u8 scale[]={1,1,2,3,4,6,8,11,16,23,32,45,64,90,128};
+#include "../build/ranges.h"
 static i8 bias[4][8];
 static u8 sticky,foldy,attacks,loose,careful,splash,passive,bluffsSeen;
 // Ivy also uses these public observations on the lower levels. Keep
@@ -88,7 +86,8 @@ static void readTable(void){
  loose=splash||bluffsSeen;
  careful=passive&&!bluffsSeen;
 }
-static void tendencies(void){
+static u8 tendencies(void){
+ u8 column=lineTaken[0];
  u16 hands=me->played;
  u8 vp=hands>=10?(u32)me->entered*100/hands:50;
  u8 pfr=hands>=10?(u32)me->raised*100/hands:28;
@@ -100,13 +99,18 @@ static void tendencies(void){
    if(!k)adjust=pfr<15?-2:pfr>=45?2:0;
    else adjust=(k==3&&bluffsSeen)?3:(splash||(attacks&&(history[k]&CHECK_FIRST)))?2:passive?-2:0;
   }else if(line>=FLAT)adjust=vp<34?-1:(vp>70||sticky)?1:0;
+  // After no action and check, each line has a tight, typical and
+  // loose column. Only preflop betting can select an opening range.
+  if(!stage&&line>=FLAT)
+   column=3+3*(line-FLAT)+(adjust<0?-1:adjust>0?1:0);
   for(u8 j=0;j<7;j++)bias[k][j]=evidence[line][j]+(j<3?adjust:0);
  }
+ return column;
 }
 
 // One page for each board prefix. The largest rank pair has index
-// CC (ace, ace), so the unused end of each page can also hold its
-// suit scores. Preflop needs no suit grid, leaving space for counts.
+// CC (ace, ace), leaving space for suit scores. Use the first page
+// for temporary counts. The starting ranks now live in constant data.
 __at(0xfc00) u8 grid[4][256];
 #define cnt (grid[0]+0xd0)
 #define suits (grid[0]+0xe0)
@@ -117,15 +121,7 @@ static u8 highest,secondRank,wet,paired;
 static u16 boardMask;
 
 // Heads-up preflop tiers, from disconnected low cards to premium pairs.
-static u8 starting(u8 a,u8 b){
- if(a==b)return a>=8?6:a>=5?5:4;
- if(a==12)return b>=10?6:b>=7?5:4;
- if(a>=10&&b>=9)return 5;
- if(a>=9&&b>=8)return 4;
- if(a==11||b>=7)return 3;
- if(a-b==1||a==10||b>=5)return 2;
- return (a>=7||a-b<=3)?1:0;
-}
+#include "../build/strength.h"
 
 static void upgrade(u8 *g,u8 a,u8 b,u8 value){
  if(g[pairIndex(a,b)]<value)g[pairIndex(a,b)]=g[pairIndex(b,a)]=value;
@@ -134,7 +130,7 @@ static void upgrade(u8 *g,u8 a,u8 b,u8 value){
 // Populate a grid only from the cards that had appeared when the human
 // acted. A draw counts as live on flop and turn, never on the river.
 static void makeGrid(u8 k){
- u8 *g=grid[k],*f=suited(k),n=k?k+2:0;
+ u8 *g=grid[k],*f=suited(k),n=k+2;
  u8 i,j,a,b,v,twoTone=0,connected=0;
  highest=secondRank=255;paired=wet=0;boardMask=0;
  for(i=0;i<13;i++)cnt[i]=0;
@@ -153,13 +149,11 @@ static void makeGrid(u8 k){
   single[i]=cnt[i]>=2?5:cnt[i]?(i==highest?4:i==secondRank?2:1):i==12?1:0;
  }
  for(i=0;i<13;i++)for(j=0;j<=i;j++){
-  if(!k)v=starting(i,j);
-  else if(i==j)v=cnt[i]?5:i>highest?4:i>secondRank?2:1;
+  if(i==j)v=cnt[i]?5:i>highest?4:i>secondRank?2:1;
   else if(cnt[i]&&cnt[j])v=5;
   else v=max(single[i],single[j]);
   g[pairIndex(i,j)]=g[pairIndex(j,i)]=v;
  }
- if(!k)return;
  for(i=0;i<4;i++)for(j=0;j<=i;j++){
   u8 same=suits[i]+1+(i==j);
   if(suits[i]>=2)twoTone=1;
@@ -198,7 +192,7 @@ static void makeGrid(u8 k){
 // avoid collapsing the range into a single rare combination.
 u8 likelihood(u8 a,u8 b){
  u8 ix=pairIndex(rankOf[a],rankOf[b]),s=4*suitOf[a]+suitOf[b];
- u8 tier=grid[0][ix];
+ u8 tier=starting[ix];
  if(suitOf[a]==suitOf[b]&&tier<5)tier++;
  i8 z=bias[0][tier];
  for(u8 k=1;k<=stage;k++){
@@ -209,8 +203,9 @@ u8 likelihood(u8 a,u8 b){
 }
 
 void estimate(void){
- tendencies();
- for(u8 i=0;i<=stage;i++)makeGrid(i);
+ u8 column=tendencies();
+ if(!stage){wet=0;rangeEq=opening.equity[column];return;}
+ for(u8 i=1;i<=stage;i++)makeGrid(i);
  Probe *p=probes;
  mass=points=0;
  for(u8 n=0;n<DEALS;n++,p++){
@@ -226,8 +221,9 @@ void estimate(void){
 // of outs is a tactical hint, never added to simulated equity again.
 u8 wetBoard,drawOuts,nutBlock,scareCard,holding;
 static u8 tier(u8 a,u8 b){
- u8 v=grid[stage][pairIndex(rankOf[a],rankOf[b])];
- if(!stage)return v;
+ u8 index=pairIndex(rankOf[a],rankOf[b]);
+ if(!stage)return starting[index];
+ u8 v=grid[stage][index];
  u8 f=suited(stage)[suitOf[a]*4+suitOf[b]];
  return max(v,f);
 }
@@ -431,7 +427,7 @@ static u8 personality(u8 face,i16 eq,u8 need,u8 roll){
  return 0;
 }
 
-// Preserve the same sampled equity and information for every rival.
+// Preserve the same equity and information for every rival.
 // Only the choice of line changes. Ace uses the balanced policy directly.
 u8 styledPolicy(u8 roll){
  u8 face=rules.villain;
@@ -464,7 +460,7 @@ u8 styledPolicy(u8 roll){
  return policy(roll);
 }
 
-// Rookie and Regular keep their smaller samples and noisier judgement.
+// Rookie and Regular keep their judgement noise on every street.
 // Use the same raise-size guard as Expert. Once the other player is
 // all in there is nothing left to bluff or raise.
 u8 casual(u8 power){
@@ -496,4 +492,8 @@ u8 decide(void){
  estimate();
  texture();
  return styledPolicy(uniform(100));
+}
+u8 openingMove(u8 skill){
+ if(skill==2)return decide();
+ return casual(opening.equity[0]);
 }

@@ -400,9 +400,12 @@ for(let id=0;id<8;id++)
 image.copy(gfx,0,lobby,lobby+size('LOBBY'))
 image.copy(gfx,menu-0xc000,menu,menu+size('MENU'))
 const bin=image.subarray(0,fixedEnd)
+const openings=fs.readFileSync('build/openings.bin')
+if(openings.length!==169*19||openings.length>16384)throw Error('Invalid bank 0 table')
 // Give the loader exactly the occupied bank spans. The first tape file
 // stays the standard Spectrum BASIC auto-loader.
 execFileSync('pasmo',['--equ','EXPERT_SIZE='+brain,'--equ','DATA_SIZE='+(end7-0x1b00),
+ '--equ','OPENING_SIZE='+openings.length,
  '--equ','TITLE_DATA='+(0xc000+titleOffset),'native/boot.asm','build/boot.bin','build/boot.sym'])
 const boot=fs.readFileSync('build/boot.bin')
 // Pasmo emits zero padding between its two ORGs. Leave the SDCC code in
@@ -430,7 +433,7 @@ boot.copy(bin,extraMusic,extraMusic-0x6000)
 // Count each independently usable span once. Keep format-specific
 // padding separate. Do not count stack, vectors or gaps inside tables.
 const gaps={
- bank0:16384,bank3:16384,bank4:16384,
+ bank0:16384-openings.length,bank3:16384,bank4:16384,
  fixed:extraMusic-0x6800-size('CODE'),opponents:brainLimit-brain,
  events:lobbyLimit-size('LOBBY'),menus:dealer-menu-size('MENU'),
  bank7:16384-end7
@@ -446,7 +449,8 @@ console.log('Other gaps and format padding',slack,sum(slack))
 console.log('Total spare across all regions (bytes)',sum(gaps)+sum(slack))
 bin.fill(0,0xb800,0xb800+size('DATA'))
 const tap=Buffer.concat([file(0,'HEADS UP',basic,10,basic.length),file(3,"HOLD 'EM",title,16384),
- file(3,'128K',bin.subarray(0x6000),0x6000),blk(255,fast.subarray(0x1b00,end7)),blk(255,gfx),blk(255,image.subarray(brainBase))])
+ file(3,'128K',bin.subarray(0x6000),0x6000),blk(255,fast.subarray(0x1b00,end7)),blk(255,gfx),
+ blk(255,image.subarray(brainBase)),blk(255,openings)])
 fs.writeFileSync('dist/HeadsUpHoldEm128K.tap',tap)
 console.log(tap.length+' byte tape')
 // Test-only symbols. The web runtime has no access to the game's state.

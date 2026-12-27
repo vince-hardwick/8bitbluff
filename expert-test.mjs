@@ -1,6 +1,7 @@
 // Native regression tests. No strategy or reference model is bundled
 // into the web host. Drive the same code and bank switching as the TAP.
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 import fs from 'node:fs'
 import {Spectrum,FRAME} from './src/machine.js'
 const tape=fs.readFileSync('dist/HeadsUpHoldEm128K.tap')
@@ -53,10 +54,10 @@ function bet(pot,price,ceiling,high=price,raises=price?1:0){
  put(s.minimum,Math.min(ceiling,high+Math.max(price,20)))
  put(s.ceiling,ceiling);set('raises',raises)
 }
+const base=m.readMemory.bind(m)
 function decision(seed=1470365){
  write(0x5b06,seed&255,seed>>>8&255,seed>>>16&255,seed>>>24)
  const known=get('street')
- const base=m.readMemory.bind(m)
  m.readMemory=a=>{
   if((a>=s.deck&&a<s.deck+52)||(a>=s.h&&a<s.h+2)||
      (a>=s.board+known&&a<s.board+5)||(a>=s.myscore&&a<s.myscore+2))
@@ -66,8 +67,13 @@ function decision(seed=1470365){
  const action=char(call('strategy'))
  m.readMemory=base
  assert.equal(m.page,6)
- assert.equal(word(s.tries),192)
- const eq=get('rangeEq'),raw=Math.round((word(s.successful)*100+word(s.split)*50)/192)
+ assert.equal(word(s.tries),known?192:0)
+ if(!known)assert(perf.at(-1)<20,'Starting lookup and decision should fit in one frame')
+ const eq=get('rangeEq')
+ if(action==='R')assert(word(s.desired)>=word(s.minimum)&&word(s.desired)<=word(s.ceiling))
+ if(action==='F')assert(word(s.price)>0)
+ if(!known)return {action,eq,amount:action==='R'?word(s.desired):0,intent:get('intent')}
+ const raw=Math.round((word(s.successful)*100+word(s.split)*50)/192)
  assert(eq<=100&&word(s.mass)>0)
  assert.equal(eq,Math.round(word(s.points)*50/word(s.mass)))
  const dead=[...m.banks[2].slice(s.h+2-32768,s.h+4-32768),...m.banks[2].slice(s.board-32768,s.board+known-32768)]
@@ -78,8 +84,6 @@ function decision(seed=1470365){
   assert(a<52&&b<52&&a!==b&&!dead.includes(a)&&!dead.includes(b))
  }
  assert.equal(pairs.size,192)
- if(action==='R')assert(word(s.desired)>=word(s.minimum)&&word(s.desired)<=word(s.ceiling))
- if(action==='F')assert(word(s.price)>0)
  return {action,eq,raw,amount:action==='R'?word(s.desired):0,intent:get('intent')}
 }
 function weight(str){
@@ -93,13 +97,13 @@ function policy(eq,roll){
 setup('8h 8d')
 bet(30,10,2000,20,0)
 const prior=decision()
-assert.equal(prior.eq,prior.raw)
+assert.equal(prior.eq,69) // 88 against a random hand
 assert.equal(weight('As Ac'),weight('7s 2c'))
 set('lineTaken',6)
 bet(250,120,2000,180,2)
 const reraised=decision()
 console.log('88 without evidence / facing re-raise',prior,reraised)
-assert.equal(prior.raw,reraised.raw)
+assert.equal(decision(194733).eq,reraised.eq)
 assert(reraised.eq<prior.eq-6)
 assert(weight('As Ac')>weight('Ks 9h')&&weight('Ks 9h')>weight('7s 2c'))
 const rerun=decision()
@@ -259,5 +263,80 @@ for(let face=4;face<8;face++){
  }
 }
 console.log('New players respect hidden cards. Ivy responds to observed folds and calls.')
+// Numericana, A down to 2, suited above the diagonal. Hash of the
+// 169 rounded equities (win + half tie) as unsigned bytes.
+setup('Ah As')
+const equities=[]
+for(let i=12;i>=0;i--)for(let j=12;j>=0;j--){
+ let expected
+ for(let a=i;a<52;a+=13)for(let b=j;b<52;b+=13){
+  if(a===b||(i>j)!==(Math.floor(a/13)===Math.floor(b/13)))continue
+  for(const pair of i===j?[[a,b]]:[[a,b],[b,a]]){
+   write(s.h+2,...pair)
+   const {eq}=decision()
+   expected??=eq
+   assert.equal(eq,expected,'Suit or card order changed equity for '+pair)
+  }
+ }
+ assert(Number.isInteger(expected))
+ equities.push(expected)
+}
+assert.equal(createHash('sha256').update(Buffer.from(equities)).digest('hex'),
+ 'b0fc50969746304111b5083b9b54366373c2b4038328dad52d4818a97b9addde')
+console.log('All 169 native opening equities match the reference across suits and card order')
+for(let level=0;level<3;level++)for(let face=0;face<8;face++){
+ setup('Ks As')
+ write(s.lib+12,level);write(s.lib+21,face)
+ bet(30,10,2000,20,0)
+ const first=decision()
+ write(s.h,3,4)
+ assert.deepEqual(decision(),first)
+ assert(['C','R','F'].includes(first.action))
+}
+console.log('Opening decisions protect hidden cards for all 24 opponent and skill combinations')
 console.log('Decision time without interrupts (ms)',Math.round(Math.min(...perf)),Math.round(Math.max(...perf)))
 assert(Math.max(...perf)<2000)
+
+// Optional independent cross-check against Montenegro's matchup matrix.
+// The matrix is in hundredths of a percent. Count the physical opponent
+// combinations still possible before applying the Z80's betting weights.
+if(process.argv[2]){
+ const {hands,win,tie}=JSON.parse(fs.readFileSync(process.argv[2]))
+ const labels='23456789TJQKA'
+ function label(a,b){
+  const hi=Math.max(a%13,b%13),lo=Math.min(a%13,b%13)
+  return labels[hi]+labels[lo]+(hi===lo?'':Math.floor(a/13)===Math.floor(b/13)?'s':'o')
+ }
+ const byName=new Map()
+ for(let a=0;a<52;a++)for(let b=0;b<a;b++){
+  const code=label(a,b)
+  if(!byName.has(code))byName.set(code,[])
+  byName.get(code).push([a,b])
+ }
+ const all=hands.map(name=>byName.get(name))
+ let maxError=0,n=0,sum=0
+ assert.equal(hands.length,169)
+ for(let line=0;line<7;line++)for(const freq of (line<2?[40]:[10,40,80])){
+  setup('Ah As','',[line])
+  put(0x5e16+7,100);put(0x5e16+7+17*2,freq);put(0x5e16+7+18*2,freq)
+  decision()
+  const weights=all.map(([[a,b]])=>call('likelihood',a,b))
+  for(let i=0;i<169;i++){
+   const [a,b]=all[i][0]
+   write(s.h+2,a,b)
+   const {eq}=decision()
+   let sumW=0,ev=0
+   for(let j=0;j<169;j++){
+    const combos=all[j].filter(([x,y])=>x!==a&&y!==a&&x!==b&&y!==b).length
+    const w=weights[j]*combos
+    ev+=w*(win[i*169+j]+tie[i*169+j]/2)/100
+    sumW+=w
+   }
+   const error=Math.abs(eq-ev/sumW)
+   maxError=Math.max(error,maxError);n++;sum+=error
+   assert(error<=0.50751,hands[i]+' '+eq+' '+ev/sumW+' '+line+' '+freq)
+
+  }
+ }
+ console.log('Independent range check',n,'cases, maximum error',maxError,'mean',sum/n)
+}

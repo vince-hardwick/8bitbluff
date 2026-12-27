@@ -36,7 +36,7 @@ assert.equal(save[12],2)
 assert.equal(save[22+7],1)
 assert.deepEqual(boot(current,save).m.saved,save)
 console.log('v16 setup and completed hand survived reload in all 512 profile bytes')
-function run(read){
+function run(read,benchmark=false){
  const s=JSON.parse(read('tools/symbols.json'))
  const {m,r,wait,frames}=boot(read)
  const screens=[m.screen.slice()]
@@ -75,6 +75,32 @@ function run(read){
   return elapsed+m.tStateCount
  }
  function record(key,cycles){(times[key]??=[]).push(cycles)}
+ if(benchmark){
+  // One deterministic deal per class. Compare raw estimates before
+  // deliberate personality and difficulty adjustments.
+  const data=JSON.parse(fs.readFileSync('build/preflop.json'))
+  const results=[]
+  for(let skill=0;skill<3;skill++){
+   const errors=[],duration=[]
+   for(let i=0;i<169;i++){
+    const a=Math.floor(i/13),b=i%13+(i%13>=a?13:0)
+    call(s.resetLine,1)
+    put(s.lib+12,skill);put(s.lib+21,i%8);put(s.h+2,a,b)
+    put(s.street,0);put(s.stage,0);put(s.actor,1);put(s.btn,1)
+    for(const [key,value] of Object.entries({blind:20,pot:30,price:10,high:20,minimum:40,ceiling:2000}))
+     put(s[key],value&255,value>>8)
+    put(s.raises,0);put(0x5b06,i+1,2,3,4)
+    duration.push(call(s.strategy,6))
+    const eq=skill===2?m.readMemory(s.rangeEq):read===current?m.readMemory(s.opening+2):
+     Math.round((word(s.successful)*100+word(s.split)*50)/word(s.tries))
+    const {wins,ties,total}=data[i]
+    errors.push(Math.abs(eq-(wins+ties/2)*100/total))
+   }
+   const average=a=>a.reduce((x,y)=>x+y)/a.length
+   results.push({skill,meanError:average(errors),maxError:Math.max(...errors),ms:average(duration)*20/FRAME})
+  }
+  return results
+ }
  for(let i=0;i<40;i++){
   record('background',call(0x605e,6,Math.round(i*FRAME/40)))
   if(!i)screens.push(m.banks[5].slice(0,6912))
@@ -107,8 +133,13 @@ function run(read){
    put(s[key],value&255,value>>8)
   }
   put(s.raises,0);put(0x5b06,i+1,2,3,4)
-  record('strategy'+skill,call(s.strategy,6))
-  assert.equal(word(s.tries),[32,96,192][skill])
+  record((stage?'strategy':'opening')+skill,call(s.strategy,6))
+  assert.equal(word(s.tries),stage||read===prior?[32,96,192][skill]:0)
+  if(!stage){
+   assert([67,82].includes(r.a))
+   if(r.a===82)assert(word(s.desired)>=20&&word(s.desired)<=2000)
+   continue
+  }
   moves.push([r.a,r.a===82?word(s.desired):0,word(s.successful),word(s.split),
    skill===2?m.readMemory(s.rangeEq):0])
  }
@@ -117,7 +148,7 @@ function run(read){
 const old=run(prior),now=run(current)
 assert.deepEqual(now.screens,old.screens)
 assert.deepEqual(now.moves,old.moves)
-console.log('Matching pictures, menu screens, 48 decisions and simulation results')
+console.log('Matching pictures, menus and 36 postflop decisions and simulations. 12 legal opening decisions.')
 console.log('Frames for boot, S T Y G 1 Enter S T Y Space',old.frames,now.frames)
 assert(now.frames.every((n,i)=>n<=old.frames[i]))
 const mean=a=>Math.round(a.reduce((x,y)=>x+y)/a.length)
@@ -125,4 +156,13 @@ for(const [key,a] of Object.entries(now.times)){
  const b=old.times[key]
  console.log(key,a.length,'samples, mean Z80 T-states',mean(b),'to',mean(a))
  assert(a.every((n,i)=>n<=b[i]),key+' slowdown')
+}
+if(process.argv[2]==='--openings'){
+ const v20=run(path=>execFileSync('git',['show','v20:'+path]),true)
+ const v21=run(current,true)
+ console.log('v20',v20,'v21',v21)
+ for(const x of v21){
+  assert(x.maxError<=0.5)
+  assert(x.ms<v20[x.skill].ms)
+ }
 }

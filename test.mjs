@@ -23,7 +23,7 @@ for(const i of [0,2,4]){
  assert.equal(m.tape[i].readUInt16LE(12),m.tape[i+1].length-2)
 }
 // Start with dirty memory so a dependency on blank banks cannot hide.
-const unused=[0,3,4]
+const unused=[3,4]
 for(const i of unused)m.banks[i].fill(0xa5)
 const writePort=m.writePort.bind(m)
 m.writePort=(port,v)=>{
@@ -33,7 +33,7 @@ m.writePort=(port,v)=>{
 const original=m.screen.slice()
 run(50)
 assert.equal(m.block,m.tape.length)
-assert.equal(m.block,9)
+assert.equal(m.block,10)
 for(const i of unused)assert(m.banks[i].every(b=>b===0xa5))
 assert.equal(r.im,2)
 assert.equal(m.ula,7)
@@ -79,15 +79,14 @@ assert.equal(word(pot),30)
 assert.equal(new Set(get(deck,52)).size,52)
 assert.equal(word(symbols.price),10)
 assert.equal(word(symbols.minimum),40)
-assert(word(tries)>0)
-assert.equal(byte(symbols.poolN),50)
+assert.equal(word(tries),0,'opening odds need no samples')
 // Help uses the evaluator's idle scratch area. It must not consume the
-// shuffled deck, change the wager or restart progressive odds.
+// shuffled deck, change the wager or disturb opening odds.
 const beforeGuide={cards:get(deck,52),seat:get(h,4),pot:word(pot),samples:word(tries),save:m.saved.slice()}
 press('H')
 assert.equal(byte(0x5b13),19)
 const pausedSamples=word(tries)
-assert(pausedSamples>=beforeGuide.samples)
+assert.equal(pausedSamples,beforeGuide.samples)
 press('2');press('3');press('1')
 assert.equal(word(tries),pausedSamples)
 press(' ')
@@ -96,7 +95,7 @@ assert.deepEqual(get(deck,52),beforeGuide.cards)
 assert.deepEqual(get(h,4),beforeGuide.seat)
 assert.deepEqual(m.saved,beforeGuide.save)
 assert.equal(word(pot),beforeGuide.pot)
-assert(word(tries)>=pausedSamples)
+assert.equal(word(tries),pausedSamples)
 press('R');press('A');press(' ')
 press('F',70)
 assert.equal(byte(handDone),1)
@@ -434,6 +433,19 @@ for(const [known,exposed,n,mode] of [[3,0,16384,'EST'],[5,0,990,'EXACT'],[4,1,44
  }
 }
 console.log('Native action text, active seat, committed chips, call price, odds and deck counts passed')
+// The player sees the full starting distribution immediately, even
+// after a previous street left an unrelated estimate on the screen.
+set(street,[0]);set(symbols.stage,[0]);set(symbols.locked,[0]);set(symbols.left,[48])
+for(const [a,b,win,tie] of [[12,25,85,1],[11,12,66,2],[25,11,64,2]]){
+ set(h,[a,b])
+ call(symbols.assistance)
+ expectPixels(screen,16,145,'TABLE',1)
+ expectPixels(screen,16,136,'WIN '+win+'%')
+ expectPixels(screen,187,136,'SPLIT '+tie+'%')
+ expectPixels(screen,101,136,'LOSE '+(100-win-tie)+'%')
+ assert.equal(word(tries),0)
+}
+console.log('Instant native odds for aces, suited and offsuit ace-king passed')
 const preShow=m.saved.slice()
 for(const [description,why] of testDeals){
  const deal=description.split(' ').map(([r,s])=>13*'shcd'.indexOf(s)+rankChars.indexOf(r))

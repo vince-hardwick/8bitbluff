@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
 mkdir -p build
+node tools/preflop.mjs
+node tools/check-preflop.mjs
+node tools/ranges.mjs
 node tools/turn.mjs >build/turn.h
 pasmo native/rank.asm build/rank.bin build/rank.sym
 pasmo native/type.asm build/type.bin build/type.sym
