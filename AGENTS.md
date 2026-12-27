@@ -1,0 +1,13 @@
+## Agent skills
+
+### Issue tracker
+
+Use GitHub Issues for tickets and specifications. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+For issue triage, use the five labels in `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Before exploring the game, follow `docs/agents/domain.md` for the shared glossary and design decisions.
