@@ -50,7 +50,7 @@ static void regalia(u8 step,u8 *saved){
 void celebrate(void){
  if(kind[hero]==7){
   for(u8 i=0;i<2;i++){
-   light(fiveRanks[hero][0],LIT);hold(13);
+   light(fiveRanks[hero][0],LIT);blip(QUADS);hold(13);
    light(fiveRanks[hero][0],NORMAL);hold(5);
   }
  }else{
@@ -59,7 +59,9 @@ void celebrate(void){
   // Comparison order puts the ace last in a five-high straight.
   for(u8 i=5;i--;){
    if(royal)regalia(i,saved);
-   light(fiveRanks[hero][i],LIT);hold(royal?10:6);
+   light(fiveRanks[hero][i],LIT);
+   blip((royal?ROYAL_CHIME:STRAIGHT_CHIME)+4-i);
+   hold(royal?10:6);
    light(fiveRanks[hero][i],NORMAL);
   }
   if(royal)regalia(NOT,saved);

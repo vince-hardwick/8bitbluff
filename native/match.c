@@ -12,6 +12,7 @@ void beginHand(void){
   }
  }
  proc(0x605b);
+ blip(SHUFFLE);
  for(i=0;i<52;i++)deck[i]=i;
  for(i=51;i;i--){
   j=uniform(i+1);

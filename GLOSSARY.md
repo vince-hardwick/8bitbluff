@@ -40,6 +40,10 @@ A profile’s collection of awards. Each **Achievement** has one place in the ca
 
 A short ceremony when you win an event or finish first in a **League season**, including a shared title. Each victory earns a presentation, even if you already have the award in your **Trophy cabinet**.
 
+**Victory fanfare**
+
+A short flourish for winning a **Match**, including a round or a **Fixture**. A **Trophy presentation** earns a separate, longer fanfare.
+
 **Comeback**
 
 Winning a **match** after holding at most one tenth of the chips following an earlier payout in that match.

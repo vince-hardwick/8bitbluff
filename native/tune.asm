@@ -89,7 +89,7 @@ beat:   ld (noteclock),a
         ld a,(hl)
         push af
         inc hl
-        ld a,(noise)
+        ld a,(effect+1)
         or a
         jr nz,lowerOnly
         inc a

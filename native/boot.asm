@@ -70,9 +70,8 @@ ticks   equ 05b00h
 key     equ 05b02h
 down    equ 05b03h
 music   equ 05b04h
-sound   equ 05b05h
+effect  equ 05b36h             ; frame pointer after the six playlist bytes
 seed    equ 05b06h
-noise   equ 05b0ah
 ink     equ 05b0bh
 dest    equ 05b0ch
 src     equ 05b0eh
@@ -480,22 +479,29 @@ ay:     ld bc,0fffdh
         ld b,0bfh
         out (c),e
         ret
-audio:  ld a,(noise)
+audio:  ld a,(effect+1)        ; every cue lives above the zero page
         or a
         jr z,noeffect
-        ld hl,chordActive
-        ld (hl),0
-        dec a
-        ld (noise),a
-        ld e,a
-        ld d,10
-        call ay
-        ld a,(sound)
-        sub e
+        ld hl,(effect)
+        xor a
+        ld (chordActive),a
+        ld a,(hl)
+        or a
+        jr z,releaseC
         ld e,a
         ld d,4
         call ay
         ld de,0500h
+        call ay
+        inc hl
+        ld e,(hl)
+        inc hl
+        jr levelC
+releaseC:
+        ld hl,0
+        ld e,l
+levelC: ld (effect),hl
+        ld d,10
         call ay
         include "native/tune.asm"
 

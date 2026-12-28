@@ -42,6 +42,7 @@ void trophyScreen(u8 id,u8 shared){
   at(9,8);sprite((u16)side0[step%6],2,7);
   at(21,8);sprite((u16)side1[(step+2)%6],2,7);
   confetti(step);
+  if(!step)blip(TROPHY_FANFARE);
   collectionFlip();
   wait(1);
  }

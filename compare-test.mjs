@@ -1,4 +1,4 @@
-// Optional cross-release check. Run from a clone containing v16 and v24 through v28.
+// Optional cross-release check. Run from a clone containing v16 and v24 through v29.
 // Both games execute in the same emulator with the same deterministic inputs.
 import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
@@ -163,13 +163,15 @@ console.log('All 512 bytes of the v26 save survived cabinet browsing')
 // Replay the final decision on both tapes. Only the new frames just
 // before payout may differ, including on a hand that ends the match.
 const v27=path=>execFileSync('git',['show','v27:'+path])
-const releases=[v27,current].map(read=>{
+const v29=path=>execFileSync('git',['show','v29:'+path])
+const releases=[v27,v29,current].map(read=>{
  const bytes=read(tap),s=JSON.parse(read('tools/symbols.json'))
  return (deal,key,theme,stacks)=>{
   const {m,wait,frames}=boot(()=>bytes,withAwards)
   m.saved[428]=theme
   replayDeal(m,[1,2,3,4])
   wait(' ',2)
+  const opening=m.screen.slice()
   stageRiverCall(m,s,deal,stacks)
   const images=[],io=m.writePort.bind(m)
   m.writePort=(p,v)=>{
@@ -184,7 +186,7 @@ const releases=[v27,current].map(read=>{
   }
   wait(key,9)
   const chips=[0,2].map(n=>memory(s.stack+n)+256*memory(s.stack+n+1))
-  return {ticks:frames.at(-1),images,chips,profile:m.saved.slice()}
+  return {opening,ticks:frames.at(-1),images,chips,profile:m.saved.slice()}
  }
 })
 for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
@@ -202,7 +204,8 @@ for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
  ['royal flush','Ac 2d 9c 6d Tc Jc Qc Kc 3s',5,4,'C',[0,0]]
 ]){
  const deal=parseCards(hand)
- const [old,now]=releases.map(play=>play(deal,key,theme,stacks))
+ const [old,previous,now]=releases.map(play=>play(deal,key,theme,stacks))
+ assert.deepEqual(now,previous,name+' v29 deal, payout, pictures, timing and profile')
  const added=now.ticks-old.ticks
  console.log(name,'frames v27 and current',old.ticks,now.ticks,'added',added)
  assert.deepEqual(now.chips,old.chips,name)
@@ -219,7 +222,7 @@ for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
 // picture after the presentation must match the original tape exactly.
 const v28=path=>execFileSync('git',['show','v28:'+path])
 const priorProfile=boot(v28,withAwards).m.saved.slice()
-const finals=[v28,current].map(read=>{
+const finals=[v28,v29,current].map(read=>{
  const bytes=read(tap),symbols=JSON.parse(read('tools/symbols.json'))
  return (id,win,results)=>{
   const profile=priorProfile.slice()
@@ -244,7 +247,8 @@ for(const [name,id,win,celebrates,results] of [
  ['shared title','9',false,true,lastRound.shared],
  ['CPU title','9',true,false,lastRound.cpuOnly]
 ]){
- const [old,now]=finals.map(play=>play(id,win,results))
+ const [old,previous,now]=finals.map(play=>play(id,win,results))
+ assert.deepEqual(now,previous,name+' v29 results, timings and saves')
  for(const key of ['restored','paid','save','result'])assert.deepEqual(now[key],old[key],name+' '+key)
  assert.equal(old.images,0)
  assert.equal(now.images>0,celebrates,name)

@@ -21,7 +21,6 @@ enum { BUSY, TITLE, PLAY, SIZE, NUMERIC, SETUP, NAME, BOARD, CONFIRM, AGAIN, BAC
        ACHIEVEMENTS, CABINET };
 #define HAS_OUTS 64
 #define music byte(0x5b04)
-#define fx byte(0x5b05)
 #define seed (*(volatile u32*)0x5b06)
 #define ink byte(0x5b0b)
 #define pen word(0x5b40)
@@ -54,11 +53,8 @@ enum { BUSY, TITLE, PLAY, SIZE, NUMERIC, SETUP, NAME, BOARD, CONFIRM, AGAIN, BAC
 #define NOT 255
 #define hero 0
 #define cpu 1
-#define DEAL 11
-#define CLICK 12
-#define POT 13
-#define WIN 14
-#define LOSE 15
+enum { DEAL, CLICK, POT, WIN, LOSE, SHUFFLE, QUADS, MATCH_FANFARE, TROPHY_FANFARE,
+       STRAIGHT_CHIME, ROYAL_CHIME=STRAIGHT_CHIME+5 };
 
 typedef struct {
  char name[7];

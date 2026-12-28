@@ -317,24 +317,24 @@ Each profile uses ten bytes from offset 430 onwards. One byte each stores the nu
 
 The presentation shares the cabinet’s fonts and screen switching in bank 3. The last picture stays visible while the game draws the result. At 50 frames per second the ceremony was visible for 101 frames on event wins and 105 on League titles, including this final redraw.
 
-### RAM budget for v29
+### RAM budget for v30
 
 The tape builder measures free space in bytes. It excludes the stack, display buffers, interrupt vectors and holes inside lookup tables.
 
-| Region | v28 | v29 |
+| Region | v29 | v30 |
 | --- | ---: | ---: |
-| Bank 0 | 3,215 | 3,215 |
-| Bank 3 | 4,977 | 1,431 |
-| Bank 4 | 2,192 | 2,114 |
-| Fixed program | 1,614 | 1,559 |
-| Opponents, match code and effects | 548 | 548 |
-| Events | 111 | 52 |
+| Bank 0 | 3,215 | 3,173 |
+| Bank 3 | 1,431 | 1,419 |
+| Bank 4 | 2,114 | 2,114 |
+| Fixed program | 1,559 | 932 |
+| Opponents, match code and effects | 548 | 543 |
+| Events | 52 | 52 |
 | Setup and showdown | 53 | 53 |
 | Space beside banked tables and pictures | 2,219 | 2,219 |
-| Smaller gaps and reserved format padding | 375 | 374 |
-| **Total spare** | **15,304** | **11,565** |
+| Smaller gaps and reserved format padding | 374 | 362 |
+| **Total spare** | **11,565** | **10,867** |
 
-Of the 11,565 spare bytes, 11,191 are in the first eight rows. Bank 0 has 175 bytes before the drawing resources and 3,040 after them. The Z80 can map one bank into the upper 16 KiB at a time. The saved profile area has 26 bytes free.
+Of the 10,867 spare bytes, 10,505 are in the first eight rows. Bank 0 has 133 bytes before the drawing resources and 3,040 after them. The Z80 can map one bank into the upper 16 KiB at a time. The saved profile area has 26 bytes free.
 
 Until the hands are revealed each seat can use only its own two cards and the public board. The physical deck count is 48 minus the board size. The unseen set includes the two unknown hole cards. There are no burns. On the flop and turn the live estimate refines in batches until the player acts or 16,384 deals are sampled. On the river, a shuffled ring of 45 cards with offsets 1 through 22 covers all 990 unordered pairs once, without favouring low ranks in the early samples. With both hands exposed on the turn the 44 possible rivers are enumerated exactly. Other earlier all-in estimates use sampling. Percentages are rounded, and a draw completing need not win.
 
@@ -364,6 +364,14 @@ The byte at 5B13h identifies the current keyboard group. Bit 6 adds the Outs but
 
 The title uses the same 6,912-byte ULA format as gameplay. Its illustration uses solid inks on black, with a two-colour exception for the heart. The build step draws the lettering at native resolution and corrects mixed-colour cells at contact points between objects. The packed background in bank 7 supplies the table rail and dividers. The status bands, labels and action keys are drawn in Z80 code.
 
+## Sound effects
+
+Press W in Setup to switch Sound FX on or off independently of Music. Each hand starts with a short riffle. Each card swishes as it flies and chips clink as they move. Each sound alternates between two versions without using cards or drawing random numbers.
+
+Four of a kind chimes twice with the flashes. A straight flush plays a rising note for each highlighted card and a royal flush has its own longer notes. These cues follow the same rules as the animations. Winning a match adds a short flourish, including in an intermediate round or a League fixture. Winning a trophy brings a longer fanfare during the ceremony, even if you shared first place or lost the last fixture. You can play on as soon as the controls appear. A new sound can interrupt the previous one.
+
+The Spectrum plays the pitch and volume pairs in `native/sound.c` at 50 frames per second. The effects stay in fixed memory so the interrupt can read them while the game switches banks. A single Z80 instruction sets the address of the next effect, keeping the interrupt from reading half of a new address.
+
 ## Native AY playlist
 
 Turn music on with Q in Setup or M at the table. The three original 32-bar rags play in sequence for about 3 minutes 27 seconds. Dealing a new hand leaves the music running. Muting preserves the next step for when you turn it back on.
@@ -376,7 +384,7 @@ Turn music on with Q in Setup or M at the table. The three original 32-bar rags 
 
 The interrupt routine in `native/tune.asm` reads one melody byte and one accompaniment byte per eighth note. Channel A plays the syncopated tune. The melody uses six bits for pitch, leaving two bits to add a grace note from above or below, or to strike the note again halfway through the step. This gives the tune sixteenth-note accents without doubling the score size.
 
-Channel B alternates bass notes with the bottom note of a two-note chord. Channel C adds the top note unless a card or chip sound needs it. That keeps the rhythm audible during deals and payouts. Each tune has a distinct volume curve and a 256-step score. When the eight-bit step counter wraps, the player waits for the final note to finish before loading the next tune.
+Channel B alternates bass notes with the bottom note of a two-note chord. Channel C adds the top note unless a sound effect needs it. That keeps the melody and rhythm audible during play and celebrations. Each tune has a distinct volume curve and a 256-step score. When the eight-bit step counter wraps, the player waits for the final note to finish before loading the next tune.
 
 The first score lives in `native/rags.asm`. In bank 2, `native/playlist.asm` holds the two other scores (1,024 bytes) and the playlist, pitches, chords and volume curves (210 bytes). These use B300h through B7D1h, so the interrupt can play music while the game switches banks. The tape builder checks the score lengths and memory limits.
 
@@ -392,6 +400,8 @@ npm test
 ```
 
 Serve `dist/` as static files. The emulator, tape, HTML, stylesheet and emulator licences ship together. The web build uses the same tape as a physical Spectrum. For a new release, update the version query in `dist/index.html` and `src/browser.js` together before rebuilding. The test harness uses symbols produced by the tape build and a reference scorer excluded from the web bundle. Tests cover both fonts at all eight horizontal offsets, both orientations of 10, all 7,462 hand values, seven-card comparisons, exact river totals, hidden information, live draw messages in screen RAM, keyboard play, keypad group transitions, payout frames for wins, folds, all-ins and splits, 10,368 frames of music including track changes, mute, resume and effects priority, saved records, bank flips and writes to the displayed ULA page.
+
+`sound-test.mjs` checks the AY output against the visible card, chip and celebration frames. It covers variations, match and trophy fanfares, exclusions, return visits, muted effects and uninterrupted melody and bass.
 
 The theme suite in `themes-test.mjs` loads the tape in the emulator and checks the colour cells on both dividers, card faces, the saved byte, cancellation, a live hand and event play.
 
@@ -420,7 +430,7 @@ The event and League suites capture the trophy pictures on the emulated display.
 Two optional release checks run against the actual Z80 tape.
 
 - `npm run test:exhaustive` scores all 2,598,960 five-card combinations and 107,068 six- and seven-card cases against an independent scorer. The latter cover every legal rank multiset with mixed suits, plus a flush variant where possible.
-- `npm run test:compare` needs v16 and v24 through v28 in local Git history. It compares paid hands, profile data, event results and final League standings with v28, including shared titles and losses. It compares twelve payouts with v27, checking screen swaps, timing, chip balances, the saved profile and hidden cards on a fold. It also checks the v26 checklist picture above the new footer, the time to open it after folding and to open and reopen it after a match win, the full v26 save after browsing the cabinet, achievement credit and record preservation for a v25 event and League win, a v16 save, a v24 save with the timer on, the single corrected heart on the loading and title pictures, v24 Setup and theme screens, unchanged areas of menu screens, both pictures, 36 unchanged postflop decisions and their simulation results, 12 legal opening decisions and timing in the same emulator. Opening decisions can differ because they now use the tables and consume fewer random numbers. It compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
+- `npm run test:compare` needs v16 and v24 through v29 in local Git history. It checks that opening pictures, payouts, results, profiles and timings match v29 in the controlled hands and competitions. It compares paid hands, profile data, event results and final League standings with v28, including shared titles and losses. It compares twelve payouts with v27, checking screen swaps, timing, chip balances, the saved profile and hidden cards on a fold. It also checks the v26 checklist picture above the new footer, the time to open it after folding and to open and reopen it after a match win, the full v26 save after browsing the cabinet, achievement credit and record preservation for a v25 event and League win, a v16 save, a v24 save with the timer on, the single corrected heart on the loading and title pictures, v24 Setup and theme screens, unchanged areas of menu screens, both pictures, 36 unchanged postflop decisions and their simulation results, 12 legal opening decisions and timing in the same emulator. Opening decisions can differ because they now use the tables and consume fewer random numbers. It compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
 
 After building the tape, run `npm run test:compare -- --openings` with the v20 tag available. This compares the opening decision routine for one fixed seed per class at each level against the full counts, with no betting history. These are mean absolute errors in percentage points before deliberate judgement errors, and mean emulated times without interrupts. The thinking pose still lasts at least 22 frames (about 440 ms).
 

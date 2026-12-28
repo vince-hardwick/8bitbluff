@@ -85,12 +85,6 @@ u8 get(u8 mode){
  k=key;key=0;panel=BUSY;
  return k;
 }
-void blip(u8 type){
- if(cfg.sfx){
-  fx=type==WIN?83:type==DEAL?226:type==POT?129:type==LOSE?249:175;
-  byte(0x5b0a)=type==WIN?11:type==CLICK?6:9;
- }
-}
 u8 uniform(u8 maxval){
  u8 mask=1,x;
  while(mask<maxval-1)mask=mask*2+1;
@@ -494,11 +488,11 @@ void transition(u8 p,u16 amount){
   deposit(btn,current[btn]);poolDisplay(current[btn]);
   deposit(!btn,current[!btn]);poolDisplay(pot);
  }
- blip(DEAL);
  if(!street){
   for(i=0;i<2;i++){
    for(j=0;j<2;j++){
     u8 who=j^(!btn);
+    blip(DEAL);
     fly(5+i*3,who?4:9,0);
     card(12+i*4,who?1:12,NOT,0);
    }
@@ -509,6 +503,7 @@ void transition(u8 p,u16 amount){
   u8 first=visibleBoard;
   while(visibleBoard<street){
    u8 x=2+5*visibleBoard;
+   blip(DEAL);
    fly(x-2,5,0);
    fly(x,6,0);
    at(x,6);page(1);turnSurface(6,0);page(6);
@@ -1051,7 +1046,7 @@ void payout(void){
   erase(28,p?4:15,2);
   stackView(p);
  }
- blip(winner==2?CLICK:winner?LOSE:WIN);
+ blip(winner==2?CLICK:winner?LOSE:finished?MATCH_FANFARE:WIN);
 }
 void result(void){
  tableReady=0;
