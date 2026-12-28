@@ -50,6 +50,7 @@ loaderEnd equ $
         jp viewsFlip
         jp collectionPage
         jp collectionFlip
+        jp selectSong
 
 tape:   ld ix,0c000h
 tapeAt: ld bc,07ffdh
@@ -143,17 +144,19 @@ viewsPage:
         jr copyArt
 collectionPage:
         ld a,01bh
+; Stop after the rainbow. Only the table bank needs chip and card sprites.
+sharedArt equ 0e264h-0db00h
 copyArt:
         push af
         ld hl,0db00h
         ld de,04000h
-        ld bc,0900h
+        ld bc,sharedArt
         ldir
         pop af
         call mapram
         ld hl,04000h
         ld de,0db00h
-        ld bc,0900h
+        ld bc,sharedArt
         ldir
         ret
 statsFlip:
@@ -552,7 +555,80 @@ savecell:
 ; Skip the SDCC executable in the middle of the CODE block. The tape
 ; builder checks both boundaries and only installs the two occupied spans.
 bootEnd:
-        org 0b300h
+        org 0b080h
 extraMusic:
+; Called from fixed code with bank 7 visible. Stop only the score reader
+; while changing the loop. Keyboard scans and effects keep running.
+selectSong:
+        ld hl,selection
+        cp (hl)
+        ret z
+        ld (hl),a
+        ld a,(music)
+        push af
+        xor a
+        ld (music),a
+        di
+        call quiet
+        ei
+        xor a
+        ld (position),a
+        ld a,(selection)
+        dec a
+        ld c,a
+        add a,a
+        add a,c
+        ld c,a
+        ld b,0
+        ld hl,loops
+        add hl,bc
+        ld a,(hl)
+        ld (nextSong),a
+        inc hl
+        ld a,(hl)
+        ld (loopStart),a
+        inc hl
+        ld a,(hl)
+        ld (loopEnd),a
+        ld a,(selection)
+        sub 5
+        jr c,readySong
+        cp 3                   ; free play shares River Swing's list
+        jr c,barList
+        xor a
+barList:
+        rrca
+        rrca
+        ld c,a
+        ld hl,TRACK_DATA
+        add hl,bc
+        ld de,playingScore
+nextBar:
+        ld a,(hl)
+        inc hl
+        push hl
+        ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld bc,TRACK_DATA+192
+        add hl,bc
+        ld bc,8
+        ldir
+        pop hl
+        ld a,d
+        cp 0b3h
+        jr nz,nextBar
+readySong:
+        pop af
+        ld (music),a
+        ret
+selectEnd:
+        org 0b100h
+playingScore: ds 512
         include "native/playlist.asm"
 musicEnd:
+; Assembly input for the packer, beyond the last installed fixed byte.
+        include "native/songs.asm"
+scoresEnd:

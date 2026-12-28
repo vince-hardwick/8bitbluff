@@ -566,7 +566,8 @@ hit('\r',5)
 assert.deepEqual(suitInks(),[4,1,4,1])
 menuText(132,144,'CUSTOM')
 console.log('Profiles, characters, Show Odds, blind and stack presets, custom values, validation and suit previews passed')
-// Start playback through the settings key and catch the very first note.
+// Choose the original three rags and catch the very first note.
+hit('A',51);hit('2',51);hit('\r',5)
 const musicRam=i=>device.banks[5][0x1b14+i]
 device.key('Q',true);drive(1);device.key('Q',false)
 for(let i=0;i<30&&!musicRam(0);i++)drive(1)

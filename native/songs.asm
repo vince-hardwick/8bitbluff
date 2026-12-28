@@ -1,0 +1,217 @@
+; Each score has 32 eight-step bars per voice. The tape builder stores
+; matching bars once, across all three scores and both voices.
+swingA:
+; River Swing in D. A springy long-short pulse with a climbing bridge.
+; Call
+        db Fs4,0,A4,0,B4,A4,Fs4,E4
+        db D4,0,0,A3,upTo+Cs4,D4,0,Fs4
+        db G4,0,E4,G4,0,B4,A4,0
+        db Cs5,0,B4,A4,E4,0,0,A3
+        db Fs4,0,A4,0,B4,A4,D5,0
+        db B4,Fs4,0,E4,D4,0,0,B3
+        db E4,0,G4,B4,0,A4,G4,E4
+        db D4,0,0,0,A3,D4,E4,0
+; Answer
+        db A4,0,Fs4,0,D4,E4,Fs4,A4
+        db twice+B4,0,A4,Fs4,0,D4,E4,0
+        db G4,0,E4,G4,0,B4,A4,0
+        db Cs5,0,B4,A4,E4,0,0,A3
+        db Fs4,0,A4,0,B4,A4,D5,0
+        db C5,0,B4,G4,0,Fs4,D4,0
+        db E4,G4,0,B4,A4,E4,0,Cs4
+        db D4,0,A3,D4,0,0,D4,Eb4
+; Bridge
+        db E4,0,G4,0,B4,G4,E4,0
+        db A4,0,Cs5,B4,0,A4,0,E4
+        db Fs4,0,A4,0,D5,A4,Fs4,0
+        db B4,0,D5,B4,0,A4,0,Fs4
+        db G4,0,A4,B4,0,D5,B4,G4
+        db A4,0,Fs4,E4,0,D4,0,A3
+        db B3,D4,E4,0,G4,B4,A4,G4
+        db twice+E4,0,Cs4,0,A3,0,Cs4,E4
+; Return
+        db Fs4,0,A4,0,B4,A4,Fs4,E4
+        db D4,0,0,A3,upTo+Cs4,D4,0,Fs4
+        db G4,0,E4,G4,0,B4,A4,0
+        db Cs5,0,B4,A4,E4,0,0,A3
+        db Fs4,0,A4,0,B4,A4,D5,0
+        db B4,Fs4,0,E4,D4,0,0,B3
+        db E4,G4,0,B4,A4,E4,0,Cs4
+        db D4,0,A4,0,D5,0,0,0
+swingB:
+        db D2,0,chD,A2,D3,0,chD,0
+        db D2,0,chD,A2,D3,0,chD,0
+        db E2,0,chEm,B2,E3,0,chEm,0
+        db A2,0,chA7,E3,A2,0,chA7,0
+        db D2,0,chD,A2,D3,0,chD,0
+        db B2,0,Fs3,0,B2,0,D3,Fs3
+        db E2,0,chEm,B2,A2,0,chA7,0
+        db D2,0,chD,A2,D3,0,chD,0
+        db D2,0,chD,A2,D3,0,chD,0
+        db D2,0,chD,A2,D3,0,chD,0
+        db E2,0,chEm,B2,E3,0,chEm,0
+        db A2,0,chA7,E3,A2,0,chA7,0
+        db D2,0,chD,A2,D3,0,chD7,0
+        db G2,0,chG,D3,G2,0,chG,0
+        db E2,0,chEm,B2,A2,0,chA7,0
+        db D2,0,chD,A2,D3,0,chD,0
+        db E2,0,chEm,B2,E3,0,chEm,0
+        db A2,0,chA7,E3,A2,0,chA7,0
+        db D2,0,chD,A2,D3,0,chD,0
+        db B2,0,Fs3,0,B2,0,D3,Fs3
+        db G2,0,chG,D3,G2,0,chG,0
+        db D2,0,chD,A2,D3,0,chD,0
+        db E2,0,chEm,B2,E3,0,chEm,0
+        db A2,0,chA7,E3,A2,0,chA7,0
+        db D2,0,chD,A2,D3,0,chD,0
+        db D2,0,chD,A2,D3,0,chD,0
+        db E2,0,chEm,B2,E3,0,chEm,0
+        db A2,0,chA7,E3,A2,0,chA7,0
+        db D2,0,chD,A2,D3,0,chD,0
+        db B2,0,Fs3,0,B2,0,D3,Fs3
+        db E2,0,chEm,B2,A2,0,chA7,0
+        db D2,0,chD,0,D3,0,0,0
+
+loungeA:
+; After Hours in E minor. A held melody over a gently displaced bass.
+; Window
+        db B3,0,0,D4,E4,0,0,0
+        db 0,G4,0,Fs4,0,D4,B3,0
+        db A3,0,C4,0,0,E4,G4,0
+        db Fs4,0,0,0,E4,0,D4,0
+        db B3,0,0,D4,E4,0,0,0
+        db 0,G4,0,B4,0,A4,G4,0
+        db Fs4,0,E4,0,0,B3,Eb4,0
+        db E4,0,0,0,0,D4,0,0
+; Echo
+        db B3,0,0,D4,E4,0,0,0
+        db 0,G4,0,Fs4,0,D4,B3,0
+        db A3,0,C4,0,0,E4,G4,0
+        db Fs4,0,0,0,E4,0,D4,0
+        db G4,0,Fs4,0,E4,0,B3,0
+        db 0,C4,0,E4,0,G4,0,A4
+        db B4,0,0,A4,Fs4,0,Eb4,0
+        db E4,0,0,0,0,0,B3,0
+; Lights
+        db C4,0,E4,0,G4,0,0,0
+        db B4,0,0,0,0,A4,G4,0
+        db 0,A4,0,C5,0,B4,A4,0
+        db G4,0,0,E4,D4,0,0,0
+        db E4,0,G4,0,A4,0,0,0
+        db C5,0,0,0,B4,0,A4,0
+        db Fs4,0,E4,0,0,B3,Eb4,0
+        db Fs4,0,0,0,0,0,0,0
+; Close
+        db B3,0,0,D4,E4,0,0,0
+        db 0,G4,0,Fs4,0,D4,B3,0
+        db A3,0,C4,0,0,E4,G4,0
+        db Fs4,0,0,0,E4,0,D4,0
+        db G4,0,Fs4,0,E4,0,B3,0
+        db 0,C4,0,E4,0,G4,0,A4
+        db B4,0,0,A4,Fs4,0,Eb4,0
+        db E4,0,0,0,0,0,0,0
+loungeB:
+        db E2,0,0,chEm,0,B2,chEm,0
+        db G2,0,0,chG,0,D3,chGi,0
+        db A2,0,0,chAm,0,E3,chAm,0
+        db D2,0,0,chD7,0,A2,chD,0
+        db E2,0,0,chEm,0,B2,chEm,0
+        db C3,0,0,chC,0,G2,chCi,0
+        db B2,0,0,chB7,0,Fs3,chB7,0
+        db E2,0,0,chEm,0,B2,chEm,0
+        db E2,0,0,chEm,0,B2,chEm,0
+        db G2,0,0,chG,0,D3,chGi,0
+        db A2,0,0,chAm,0,E3,chAm,0
+        db D2,0,0,chD7,0,A2,chD,0
+        db E2,0,0,chEm,0,B2,chEm,0
+        db C3,0,0,chC,0,G2,chCi,0
+        db B2,0,0,chB7,0,Fs3,chB7,0
+        db E2,0,0,chEm,0,B2,chEm,0
+        db C3,0,0,chC,0,G2,chCi,0
+        db G2,0,0,chG,0,D3,chGi,0
+        db A2,0,0,chAm,0,E3,chAm,0
+        db G2,0,0,chG,0,D3,chGi,0
+        db C3,0,0,chC,0,G2,chCi,0
+        db A2,0,0,chAm,0,E3,chAm,0
+        db B2,0,0,chB7,0,Fs3,chB7,0
+        db B2,0,0,chB7,0,Fs3,chB7,0
+        db E2,0,0,chEm,0,B2,chEm,0
+        db G2,0,0,chG,0,D3,chGi,0
+        db A2,0,0,chAm,0,E3,chAm,0
+        db D2,0,0,chD7,0,A2,chD,0
+        db E2,0,0,chEm,0,B2,chEm,0
+        db C3,0,0,chC,0,G2,chCi,0
+        db B2,0,0,chB7,0,Fs3,chB7,0
+        db E2,0,0,chEm,0,0,0,0
+
+finalA:
+; Final Table in D minor. A repeated challenge against a falling bass line.
+; Challenge
+        db D4,0,A3,D4,0,F4,E4,D4
+        db twice+G4,0,G4,E4,0,C4,E4,G4
+        db F4,0,D4,F4,0,Bb4,A4,F4
+        db E4,0,Cs4,E4,A4,0,G4,E4
+        db D4,0,A3,D4,0,F4,E4,D4
+        db Bb3,D4,0,F4,G4,0,A4,Bb4
+        db A4,0,E4,0,Cs4,E4,G4,0
+        db F4,E4,D4,0,0,A3,C4,Cs4
+; Raise
+        db D4,0,A3,D4,0,F4,E4,D4
+        db twice+G4,0,G4,E4,0,C4,E4,G4
+        db F4,0,D4,F4,0,Bb4,A4,F4
+        db E4,0,Cs4,E4,A4,0,G4,E4
+        db A4,D5,0,A4,F4,0,D4,0
+        db G4,Bb4,0,G4,D4,0,Bb3,D4
+        db A4,0,E4,0,Cs4,E4,G4,0
+        db F4,0,E4,0,D4,0,C4,0
+; Break
+        db F4,A4,C5,0,A4,0,F4,E4
+        db G4,0,E4,G4,C5,0,Bb4,G4
+        db A4,0,0,F4,D4,0,A3,D4
+        db Bb3,D4,0,F4,G4,0,A4,Bb4
+        db C5,0,A4,C5,0,D5,C5,A4
+        db Bb4,0,F4,Bb4,0,A4,G4,F4
+        db E4,0,A4,E4,0,Cs4,E4,G4
+        db twice+A4,0,Cs5,0,A4,0,0,0
+; Decision
+        db D4,0,A3,D4,0,F4,E4,D4
+        db twice+G4,0,G4,E4,0,C4,E4,G4
+        db F4,0,D4,F4,0,Bb4,A4,F4
+        db E4,0,Cs4,E4,A4,0,G4,E4
+        db A4,D5,0,A4,F4,0,D4,0
+        db G4,Bb4,0,G4,D4,0,Bb3,D4
+        db A4,0,E4,G4,A4,0,Cs5,0
+        db D5,0,A4,F4,D4,0,0,0
+finalB:
+        db D2,A2,chDm,0,D2,A2,chDm,A2
+        db C2,G2,chC,0,C2,G2,chC,G2
+        db Bb2,F3,chBb,0,Bb2,F3,chBb,F3
+        db A2,E3,chA7,0,A2,E3,chA,E3
+        db D2,A2,chDm,0,D2,A2,chDm,A2
+        db G2,D3,chGm,0,G2,D3,chGm,D3
+        db A2,E3,chA7,0,A2,E3,chA,E3
+        db D2,A2,chDm,0,D2,A2,chDm,A2
+        db D2,A2,chDm,0,D2,A2,chDm,A2
+        db C2,G2,chC,0,C2,G2,chC,G2
+        db Bb2,F3,chBb,0,Bb2,F3,chBb,F3
+        db A2,E3,chA7,0,A2,E3,chA,E3
+        db D2,A2,chDm,0,D2,A2,chDm,A2
+        db G2,D3,chGm,0,G2,D3,chGm,D3
+        db A2,E3,chA7,0,A2,E3,chA,E3
+        db D2,A2,chDm,0,D2,A2,chDm,A2
+        db F2,C3,chF,0,F2,C3,chFi,C3
+        db C2,G2,chC,0,C2,G2,chC,G2
+        db D2,A2,chDm,0,D2,A2,chDm,A2
+        db G2,D3,chGm,0,G2,D3,chGm,D3
+        db F2,C3,chF,0,F2,C3,chFi,C3
+        db Bb2,F3,chBb,0,Bb2,F3,chBb,F3
+        db A2,E3,chA7,0,A2,E3,chA,E3
+        db A2,E3,chA7,0,A2,E3,chA,E3
+        db D2,A2,chDm,0,D2,A2,chDm,A2
+        db C2,G2,chC,0,C2,G2,chC,G2
+        db Bb2,F3,chBb,0,Bb2,F3,chBb,F3
+        db A2,E3,chA7,0,A2,E3,chA,E3
+        db D2,A2,chDm,0,D2,A2,chDm,A2
+        db G2,D3,chGm,0,G2,D3,chGm,D3
+        db A2,E3,chA7,0,A2,E3,chA,E3
+        db D2,0,A2,0,D3,0,chDm,0

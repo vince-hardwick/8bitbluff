@@ -11,6 +11,9 @@ graceTicks  equ 05b1bh
 durations   equ 05b30h
 scorePtr    equ durations+2
 curvePtr    equ durations+4
+loopStart   equ 05b38h
+loopEnd     equ 05b39h
+selection   equ 05b3ah
 
 noeffect:
         ld a,(music)
@@ -21,6 +24,7 @@ noeffect:
         ret z
 ; Retain the next step on mute. Cancel any queued grace note and
 ; silence channel C only when it belongs to the accompaniment.
+quiet:
         xor a
         ld (noteclock),a
         ld (graceTicks),a
@@ -205,9 +209,10 @@ loadSong:
         ld bc,songBytes
         ldir
         add a,songBytes
-        cp playlistEnd-playlist
+        ld hl,loopEnd
+        cp (hl)
         jr c,haveSong
-        xor a
+        ld a,(loopStart)
 haveSong:
         ld (nextSong),a
         xor a

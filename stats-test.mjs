@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs'
 import {Spectrum} from './src/machine.js'
 import {faces} from './tools/tiles.js'
 import {best} from './tools/kev.js'
+import {checkedFlop,replayDeal} from './tools/spectrum-test.mjs'
 
 const tape=readFileSync('dist/HeadsUpHoldEm128K.tap')
 const s=JSON.parse(readFileSync('tools/symbols.json'))
@@ -203,7 +204,8 @@ console.log('New tournament round, unequal stacks and Flying Blind passed')
 // An ordinary deal with postflop sampling in progress. Watch the
 // keyboard path into the graph for reads of either hidden CPU card.
 m=new Spectrum(tape)
-for(let i=0;i<65;i++)m.frame()
+hit(null,1)
+replayDeal(m,checkedFlop)
 hit(' ',2);hit('C',13+64)
 const read=m.readMemory.bind(m)
 const word=a=>read(a)+256*read(a+1)

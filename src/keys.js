@@ -20,7 +20,7 @@ const play=(call,raise,options=menu)=>['Table keys',[
 const setupKeys=(action,restart=false)=>['Game setup',[
  [['1','Profile'],['2','Rename'],['3','You'],['4','CPU'],['D','Timer']],
  [['6','Blinds'],['7','Stacks'],['8','Interval'],['9','Suits'],['0','Table']],
- [['E','Show Odds'],['5','CPU skill'],['Q','Music'],['W','Sound FX']],
+ [['E','Show Odds'],['5','CPU skill'],['Q','Music'],['A','Tracks'],['W','Sound FX']],
  [[enter,action,'mint'],modes,title,...(restart?[['N','Restart']]:[])]
 ]]
 const apply=[cancel,[enter,'Apply','mint']]
@@ -110,6 +110,12 @@ const panels={
  50:['Trophy cabinet',[
   [['1','Previous page'],['2','Next page']],
   [['3','Previous award'],['4','Next award']],[back]
+ ]],
+ 51:['Music tracks',[
+  presets(['Auto','Original rags']),
+  [['3','Cut Card Rag'],['4','Double or Nothing'],['5','Velvet Table']],
+  [['6','River Swing'],['7','After Hours'],['8','Final Table']],
+  [cancel,[enter,'Save','mint']]
  ]]
 }
 for(const mode of [9,30,31,32,48])panels[mode][1][0].push(achievements)

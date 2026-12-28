@@ -7,7 +7,17 @@ songBytes equ $-playlist
         dw jumpA,jumpLevels
         db 15,15
         dw velvetA,velvetLevels
+        db 16,10
+        dw playingScore,cutLevels
+        db 17,17
+        dw playingScore,velvetLevels
+        db 11,11
+        dw playingScore,jumpLevels
 playlistEnd:
+; Opening, repeat point and exclusive end in six-byte playlist entries.
+; Free play opens with River Swing, then loops through all four.
+loops:  db 0,0,18, 0,0,6, 6,6,12, 12,12,18
+        db 18,18,24, 24,24,30, 30,30,36, 18,0,24
 
 ; Integer AY tone periods. C2 to D5, with the first entry unused.
 periods: dw 0

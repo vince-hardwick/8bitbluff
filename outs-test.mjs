@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {Spectrum} from './src/machine.js'
 import {rankTiles} from './tools/tiles.js'
-import {controls,raster,replayDeal} from './tools/spectrum-test.mjs'
+import {checkedFlop,controls,raster,replayDeal} from './tools/spectrum-test.mjs'
 import {best,groups} from './tools/kev.js'
 
 const tape=readFileSync('dist/HeadsUpHoldEm128K.tap')
@@ -155,6 +155,7 @@ function verifyList(visible,result){
  return rows.length
 }
 boot()
+replayDeal(m,checkedFlop)
 hit(' ',2)
 hit('C',openWithOuts)
 label(209,153,'O=OUTS',1)
@@ -202,6 +203,7 @@ console.log('Help lists Outs and the eligible streets')
 
 // Follow a normal decision without replacing its cards or sample pool.
 boot()
+replayDeal(m,checkedFlop)
 hit(' ',2);hit('O',2)
 hit('R',3);hit('O',3);hit(' ',2)
 hit('C',openWithOuts)

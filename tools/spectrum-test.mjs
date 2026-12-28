@@ -61,6 +61,9 @@ export function winChipAndChair(m,s){
  assert.fail('Chip and a Chair did not finish')
 }
 
+// First free-play deal in v30 after 65 frames. The CPU checks to the flop.
+export const checkedFlop=[114,213,206,127]
+
 // The Z80 refresh register mixes instruction timing into each shuffle.
 // Replay a known deal at the first random draw, after that mixing.
 export function replayDeal(m,seed){

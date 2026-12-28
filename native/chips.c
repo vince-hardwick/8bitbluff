@@ -22,7 +22,7 @@ u8 units(u16 value){
 // grow alternately. A rack has 32 steps on the same scale at all seats.
 static void column(u8 x,u8 y,u8 n,u8 colour){
  for(u8 i=0;n;i++){
-  u8 tile=230+2*min(n,5);
+  u8 tile=235+2*min(n,5);
   at(x,y-i);
   ink=(i&1)&&n>4?(colour==GOLD?RED:WHITE):colour;
   paint(tile);paint(tile+1);

@@ -1,4 +1,4 @@
-// Optional cross-release check. Run from a clone containing v16 and v24 through v29.
+// Optional cross-release check. Run from a clone containing v16 and v24 through v30.
 // Both games execute in the same emulator with the same deterministic inputs.
 import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
@@ -70,10 +70,18 @@ assert.equal(previous[429],10)
 const reference=boot(v24,previous)
 const upgraded=boot(current,previous)
 assert.deepEqual(upgraded.m.screen,correctedTitle(reference.m.screen))
+// Only the new A Tracks shortcut is allowed to differ in Setup.
+function withoutTracks(screen){
+ const image=screen.slice()
+ for(let y=168;y<176;y++)image.fill(0,raster(16,y),raster(72,y))
+ image.fill(0,6144+21*32+2,6144+21*32+9)
+ return image
+}
 for(const [key,mode] of [['S',5],['0',38],[' ',5]]){
  reference.wait(key,mode)
  upgraded.wait(key,mode)
- assert.deepEqual(upgraded.m.screen,reference.m.screen,'v24 screen '+mode)
+ const picture=m=>mode===5?withoutTracks(m.screen):m.screen
+ assert.deepEqual(picture(upgraded.m),picture(reference.m),'v24 screen '+mode)
 }
 upgraded.wait('G',21)
 upgraded.wait('9',42)
@@ -164,7 +172,28 @@ console.log('All 512 bytes of the v26 save survived cabinet browsing')
 // before payout may differ, including on a hand that ends the match.
 const v27=release('v27')
 const v29=release('v29')
-const releases=[v27,v29,current].map(read=>{
+const v30=release('v30')
+// Keep a genuine v30 profile. Start music through Setup on both
+// tapes and compare every sounding register over the three rags.
+const legacy30=boot(v30)
+legacy30.wait(' ',2);legacy30.wait('F',9)
+const save30=legacy30.m.saved.slice()
+const players=[v30,current].map(read=>{
+ const {m,wait}=boot(read,save30)
+ assert.deepEqual(m.saved,save30,'v30 migration')
+ wait('S',5)
+ if(read===current){wait('A',51);wait('2',51);wait('\r',5)}
+ m.key('Q',true);m.frame();m.key('Q',false)
+ return m
+})
+for(let i=0;i<10368;i++){
+ for(const m of players)m.frame()
+ // A silent channel can retain its last unused period.
+ for(const reg of [7,8,9,10])assert.equal(players[0].ay[reg],players[1].ay[reg])
+ for(let j=0;j<6;j++)if(players[0].ay[8+(j>>1)])assert.equal(players[0].ay[j],players[1].ay[j])
+}
+console.log('v30 profile and 10,368 frames of the original playlist match')
+const releases=[v27,v29,v30,current].map(read=>{
  const bytes=read(tap),s=JSON.parse(read('tools/symbols.json'))
  return (deal,key,theme,stacks)=>{
   const {m,wait,frames}=boot(()=>bytes,withAwards)
@@ -204,7 +233,8 @@ for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
  ['royal flush','Ac 2d 9c 6d Tc Jc Qc Kc 3s',5,4,'C',[0,0]]
 ]){
  const deal=parseCards(hand)
- const [old,previous,now]=releases.map(play=>play(deal,key,theme,stacks))
+ const [old,previous,last,now]=releases.map(play=>play(deal,key,theme,stacks))
+ assert.deepEqual(now,last,name+' v30 deal, payout, pictures, timing and profile')
  assert.deepEqual(now,previous,name+' v29 deal, payout, pictures, timing and profile')
  const added=now.ticks-old.ticks
  console.log(name,'frames v27 and current',old.ticks,now.ticks,'added',added)
@@ -222,7 +252,7 @@ for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
 // picture after the presentation must match the original tape exactly.
 const v28=release('v28')
 const priorProfile=boot(v28,withAwards).m.saved.slice()
-const finals=[v28,v29,current].map(read=>{
+const finals=[v28,v29,v30,current].map(read=>{
  const bytes=read(tap),symbols=JSON.parse(read('tools/symbols.json'))
  return (id,win,results)=>{
   const profile=priorProfile.slice()
@@ -237,7 +267,7 @@ const finals=[v28,v29,current].map(read=>{
   wait('C',results?48:30)
   const paid=m.screen.slice()
   const images=presentation(m,()=>wait(' ',results?46:id==='1'&&win?25:24))
-  return {restored,paid,save:m.saved.slice(),result:m.screen.slice(),images:images.length,ticks:frames.at(-1)}
+  return {restored,paid,save:m.saved.slice(),result:m.screen.slice(),images,ticks:frames.at(-1)}
  }
 })
 for(const [name,id,win,celebrates,results] of [
@@ -247,11 +277,18 @@ for(const [name,id,win,celebrates,results] of [
  ['shared title','9',false,true,lastRound.shared],
  ['CPU title','9',true,false,lastRound.cpuOnly]
 ]){
- const [old,previous,now]=finals.map(play=>play(id,win,results))
- assert.deepEqual(now,previous,name+' v29 results, timings and saves')
+ const [old,previous,last,now]=finals.map(play=>play(id,win,results))
+ for(const before of [previous,last]){
+  // The shorter first copy can reveal the cup one frame earlier.
+  // Every picture and all intervals from that point must still match.
+  const gain=before.ticks-now.ticks
+  console.log(name,'frames saved before presentation',gain)
+  assert(gain===0||celebrates&&gain===1,name)
+  assert.deepEqual({...now,ticks:now.ticks+gain,images:now.images.map(({ticks,screen})=>({ticks:ticks+gain,screen}))},before,name)
+ }
  for(const key of ['restored','paid','save','result'])assert.deepEqual(now[key],old[key],name+' '+key)
- assert.equal(old.images,0)
- assert.equal(now.images>0,celebrates,name)
+ assert.equal(old.images.length,0)
+ assert.equal(now.images.length>0,celebrates,name)
  console.log(name,'frames v28 and current',old.ticks,now.ticks)
  if(!celebrates)assert.equal(now.ticks,old.ticks,name)
 }
@@ -273,7 +310,7 @@ function run(read,benchmark=false){
      image.fill(0,6144+y*32+x,6144+y*32+x+w)
     }
    }
-   screens.push(image)
+   screens.push(mode===5?withoutTracks(image):image)
   }
  }
  const times={},moves=[]

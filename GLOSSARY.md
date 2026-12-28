@@ -44,6 +44,10 @@ A short ceremony when you win an event or finish first in a **League season**, i
 
 A short flourish for winning a **Match**, including a round or a **Fixture**. A **Trophy presentation** earns a separate, longer fanfare.
 
+**Auto soundtrack**
+
+Music that follows the game. Menus, free play and competitions each have their own music. A pause or a new hand keeps the current music playing.
+
 **Comeback**
 
 Winning a **match** after holding at most one tenth of the chips following an earlier payout in that match.

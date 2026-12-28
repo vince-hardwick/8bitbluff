@@ -72,7 +72,7 @@ void eventSeat(void){
  }else put(40,19,SMALL|GOLD,"EVENT");
 }
 static void trophy(void){
- at(14,2);sprite(0xe290,4,3);
+ at(14,2);sprite(0xe2b8,4,3);
 }
 static void primary(const char *action,const char *back){
  rule(20);
@@ -132,6 +132,7 @@ static void showEvent(u8 id,u8 round){
  text(eventCfg.period==1?" HAND":" HANDS");
 }
 u8 eventMenu(void){
+ if(!playing)soundtrack(LOUNGE);
  for(;;){
   menu();swap();
   u8 k=get(EVENTS);

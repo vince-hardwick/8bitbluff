@@ -42,7 +42,7 @@ font.set(fonts[1],512)
 // The decision clock occupies one unused tile beside the blank cell.
 font.set([60,66,153,137,141,129,66,60],157*8)
 const type=fs.readFileSync('build/type.bin')
-if(type.length>0xe240-0xe150)throw Error('Text renderer overlaps chip tiles')
+if(type.length>0xe240-0xe150)throw Error('Text renderer overlaps header')
 gfx.set(type,0x2150)
 const shapes=[
  [24,60,126,255,255,126,24,60],[0,102,255,255,126,60,24,0],
@@ -262,7 +262,7 @@ const disc=[
 ]
 sprite(dealer,2,2,(x,y)=>[70,disc.slice(y*8,y*8+8).map(row=>x?row&255:row>>8)])
 const rainbow=x=>[[66,64+16+6,64+48+4,64+32+5][x],[15,31,31,63,63,127,127,255]]
-sprite(0xe300,4,1,x=>rainbow(x))
+sprite(0xe240,4,1,x=>rainbow(x))
 for(let i=0;i<4;i++)cell(gfx,i,0,...rainbow(i))
 for(let x=4;x<32;x++)cell(gfx,x,0,15,[])
 // Small type keeps room for a five-digit hand number and both blinds.
@@ -333,7 +333,7 @@ sprite(0xe390,4,5,(x,y)=>{
 })
 // Each tower is two cells wide. Four versions of the elliptical top
 // plus a striped middle section give sixteen heights in 32 scanlines.
-// Tile 232 follows the pixel blitter in the gap before the rainbow.
+// Tile 237 follows the rainbow at the next tile boundary.
 for(const [i,rows] of [
  [0,0,0,0x0ff0,0x381c,0x3ffc,0x1db8,0x07e0],
  [0,0,0x0ff0,0x381c,0x3ffc,0x366c,0x1ff8,0x07e0],
@@ -341,10 +341,10 @@ for(const [i,rows] of [
  [0x0ff0,0x781e,0x3ffc,0x66e6,0x3ffc,0,0x76ee,0x3ffc],
  [0x3ffc,0x66e6,0x3ffc,0,0x3ffc,0x7336,0x3ffc,0]
 ].entries()){
- font.set(rows.map(v=>v>>8),(232+2*i)*8)
- font.set(rows.map(v=>v&255),(233+2*i)*8)
+ font.set(rows.map(v=>v>>8),(237+2*i)*8)
+ font.set(rows.map(v=>v&255),(238+2*i)*8)
 }
-// A 32x24 trophy fits between the rack tiles and the rainbow.
+// A 32x24 trophy fits between the rack tiles and the first card back.
 const cup=[
  0x00000000,0x003ffc00,0x003ffc00,0x03ffffc0,
  0x022ffc40,0x022ffc40,0x022ffc40,0x032ffcC0,
@@ -353,7 +353,7 @@ const cup=[
  0x00018000,0x00018000,0x0003c000,0x0007e000,
  0x000ff000,0x001ff800,0x001ff800,0x00000000
 ]
-sprite(0xe290,4,3,(x,y)=>[70,cup.slice(8*y,8*y+8).map(row=>row>>>(24-8*x)&255)])
+sprite(0xe2b8,4,3,(x,y)=>[70,cup.slice(8*y,8*y+8).map(row=>row>>>(24-8*x)&255)])
 // Each moving counter is 16 x 8. The larger stack is for a bigger bet.
 for(const [i,rows] of [
  [0,[0,0x07e0,0x1c38,0x3ffc,0x36cc,0x1ff8,0x07e0,0]],
@@ -376,8 +376,8 @@ const size=area=>parseInt(map.match(new RegExp('^_'+area+' +[0-9A-F]+ +([0-9A-F]
 // Both pictures are decoded straight into the hidden ULA screen.
 const frame=packPicture(gfx.subarray(0,6912),0.5)
 const splash=packPicture(title,1.35)
-const titleOffset=0x2500+frame.length,end7=titleOffset+splash.length
-if(end7>16384)throw Error('Picture overflows bank 7')
+const titleOffset=0x2500+frame.length,trackOffset=titleOffset+splash.length
+if(trackOffset>16384)throw Error('Picture overflows bank 7')
 fast.set(frame,0x2500)
 fast.set(splash,titleOffset)
 const start=area=>parseInt(map.match(new RegExp('^_'+area+' +([0-9A-F]+)','m'))[1],16)
@@ -418,14 +418,33 @@ const prizes=fs.readFileSync('build/cabinet.bin')
 if(!prizes.length||prizes.length>0x1b00)throw Error('Invalid lower bank 3 artwork')
 // Give the loader exactly the occupied bank spans. The first tape file
 // stays the standard Spectrum BASIC auto-loader.
-execFileSync('pasmo',['--equ','EXPERT_SIZE='+brain,'--equ','DATA_SIZE='+(end7-0x1b00),
- '--equ','BANK0_SIZE='+bank0.length,
- '--equ','VIEWS_SIZE='+views.length,
- '--equ','PROGRESS_SIZE='+progress.length,
- '--equ','COLLECTION_SIZE='+collection.length,
- '--equ','PRIZES_SIZE='+prizes.length,
- '--equ','TITLE_DATA='+(0xc000+titleOffset),'native/boot.asm','build/boot.bin','build/boot.sym'])
-const boot=fs.readFileSync('build/boot.bin')
+function assemble(end){
+ execFileSync('pasmo',['--equ','EXPERT_SIZE='+brain,'--equ','DATA_SIZE='+(end-0x1b00),
+  '--equ','TRACK_DATA='+(0xc000+trackOffset),
+  '--equ','BANK0_SIZE='+bank0.length,
+  '--equ','VIEWS_SIZE='+views.length,
+  '--equ','PROGRESS_SIZE='+progress.length,
+  '--equ','COLLECTION_SIZE='+collection.length,
+  '--equ','PRIZES_SIZE='+prizes.length,
+  '--equ','TITLE_DATA='+(0xc000+titleOffset),'native/boot.asm','build/boot.bin','build/boot.sym'])
+ return fs.readFileSync('build/boot.bin')
+}
+// The last three scores are build inputs. Share identical eight-step
+// bars across melodies and accompaniments in a single bank 7 dictionary.
+const scores=assemble(trackOffset).subarray(-1536)
+const bars=[],indices=[]
+for(let i=0;i<scores.length;i+=8){
+ const bar=scores.subarray(i,i+8)
+ let id=bars.findIndex(b=>b.equals(bar))
+ if(id<0)id=bars.push(bar)-1
+ indices.push(id)
+}
+const packed=Buffer.concat([Buffer.from(indices),...bars])
+const end7=trackOffset+packed.length
+if(end7>16384||bars.length>256)throw Error('Music overflows bank 7')
+fast.set(packed,trackOffset)
+console.log('Score bytes in bank 7',packed.length)
+const boot=assemble(end7)
 // Pasmo emits zero padding between its two ORGs. Leave the SDCC code in
 // that gap untouched and fail the build if any of the three regions grow
 // into their neighbours.
@@ -433,8 +452,10 @@ const asm=Object.fromEntries([...fs.readFileSync('build/boot.sym','utf8')
  .matchAll(/^(\w+)\s+EQU\s+([0-9A-F]+)H/gm)].map(m=>[m[1],parseInt(m[2],16)]))
 const {bootEnd,extraMusic,musicEnd}=asm
 for(const [a,b,end] of [[asm.scoreA,asm.scoreB,asm.scoreEnd],
- [asm.jumpA,asm.jumpB,asm.velvetA],[asm.velvetA,asm.velvetB,musicEnd]]){
- if(b-a!==256||end-b!==256)throw Error('Each rag needs 256 lead and 256 accompaniment steps')
+ [asm.jumpA,asm.jumpB,asm.velvetA],[asm.velvetA,asm.velvetB,musicEnd],
+ [asm.swingA,asm.swingB,asm.loungeA],[asm.loungeA,asm.loungeB,asm.finalA],
+ [asm.finalA,asm.finalB,asm.scoresEnd]]){
+ if(b-a!==256||end-b!==256)throw Error('Each track needs 256 lead and 256 accompaniment steps')
  const count=(asm.periodEnd-asm.periods)/2,dyads=(asm.dyadEnd-asm.dyads)/2
  for(let i=0;i<256;i++){
   const key=boot[a+i-0x6000],base=key&63,attack=base+[0,-1,0,1][key>>6]
@@ -443,24 +464,27 @@ for(const [a,b,end] of [[asm.scoreA,asm.scoreB,asm.scoreEnd],
   if(left<128?left>=count:left-128>=dyads)throw Error('Invalid accompaniment')
  }
 }
-if(!(asm.loaderEnd<=0x6040&&bootEnd>0x6000&&bootEnd<=0x6800&&0x6800+size('CODE')<=extraMusic&&
- extraMusic<musicEnd&&musicEnd<=0xb800&&boot.length===musicEnd-0x6000&&
+if(!boot.subarray(asm.swingA-0x6000).equals(scores))throw Error('Inconsistent packed scores')
+if(!(asm.sharedArt===0x764&&asm.loaderEnd<=0x6040&&bootEnd>0x6000&&bootEnd<=0x6800&&0x6800+size('CODE')<=extraMusic&&
+ extraMusic<asm.selectEnd&&asm.selectEnd<=asm.playingScore&&asm.playingScore===0xb100&&
+ asm.playlist===0xb300&&musicEnd<=0xb800&&boot.length===asm.scoresEnd-0x6000&&
  bin.length>=0xb800&&bin.length<=0xbb00&&bin[0x6800]===0xc3))throw Error('Program overlaps reserved memory')
 boot.copy(bin,0x6000,0,bootEnd-0x6000)
-boot.copy(bin,extraMusic,extraMusic-0x6000)
+boot.copy(bin,extraMusic,extraMusic-0x6000,musicEnd-0x6000)
 // Count each independently usable span once. Keep format-specific
 // padding separate. Do not count stack, vectors or gaps inside tables.
 const gaps={
- bank0:0x1b00-bank0.length+0xefe0-0xe400,bank3:16384-prizes.length-0x900-collection.length,
- bank4:16384-views.length-0x900-progress.length,
+ bank0:0x1b00-bank0.length+0xefe0-0xdb00-asm.sharedArt,
+ bank3:16384-prizes.length-asm.sharedArt-collection.length,
+ bank4:16384-views.length-asm.sharedArt-progress.length,
  fixed:extraMusic-0x6800-size('CODE'),opponents:brainLimit-brain,
  events:lobbyLimit-size('LOBBY'),menus:dealer-menu-size('MENU'),
  bank7:16384-end7
 }
 const slack={
  data:0xbb00-fixedEnd,cardPage:0xbc00-0xbbe0,boot:0x6800-bootEnd,
- loader:0x6040-asm.loaderEnd,music:0xb800-musicEnd,help:guideSlack,
- profiles:512-(2+20+4*77+2+4*8+4*8*2+2+4*10+4*4) // Library in native/poker.h
+ loader:0x6040-asm.loaderEnd,music:0xb800-musicEnd+asm.playingScore-asm.selectEnd,help:guideSlack,
+ profiles:512-(2+20+4*77+2+4*8+4*8*2+2+4*10+4*4+1) // Library in native/poker.h
 }
 const sum=obj=>Object.values(obj).reduce((a,b)=>a+b)
 console.log('Free bank and program spans',gaps,sum(gaps))

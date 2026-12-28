@@ -100,7 +100,7 @@ void rule(u8 y){
 }
 void head(const char *s){
  clear();bar(0,15);
- at(0,0);sprite(0xe300,4,1);
+ at(0,0);sprite(RAINBOW,4,1);
  put(37,0,15,"HEADS UP HOLD 'EM");put(132,0,14,"128K");
  right(248,0,15,s);
 }
@@ -693,6 +693,16 @@ void openCollection(u8 player,u8 mode,u8 returnBank){
  collection(player,mode);
  page(returnBank);
 }
+static u8 scene;
+void listen(u8 pick,u8 back){
+ page(7);
+ send(0x607c,pick?pick:scene);
+ page(back);
+}
+void soundtrack(u8 context){
+ scene=context;
+ listen(lib.soundtrack,6);
+}
 static u8 presenting;
 void presentTrophy(u8 id,u8 shared){
  presenting=1;
@@ -831,6 +841,7 @@ void newHand(void){
 }
 u8 sameRival,lowStack;
 void newMatch(void){
+ soundtrack(eventId?FINALS:TABLE_MIX);
  sameRival=1;lowStack=0;
  page(0);resetStats();
  page(1);beginMatch();page(6);
@@ -1118,6 +1129,7 @@ static u8 timeIndex(void){
 }
 void settings(void){
  page(6);
+ if(finished)soundtrack(LOUNGE);
  copy((u8*)&choice,(u8*)&cfg,sizeof(Config));
  for(;;){
   u8 active=playing&&!finished;
@@ -1128,9 +1140,14 @@ void settings(void){
   label(136,10,'D',"TIMER");
   if(lib.seconds){num(201,80,CYAN,lib.seconds);glyph('S');}
   else put(201,80,7,"OFF");
+  label(16,21,'A',"TRACKS");
   swap();
   u8 k=get(mode);
   blip(CLICK);
+  if(k=='A'){
+   prepareCollection();tracks();page(6);
+   continue;
+  }
   if(k=='T'){
    if(confirmTitle())return;
    continue;
@@ -1211,10 +1228,10 @@ void initialize(void){
  }
  cfg.player&=3;cfg.villain%=CAST_SIZE;cfg.level%=3;
  if(lib.felt>=FELTS)lib.felt=CLASSIC;
+ if(lib.soundtrack>7)lib.soundtrack=0;
  lib.seconds=limits[timeIndex()];
  for(i=0;i<4;i++)lib.tab[i].face%=CAST_SIZE;
  me=&lib.tab[cfg.player];
- music=cfg.musicOn;
  for(i=0;i<52;i++){
   rankOf[i]=i%13;suitOf[i]=i/13;
   u8 *slot=(u8*)0xbb00+4*i;
@@ -1228,6 +1245,8 @@ void initialize(void){
 }
 static void titleMenu(void){
  u8 k;
+ soundtrack(LOUNGE);
+ music=cfg.musicOn;
  do{k=get(TITLE);}while(k!=' '&&k!=13&&k!='S'&&k!='H'&&k!='L'&&k!='G');
  if(k=='G'){
   copy((u8*)&choice,(u8*)&cfg,sizeof(Config));

@@ -90,7 +90,7 @@ function assertRack(bottom,units){
  const expected=new Map()
  for(const [x,n] of columns){
   for(let i=0;i<n;i+=4){
-   const offset=(230+2*Math.min(5,n-i))*8
+   const offset=(235+2*Math.min(5,n-i))*8
    for(let j=0;j<2;j++)expected.set((bottom-i/4)*32+x+j,gfx.subarray(0x1b00+offset+j*8,0x1b00+offset+j*8+8))
   }
  }

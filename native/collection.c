@@ -54,7 +54,7 @@ void collection(u8 player,u8 mode){
  for(u8 i=0;i<4;i++)for(u8 n=flags[i];n;n>>=1)count+=n&1;
  for(;;){
   clear();
-  at(0,0);sprite(0xe300,4,1);
+  at(0,0);sprite(RAINBOW,4,1);
   at(4,0);sprite(mode==CABINET?CABINET_HEADER:LIST_HEADER,28,1);
   put(12,12,CYAN,lib.tab[player].name);
   put(80,12,GOLD,pages[tab]);

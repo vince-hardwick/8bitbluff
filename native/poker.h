@@ -18,7 +18,7 @@ enum { BUSY, TITLE, PLAY, SIZE, NUMERIC, SETUP, NAME, BOARD, CONFIRM, AGAIN, BAC
        EVENT_PAUSE, EVENT_END, EVENT_NEXT, BLIND_PLAY, BLIND_ALL, BLIND_CHECK, BLIND_OPEN, EVENT_DONE, EVENT_HAND, BLIND_HAND,
        EVENT_PLAY, EVENT_ALL, EVENT_CHECK, EVENT_OPEN, LINEUP, TABLE_STYLE, GRAPH, OUTS_VIEW, OUTS_PAGES,
        LEAGUE_INTRO, LEAGUE_TABLE, LEAGUE_FIXTURES, LEAGUE_PAUSE, LEAGUE_FINAL, LEAGUE_BYE, LEAGUE_DONE,
-       ACHIEVEMENTS, CABINET };
+       ACHIEVEMENTS, CABINET, TRACKS };
 #define HAS_OUTS 64
 #define music byte(0x5b04)
 #define seed (*(volatile u32*)0x5b06)
@@ -39,6 +39,7 @@ enum { BUSY, TITLE, PLAY, SIZE, NUMERIC, SETUP, NAME, BOARD, CONFIRM, AGAIN, BAC
 #define clear() proc(0x6055)
 #define paint(c) send(0x604c,(c))
 #define at(x,y) (dest=0x5800+(x)+32*(y))
+#define RAINBOW 0xe240
 #define fill() proc(0x6061)
 #define min(a,b) ((a)<(b)?(a):(b))
 #define max(a,b) ((a)>(b)?(a):(b))
@@ -93,6 +94,7 @@ typedef struct {
  u8 seconds; // One shared decision limit. Zero keeps untimed play.
  Season league[4];
  Achievements earned[4];
+ u8 soundtrack;
 } Library;
 typedef char SaveMustFit[sizeof(Library)<=512?1:-1];
 enum { CLASSIC, MIDNIGHT, CASINO, ROYAL, MONOCHROME, FELTS };
@@ -217,6 +219,10 @@ void presentTrophy(u8 id,u8 shared);
 void endPresentation(void);
 void trophyScreen(u8 id,u8 shared);
 void collection(u8 player,u8 mode);
+void tracks(void);
+void listen(u8 pick,u8 back);
+enum { LOUNGE=6, FINALS, TABLE_MIX };
+void soundtrack(u8 scene);
 #define collectionFlip() proc(0x6079)
 extern u8 sameRival,lowStack,firstNewPage;
 u8 casual(u8 power);
