@@ -28,6 +28,10 @@ The difference between the two stacks at the start of a match or after a hand ha
 
 A goal earned once per profile. It stays earned across matches, events and **League seasons**.
 
+**Rare-hand celebration**
+
+A short animation each time you win a showdown outright with four of a kind, a straight flush or a royal flush. It can repeat even if you already earned the corresponding **Achievement**.
+
 **Trophy cabinet**
 
 A profile’s collection of awards. Each **Achievement** has one place in the cabinet, shown as a silhouette until earned.

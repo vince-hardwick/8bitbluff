@@ -1,11 +1,11 @@
-// Optional cross-release check. Run from a clone containing v16, v24, v25 and v26.
+// Optional cross-release check. Run from a clone containing v16 and v24 through v27.
 // Both games execute in the same emulator with the same deterministic inputs.
 import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {Spectrum,FRAME} from './src/machine.js'
 import {best} from './tools/kev.js'
-import {raster,stageMatchPoint,winChipAndChair} from './tools/spectrum-test.mjs'
+import {raster,replayDeal,stageRiverCall,stageMatchPoint,winChipAndChair} from './tools/spectrum-test.mjs'
 const baseline='v16'
 const prior=path=>execFileSync('git',['show',baseline+':'+path])
 const current=path=>fs.readFileSync(path)
@@ -159,6 +159,62 @@ for(let i=0;i<4;i++)gallery.wait('2',50)
 gallery.wait(' ',7)
 assert.deepEqual(gallery.m.saved,withAwards)
 console.log('All 512 bytes of the v26 save survived cabinet browsing')
+
+// Replay the final decision on both tapes. Only the new frames just
+// before payout may differ, including on a hand that ends the match.
+const v27=path=>execFileSync('git',['show','v27:'+path])
+const releases=[v27,current].map(read=>{
+ const bytes=read(tap),s=JSON.parse(read('tools/symbols.json'))
+ return (deal,key,theme,stacks)=>{
+  const {m,wait,frames}=boot(()=>bytes,withAwards)
+  m.saved[428]=theme
+  replayDeal(m,[1,2,3,4])
+  wait(' ',2)
+  stageRiverCall(m,s,deal,stacks)
+  const images=[],io=m.writePort.bind(m)
+  m.writePort=(p,v)=>{
+   const before=m.ula
+   io(p,v)
+   if(before!==m.ula&&m.ula===5)images.push(m.screen.slice())
+  }
+  const memory=m.readMemory.bind(m)
+  if(key==='F')m.readMemory=a=>{
+   assert(a!==s.h+2&&a!==s.h+3,'fold read a hidden card')
+   return memory(a)
+  }
+  wait(key,9)
+  const chips=[0,2].map(n=>memory(s.stack+n)+256*memory(s.stack+n+1))
+  return {ticks:frames.at(-1),images,chips,profile:m.saved.slice()}
+ }
+})
+for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
+ ['ordinary win','As Ah Kc Kd Ac 7s 2d 9d 3h',0],
+ ['full house','As Ah Kc Kd Ac 7s 7d 9d 3h',0],
+ ['fold with royal','Ac Kc As Ad Qc Jc Tc Ah 3s',0,0,'F'],
+ ['split royal','7h 2h 9d 8s Tc Jc Qc Kc Ac',0],
+ ['split quads','As 2h Ad 8s Tc Th Ts Td 4c',0],
+ ['CPU quads','Kc Kd As Ah Ac 7s 2d 9d Ad',0],
+ ['losing quads','7h 7s 9c 8c 7c 6c 5c 7d 2s',0],
+ ['losing straight flush','9c 6d Ac 2d Tc Jc Qc Kc 3s',0],
+ ['quads','As Ah Kc Kd Ac 7s 2d 9d Ad',4,1],
+ ['quads on board','As 2h Kd 8s Tc Th Ts Td 4c',4,2],
+ ['straight flush','9c 8c 7h 7s 7c 6c 5c 7d 2s',5,3],
+ ['royal flush','Ac 2d 9c 6d Tc Jc Qc Kc 3s',5,4,'C',[0,0]]
+]){
+ const deal=hand.split(' ').map(([r,s])=>'23456789TJQKA'.indexOf(r)+13*'shcd'.indexOf(s))
+ const [old,now]=releases.map(play=>play(deal,key,theme,stacks))
+ const added=now.ticks-old.ticks
+ console.log(name,'frames v27 and current',old.ticks,now.ticks,'added',added)
+ assert.deepEqual(now.chips,old.chips,name)
+ assert.deepEqual(now.profile,old.profile,name)
+ assert.equal(now.images.length,old.images.length+extra,name)
+ if(extra){
+  assert(added>=40&&added<=80,name)
+  // The last nine swaps show the pot, seven chip positions and the prompt.
+  now.images.splice(old.images.length-9,extra)
+ }else assert.equal(added,0,name)
+ for(const [i,image] of old.images.entries())assert(image.every((b,j)=>now.images[i][j]===b),name+' frame '+i)
+}
 function run(read,benchmark=false){
  const s=JSON.parse(read('tools/symbols.json'))
  const {m,r,wait,frames}=boot(read)

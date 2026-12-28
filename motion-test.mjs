@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {Spectrum} from './src/machine.js'
 import {best} from './tools/kev.js'
+import {stageRiverCall} from './tools/spectrum-test.mjs'
 const s=JSON.parse(fs.readFileSync('tools/symbols.json'))
 const tape=fs.readFileSync('dist/HeadsUpHoldEm128K.tap')
 let m,frames
@@ -134,3 +135,48 @@ for(const n of [0,4,5]){
  assert.deepEqual(m.screen,end,'final screen changed on return from Help')
 }
 console.log('Card backs, both faces, edge-on frames, simultaneous flop, river, relief, bad beat and Help passed')
+
+// Read the top border of each physical card, in deal order. A lit
+// card has a bright cyan edge on gold instead of gold on white.
+const borders=[396,400,44,48,194,199,204,209,214]
+function lights(image){
+ return borders.flatMap((at,i)=>image[6144+at+1]===117?[i]:[])
+}
+function win(cards,earlySpace=false){
+ deal()
+ stageRiverCall(m,s,cards.split(' ').map(([v,c])=>'23456789TJQKA'.indexOf(v)+13*'shcd'.indexOf(c)),[1800,1800])
+ frames=[]
+ if(earlySpace){
+  const frame=m.frame.bind(m)
+  m.frame=()=>{
+   frame()
+   if(frames.length&&lights(frames.at(-1)).length){
+    m.frame=frame
+    assert.equal(panel(),0,'input disabled during celebration')
+    m.key(' ',true);run(1);m.key(' ',false)
+   }
+  }
+ }
+ hit('C',9)
+ return frames.map(lights).filter(lit=>lit.length)
+}
+const quads=win('As Ah Kc Kd Ac 7s 2d 9d Ad')
+assert.deepEqual(quads,[[0,1,4,8],[0,1,4,8]],'only the four aces light together twice')
+assert.deepEqual(win('Ad 5c Qs Qh Ac 2c 3c 4c 9h'),[[4],[5],[6],[7],[1]],
+ 'the wheel glint starts on the suited ace, not the other ace')
+assert.deepEqual(win('Ac 2d 9c 6d Tc Jc Qc Kc 3s',true),[[4],[5],[6],[7],[0]])
+const royal=frames.filter(f=>lights(f).length)
+for(const x of [3,27]){
+ const crown=f=>region(f,x,20,2,1)
+ assert(royal.every(f=>f[6144+20*32+x]===70&&f[6144+20*32+x+1]===70),'gold crowns flank the royal result')
+ assert.equal(new Set(royal.map(crown)).size,1)
+ assert(new Set(royal.map(f=>region(f,x-2,20,1,1))).size>=2,'sparkle changes during the sweep')
+}
+const paid=m.screen.slice()
+for(const [key,mode] of [['H',19],['A',49],['G',39],['L',7]]){
+ hit(key,mode)
+ frames=[];hit(' ',9)
+ assert.deepEqual(m.screen,paid)
+ assert.equal(frames.length,1,'return without replay from '+key)
+}
+console.log('Four matching cards, five-high straight flush, crowned royal flush, early Space and menu returns passed')

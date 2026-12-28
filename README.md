@@ -154,6 +154,16 @@ Both players blink and glance towards the table while you decide. The CPU raises
 
 Gold borders mark the winning five cards and the other cards dim. A split shows both best hands, so each player can contribute a different card of the same rank. If the board alone ties for best, only its five cards light up.
 
+When you win a showdown outright with four of a kind or better, a short celebration follows the players’ reactions. It finishes automatically before the chips move. Wait for the next prompt before pressing Space or tapping Continue.
+
+| Winning hand | What you see | Extra time at 50 frames per second |
+| --- | --- | ---: |
+| Four of a kind | The four matching cards light up together twice. The kicker keeps its gold outline. | 52 frames (1.04 seconds) |
+| Straight flush | A glint moves from the lowest card to the highest. In a five-high run it starts on the ace. | 50 frames (1 second) |
+| Royal flush | The glint runs from ten to ace as gold crowns and white sparkles flank the result. | 70 frames (1.4 seconds) |
+
+A win on the kicker counts when all four matching cards are on the board. Splits, folds, computer wins and simulated League fixtures have no celebration. Returning from another screen does not replay one.
+
 Uncalled bets return to the bettor before the payout. The gold chips then slide out to the winner. A split sends two equal shares to opposite seats at the same time. The stack displays update on arrival and PAID shows the total awarded. Returning from Help or Records keeps this final view.
 
 With Show Odds on, TABLE shows the preflop percentages immediately against a random legal hand. For example, ace-king wins outright about 66% of the time suited and 64% offsuit. After the flop, EST counts the deals sampled so far. EXACT means all possibilities have been checked. DECK counts the remaining physical cards and UNSEEN includes the two hidden CPU cards. When both hands are exposed the counts coincide and only DECK is shown.
@@ -234,7 +244,7 @@ Pasmo assembles the bootstrap, keyboard, AY interrupt service, paging, random ge
 
 | RAM bank | Purpose |
 | --- | --- |
-| 0 | Starting hand tables at C000h–CC8Ah, Match Stats code from CC8Bh, drawing resources at DB00h–E3FFh, match counters in EFE0h–EFFFh and stack history at F000h–FFFFh |
+| 0 | Starting hand tables at C000h–CC8Ah, Match Stats and celebration code from CC8Bh, drawing resources at DB00h–E3FFh, match counters in EFE0h–EFFFh and stack history at F000h–FFFFh |
 | 3 | Trophy artwork from C000h, shared drawing resources at DB00h–E3FFh, achievement checklist and cabinet from E400h |
 | 4 | Outs, Help, leaderboard and records from C000h, shared drawing resources at DB00h–E3FFh, League and achievement scoring from E400h |
 | 1 | Dealing, match scoring, opponents, likelihood tables, table effects and Expert scratch space and three board grids at FC00h–FFFFh |
@@ -295,24 +305,24 @@ Each profile uses ten bytes from offset 430 onwards. One byte each stores the nu
 
 `native/collection.c` draws both views from the same saved bits and requirements. The cabinet adds no save fields. At build time, `tools/cabinet.mjs` draws each 32 by 32 pixel award in 16 tiles, each with eight picture bytes and one colour byte. Eight awards share one locked silhouette. Two tape blocks carry the artwork and display code. Bank 3 shares memory access with the Spectrum display, so the build prepares the header and footer strips in advance to save time drawing letters. On the first visit, the game copies the fonts, text renderer and rainbow into the space between the two blocks via the hidden screen. It copies directly from bank 6 after a hand or from bank 4 in Records.
 
-### RAM budget for v27
+### RAM budget for v28
 
 The tape builder measures free space in bytes. It excludes the stack, display buffers, interrupt vectors and holes inside lookup tables.
 
-| Region | v26 | v27 |
+| Region | v27 | v28 |
 | --- | ---: | ---: |
-| Bank 0 | 4,021 | 4,021 |
-| Bank 3 | 16,384 | 4,977 |
-| Bank 4 | 709 | 2,192 |
-| Fixed program | 1,694 | 1,646 |
+| Bank 0 | 4,021 | 3,215 |
+| Bank 3 | 4,977 | 4,977 |
+| Bank 4 | 2,192 | 2,192 |
+| Fixed program | 1,646 | 1,614 |
 | Opponents, match code and effects | 548 | 548 |
 | Events | 111 | 111 |
 | Setup and showdown | 53 | 53 |
-| Space beside banked tables and pictures | 2,217 | 2,219 |
-| Smaller gaps and reserved format padding | 415 | 375 |
-| **Total spare** | **26,152** | **16,142** |
+| Space beside banked tables and pictures | 2,219 | 2,219 |
+| Smaller gaps and reserved format padding | 375 | 375 |
+| **Total spare** | **16,142** | **15,304** |
 
-Of the 16,142 spare bytes, 15,767 are in the first eight rows. Bank 3 has space on either side of its shared drawing resources. The Z80 can map one bank into the upper 16 KiB at a time. The saved profile area has 26 bytes free.
+Of the 15,304 spare bytes, 14,929 are in the first eight rows. Bank 0 has 175 bytes before the drawing resources and 3,040 after them. The Z80 can map one bank into the upper 16 KiB at a time. The saved profile area has 26 bytes free.
 
 Until the hands are revealed each seat can use only its own two cards and the public board. The physical deck count is 48 minus the board size. The unseen set includes the two unknown hole cards. There are no burns. On the flop and turn the live estimate refines in batches until the player acts or 16,384 deals are sampled. On the river, a shuffled ring of 45 cards with offsets 1 through 22 covers all 990 unordered pairs once, without favouring low ranks in the early samples. With both hands exposed on the turn the 44 possible rivers are enumerated exactly. Other earlier all-in estimates use sampling. Percentages are rounded, and a draw completing need not win.
 
@@ -329,6 +339,8 @@ The five additional poses in `native/effects.c` replace individual rows inside e
 The build generates the intermediate turning surfaces with `tools/turn.mjs`. A turn starts with a patterned back, narrows to an edge, then widens to show the face. The face uses the same rank tiles, pips and suit colours as a fully open card. For movement on a stable table, a small Z80 routine at the jump entry 6067h mirrors just the changed rectangle at vertical blank. This saves a full-screen copy at each step. The opening deal also reuses the table that has just been drawn for the action prompt.
 
 After scoring, `selectFive` matches each of the five ordered ranks to an unused card. Searching community cards first resolves interchangeable ranks consistently. A flush or straight flush restricts the search to the qualifying suit. The two seven-bit selections are used only for display. The existing evaluator determines the winner and payout.
+
+`native/celebrate.c` uses the same selection and ordered ranks to change only the border colours of the relevant cards. This keeps a duplicate rank in the wrong suit out of a straight flush. The royal flush saves eight cells of the table rail on the stack, then restores their pixels and colours before payout. Bank 0 has room for the animation and already supports displaying a frame and switching back to its own code. Only the short check and call need fixed memory.
 
 Each chip tower uses five pairs of graphic tiles from E240h, just beyond the text renderer. In `native/chips.c`, five steps of binary division compute a stack's share of the starting total on a 32-step scale. Doubling a remainder smaller than 19,998 fits in 16 bits, so no wide multiply is needed.
 
@@ -373,7 +385,7 @@ The theme suite in `themes-test.mjs` loads the tape in the emulator and checks t
 
 The table suite in `table-test.mjs` checks both seats and all 24 character states, including split pots, each possible chip value under five stack settings, and each step of the growing pot. It compares every animation frame and the restored screen with the expected bitmap and attributes.
 
-The motion suite in `motion-test.mjs` captures the visible screen at each swap. It checks every portrait in both seats, hidden cards on folds, matching thinking poses with different hole cards, the card turns, the all-in reactions and a return from Help. The showdown tests independently enumerate all 21 five-card subsets per player to check which physical cards have gold borders.
+The motion suite in `motion-test.mjs` captures the visible screen at each swap. It checks every portrait in both seats, hidden cards on folds, matching thinking poses with different hole cards, the card turns, the all-in reactions and a return from Help. It also checks all three celebrations, an early Space press and returning to a paid hand from Help, Achievements, Match Stats and Records. The showdown tests independently enumerate all 21 five-card subsets per player to check which physical cards have gold borders.
 
 The Expert suite in `expert-test.mjs` intercepts memory reads during a decision, guards the human hole cards, private score, future board and undealt pack, and verifies how the same samples are reweighted. It tests bet sizes, draw classification, traps, turn plans, saved tendencies and short stacks.
 
@@ -394,7 +406,7 @@ The event suite in `events-test.mjs` drives all eight events, including victory,
 Two optional release checks run against the actual Z80 tape.
 
 - `npm run test:exhaustive` scores all 2,598,960 five-card combinations and 107,068 six- and seven-card cases against an independent scorer. The latter cover every legal rank multiset with mixed suits, plus a flush variant where possible.
-- `npm run test:compare` needs v16, v24, v25 and v26 in local Git history. It checks the v26 checklist picture above the new footer, the time to open it after folding and to open and reopen it after a match win, the full v26 save after browsing the cabinet, achievement credit and record preservation for a v25 event and League win, a v16 save, a v24 save with the timer on, the single corrected heart on the loading and title pictures, v24 Setup and theme screens, unchanged areas of menu screens, both pictures, 36 unchanged postflop decisions and their simulation results, 12 legal opening decisions and timing in the same emulator. Opening decisions can differ because they now use the tables and consume fewer random numbers. It compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
+- `npm run test:compare` needs v16 and v24 through v27 in local Git history. It compares twelve payouts with v27, checking screen swaps, timing, chip balances, the saved profile and hidden cards on a fold. It also checks the v26 checklist picture above the new footer, the time to open it after folding and to open and reopen it after a match win, the full v26 save after browsing the cabinet, achievement credit and record preservation for a v25 event and League win, a v16 save, a v24 save with the timer on, the single corrected heart on the loading and title pictures, v24 Setup and theme screens, unchanged areas of menu screens, both pictures, 36 unchanged postflop decisions and their simulation results, 12 legal opening decisions and timing in the same emulator. Opening decisions can differ because they now use the tables and consume fewer random numbers. It compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
 
 After building the tape, run `npm run test:compare -- --openings` with the v20 tag available. This compares the opening decision routine for one fixed seed per class at each level against the full counts, with no betting history. These are mean absolute errors in percentage points before deliberate judgement errors, and mean emulated times without interrupts. The thinking pose still lasts at least 22 frames (about 440 ms).
 

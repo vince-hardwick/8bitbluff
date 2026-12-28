@@ -22,6 +22,7 @@ compile MENU chips
 compile LOBBY events
 compile LOBBY reveal
 compile STATS stats
+compile STATS celebrate
 compile VIEWS outs
 compile VIEWS views
 compile PROGRESS league
@@ -35,7 +36,7 @@ sdcc -mz80 --no-std-crt0 --code-loc 0x6800 --data-loc 0xb800 \
  -Wl-b_MENU=0xe780 -Wl-b_LOBBY=0xc000 -Wl-b_BRAIN=0x1c000 -Wl-b_STATS=0x2cc8b \
  -Wl-b_VIEWS=0x3c000 -Wl-b_PROGRESS=0x3e400 -Wl-b_COLLECTION=0x4e400 \
  build/main.rel build/setup.rel build/showdown.rel build/chips.rel \
- build/events.rel build/reveal.rel build/expert.rel build/match.rel build/effects.rel build/stats.rel \
+ build/events.rel build/reveal.rel build/expert.rel build/match.rel build/effects.rel build/stats.rel build/celebrate.rel \
  build/outs.rel build/views.rel build/league.rel build/achievements.rel build/collection.rel -o build/game.ihx
 grep -E '^(_BRAIN|_STATS|_VIEWS|_PROGRESS|_COLLECTION|_CODE|_MENU|_LOBBY|_DATA|_INITIALIZED|_HOME)|_entry | _lib ' build/game.map | head -20
 makebin -s 327680 -p build/game.ihx build/game.bin

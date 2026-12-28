@@ -1057,6 +1057,9 @@ void result(void){
    // Return to the normal win/loss expressions before chips move.
    faceAt(0);faceAt(1);
   }
+  if(folded==NOT&&winner==hero&&kind[hero]>=7){
+   page(0);celebrate();page(6);
+  }
   payout();
  }
  if(finished&&eventId)centred(169,eventId==LEAGUE?" SPACE  LEAGUE TABLE ":" SPACE  EVENT RESULT ",SMALL|96);

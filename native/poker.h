@@ -188,6 +188,8 @@ void resetStats(void);
 void recordStats(void);
 void matchStats(void);
 void showStats(void);
+extern u8 winningMask[2];
+void celebrate(void);
 // Bank 4 secondary screens. Only fixed code switches to the bank
 // containing the portraits (6), guide text or scorer (7).
 #define viewFlip() proc(0x6073)
