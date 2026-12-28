@@ -24,6 +24,8 @@ The [freeware terms](../LICENSE) allow source study and private modification. Cl
 
 Keep player data tapes, emulator snapshots, ROMs, local toolchains, dependencies, temporary builds, credentials and Site configuration out of Git. Check the staged files before pushing. Ignore rules do not protect already tracked files. The only game tape in the checkout is `dist/8BitBluff.tap`.
 
+Use the ignored `private/` folder at the repository root for local notes. Keep passwords and API tokens in a password manager. Browser network captures can contain cookies, so review them before sharing. Only the files in `dist/` belong on the public website.
+
 ### Local build
 
 To play the included build, run `npm start` with Node.js 22 or later and open [localhost](http://127.0.0.1:8080). The local and public sites keep separate player records.

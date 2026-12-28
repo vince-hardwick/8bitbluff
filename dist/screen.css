@@ -90,6 +90,8 @@ canvas:focus {outline:none}
   h2 {font-size:11px}
  }
  @media (orientation:portrait) {
+  /* Leave space for a second row of links without shrinking the table or keys. */
+  main {height:auto;min-height:calc(100% - 88px)}
   #keys:has(.row:nth-child(5)) {gap:5px}
   #keys:has(.row:nth-child(5)) button span {font-size:clamp(10px,3vw,13px)}
   #keys:has(.row:nth-child(5)) button b {font-size:clamp(15px,2.25dvh,20px)}

@@ -2,7 +2,7 @@
 
 Free single-player Texas Hold’em for the ZX Spectrum 128K. Virtual chips only. No deposits, purchases, cash prizes or prizes of real-world value. Intended for adults aged 18 and over. Independent game with no official affiliation or endorsement.
 
-**[Play in your browser](https://spectrum-poker-128k.adroitjet512.chatgpt.site/)** · [Download the Spectrum tape and credits](https://github.com/vince-hardwick/8bitbluff/releases/latest) · [Licences and library source](dist/licenses.txt)
+**[Play in your browser](https://www.8bitbluff.com/)** · [Download the Spectrum tape and credits](https://github.com/vince-hardwick/8bitbluff/releases/latest) · [Licences and library source](dist/licenses.txt)
 
 <a href="docs/screenshots/title.png"><img src="docs/screenshots/title.png" width="49%" alt="Title screen with a player holding two aces beside stacks of chips"></a> <a href="docs/screenshots/match.png"><img src="docs/screenshots/match.png" width="49%" alt="Rex checks on the river. Your king and two give you two pair."></a>
 

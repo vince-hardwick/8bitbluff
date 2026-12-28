@@ -4,7 +4,7 @@ Free single-player Texas Hold’em for the ZX Spectrum 128K. Virtual chips only.
 
 An independent game with no official affiliation or endorsement. [Credits, licences and SDCC source](../dist/licenses.txt) accompany the game tape.
 
-[Play in your browser](https://spectrum-poker-128k.adroitjet512.chatgpt.site/) · [Game overview](../README.md)
+[Play in your browser](https://www.8bitbluff.com/) · [Game overview](../README.md)
 
 [Controls](#play) · [Reading the table](#reading-the-table) · [Opponents](#opponents) · [Game modes](#game-modes) · [Setup](#game-setup) · [Saving](#saving-your-progress) · [Achievements](#achievements)
 

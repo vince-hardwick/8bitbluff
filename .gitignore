@@ -2,8 +2,14 @@ node_modules/
 build/
 
 .openai/
+/private/
+.wrangler/
+.dev.vars
+.dev.vars.*
 .env
 .env.*
+*.env
+*.har
 *.log
 
 # Only the distributable game belongs in Git. Other tapes can hold player data.

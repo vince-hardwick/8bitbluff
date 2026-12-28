@@ -33,6 +33,7 @@ function attempt(change={}){
  assert.deepEqual(published[0].slice(0,2),['create',version])
  for(const file of [...files,'SHA256SUMS.txt'])assert(published[0].includes(file))
  assert(published[0].includes('--verify-tag')&&published[0].includes('--latest'))
+ assert(published[0][published[0].indexOf('--notes')+1].includes('[Play in your browser](https://www.8bitbluff.com/)'))
 }
 for(const event of ['push','workflow_dispatch']){
  for(const fault of [{head_sha:'b'.repeat(40)},{head_branch:'test'},{conclusion:'failure'},{conclusion:null}])

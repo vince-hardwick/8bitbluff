@@ -32,7 +32,7 @@ export function publish({tag,sha,gh,read=readFileSync,checksums=text=>writeFileS
  if(api('commits/refs/tags/'+tag).sha!==sha)throw Error('Tag moved since the release run started')
  gh('release','create',tag,...files,'SHA256SUMS.txt','--verify-tag','--latest',
   '--title','8-Bit Bluff '+tag,'--notes',
-  'Free Texas Hold’em for the ZX Spectrum 128K. Virtual chips only. For adults aged 18 and over.\n\nDownload **8BitBluff.tap** and keep **licenses.txt** with it. The companion contains credits, permissions and library source. Use the 128K Tape Loader to start the game.\n\n[Play in your browser](https://spectrum-poker-128k.adroitjet512.chatgpt.site/)')
+  'Free Texas Hold’em for the ZX Spectrum 128K. Virtual chips only. For adults aged 18 and over.\n\nDownload **8BitBluff.tap** and keep **licenses.txt** with it. The companion contains credits, permissions and library source. Use the 128K Tape Loader to start the game.\n\n[Play in your browser](https://www.8bitbluff.com/)')
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

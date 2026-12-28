@@ -17,6 +17,10 @@ const verify=copy=>{
  assert.deepEqual([...copy.keys()].sort(),['8BitBluff.tap','chip.png','emulator.js','index.html','licenses.txt','screen.css'],'unexpected file in release')
  assert(!/heads up hold|\.rom\b|jsspeccy/i.test(html+js))
  const version=html.match(/emulator\.js\?v=(\d+)"/)?.[1]
+ const download=html.match(/<a\b([^>]*)>Get the \.tap file for your emulator<\/a>/)?.[1]
+ assert(download?.includes('download="8BitBluff-v'+version+'.tap"'),'missing or mislabelled emulator download')
+ assert(download.includes('href="./8BitBluff.tap?v='+version+'"'),'download must match the playable game tape')
+ assert(html.includes('href="https://github.com/vince-hardwick/8bitbluff"'),'missing public GitHub repository link')
  for(const asset of ['screen.css','licenses.txt'])assert(version&&html.includes(asset+'?v='+version+'"'),'asset version')
  assert.equal(credits.match(/^8-Bit Bluff .* v(\d+)$/m)?.[1],version,'credits version')
  assert.deepEqual([...js.matchAll(/fetch\(([^)]+)\)/g)].map(m=>m[1]),['"./8BitBluff.tap?v='+version+'"'])
