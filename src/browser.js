@@ -2,8 +2,10 @@ import {Spectrum,FRAME,display,playerTapeSize} from './machine.js'
 import {keypad} from './keys.js'
 
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false})
-// Return Enter to the game after the credits open in their own tab.
-document.querySelector('footer a').addEventListener('click',()=>canvas.focus({preventScroll:true}))
+// Return Enter to the game after a download or a visit to another tab.
+for(const link of document.querySelectorAll('footer a')){
+ link.addEventListener('click',()=>canvas.focus({preventScroll:true}))
+}
 const picture=ctx.createImageData(320,240)
 // The emulated raster includes 32 border pixels left/right and 24 above/below.
 // Centre it over the native canvas so only the active picture is scaled.
