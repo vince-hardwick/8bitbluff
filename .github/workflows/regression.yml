@@ -1,0 +1,40 @@
+name: Regression
+
+on:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    container: node:22-trixie
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install the Spectrum toolchain
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends pasmo sdcc sdcc-libraries
+          dpkg-query -W pasmo sdcc sdcc-libraries
+          node --version
+
+      - run: npm ci
+
+      - name: Build the tape and check the RAM reserve
+        run: npm run tape
+
+      - name: Build the browser emulator
+        run: npm run build
+
+      - name: Run the game tests
+        run: npm test
+
+      - name: Compare against earlier releases
+        run: npm run test:compare
