@@ -3,6 +3,9 @@
 import {writeFileSync} from 'node:fs'
 import {faces,addr,write} from './tiles.js'
 
+import {header as brand} from './branding.mjs'
+writeFileSync('build/brand.h','static const u8 header[]={'+brand.flat(2).join(',')+'};\n')
+
 const symbols={
  chips:[124,130,198,186,254,198,186,254,124],
  cards:[120,72,79,121,89,89,105,15,0],
@@ -155,10 +158,8 @@ function strip(name,line,start){
 for(const [name,title] of [['LIST','ACHIEVEMENTS'],['CABINET','TROPHY CABINET']]){
  const header=Buffer.alloc(6912)
  header.fill(15,6144,6144+32)
- write(header,37,0,15,"HEADS UP HOLD 'EM")
- write(header,132,0,14,'128K')
  write(header,248-width(title),0,15,title)
- strip(name+'_HEADER',header,4) // The rainbow occupies the first four cells.
+ strip(name+'_HEADER',header,16)
  const footer=Buffer.alloc(6912)
  if(name==='LIST'){
   write(footer,12,1,silver,'1 PREV   2 NEXT')

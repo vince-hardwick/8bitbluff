@@ -5,7 +5,7 @@ import {controls,guardDisplay,saveOffsets} from './tools/spectrum-test.mjs'
 import {faces as fonts,rankTiles} from './tools/tiles.js'
 import {best,five,subsets} from './tools/kev.js'
 
-const tape=fs.readFileSync('dist/HeadsUpHoldEm128K.tap')
+const tape=fs.readFileSync('dist/8BitBluff.tap')
 const symbols=JSON.parse(fs.readFileSync('tools/symbols.json','utf8'))
 const {score,street,board,h,compare,trial,stack,pot,handDone,deck,tries,successful,split,simStart,sample}=symbols
 const m=new Spectrum(tape),cpu=m.cpu,r=cpu.regs
@@ -15,9 +15,9 @@ const byte=a=>m.readMemory(a),word=a=>byte(a)+byte(a+1)*256
 const set=(a,arr)=>arr.forEach((v,i)=>m.writeMemory(a+i,v))
 const get=(a,n)=>Array.from({length:n},(_,i)=>byte(a+i))
 // The three ten-character Spectrum filenames spell the title in load order.
-const name="HEADS UP HOLD 'EM 128K"
+const name="8-BIT BLUFF ZX 128K"
 assert.equal([0,2,4].map(i=>m.tape[i].subarray(2,12).toString().trimEnd()).join(' '),name)
-assert(m.tape[1].includes(name))
+assert(m.tape[1].includes('8-BIT BLUFF  ZX SPECTRUM 128K'))
 assert.equal(m.tape[3].length,6912+2)
 for(const i of [0,2,4]){
  assert.equal(m.tape[i].length,19)

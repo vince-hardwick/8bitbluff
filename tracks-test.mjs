@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import {Spectrum} from './src/machine.js'
 import {saveOffsets,controls,stageMatchPoint,lastRound,replayDeal} from './tools/spectrum-test.mjs'
 
-const tape=fs.readFileSync('dist/HeadsUpHoldEm128K.tap')
+const tape=fs.readFileSync('dist/8BitBluff.tap')
 let m
 const {until,hit,label}=controls(()=>m)
 function boot(save){

@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs'
 import {Spectrum,FRAME} from './src/machine.js'
 import {controls,stageMatchPoint} from './tools/spectrum-test.mjs'
 
-const tape=readFileSync('dist/HeadsUpHoldEm128K.tap')
+const tape=readFileSync('dist/8BitBluff.tap')
 let m=new Spectrum(tape)
 const {hit,until,label}=controls(()=>m)
 until(1)
@@ -27,7 +27,7 @@ label(16,64,'INSTANT LOAD? ENTER ONLY',1)
 label(16,80,'OTHERWISE START PLAYBACK FIRST',1)
 hit(' ',52)
 console.log('Recorder prompt and safe cancellation passed')
-const headerBytes=Uint8Array.of(3,...Buffer.from('HOLD DATA '),182,0,0,128,0,128)
+const headerBytes=Uint8Array.of(3,...Buffer.from('BLUFF DATA'),182,0,0,128,0,128)
 
 // Browser requests pass through the same game prompts and staged record.
 const web=new Spectrum(tape)
@@ -90,6 +90,8 @@ function reject(bytes){
  browser.label(16,152,'INVALID DATA')
  assert.deepEqual(web.saved,other)
 }
+const previousHeader=Uint8Array.of(3,...Buffer.from('HOLD DATA '),182,0,0,128,0,128)
+reject(Uint8Array.of(19,0,...block(0,previousHeader),...download.slice(21)))
 for(const file of [tape,download.slice(1),Uint8Array.of(...download,0),new Uint8Array(169)])reject(file)
 for(const i of [2,20,23,206]){
  const damaged=download.slice()
@@ -211,7 +213,7 @@ if(process.env.SPECTRUM_ROM){
  assert.equal(body.reduce((a,b)=>a^b),0)
  assert.deepEqual(body.slice(0,-1),Uint8Array.of(255,2,179,0,...recorded))
  label(16,152,'STOP TAPE')
- console.log('ROM recording decoded to HOLD DATA and exact player bytes')
+ console.log('ROM recording decoded to BLUFF DATA and exact player bytes')
  const pulses=deck.edges.map(t=>t-deck.edges[0])
  hit(' ',56);hit('S',5);hit('2',6)
  for(const k of 'ACE')hit(k,6)

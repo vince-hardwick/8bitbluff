@@ -2,6 +2,8 @@ import {Spectrum,FRAME,display,playerTapeSize} from './machine.js'
 import {keypad} from './keys.js'
 
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false})
+// Return Enter to the game after the credits open in their own tab.
+document.querySelector('footer a').addEventListener('click',()=>canvas.focus({preventScroll:true}))
 const picture=ctx.createImageData(320,240)
 // The emulated raster includes 32 border pixels left/right and 24 above/below.
 // Centre it over the native canvas so only the active picture is scaled.
@@ -10,7 +12,7 @@ function render(frame){
  ctx.putImageData(picture,(canvas.width-picture.width)/2,(canvas.height-picture.height)/2)
 }
 // The single player record is independent of the old four-seat save.
-const storage='poker128k.player.v2'
+const storage='8bitbluff.player.v2'
 const warning=document.querySelector('#save-warning')
 let saveFailed=false,canSave=false
 warning.onclick=()=>{warning.hidden=true}
@@ -60,7 +62,7 @@ function persist(){
  }catch{storageError()}
 }
 async function start(){
- const request=await fetch('./HeadsUpHoldEm128K.tap?v=36')
+ const request=await fetch('./8BitBluff.tap?v=37')
  if(!request.ok)throw Error('Could not read tape')
  machine=new Spectrum(new Uint8Array(await request.arrayBuffer()))
  try{
@@ -117,7 +119,7 @@ async function start(){
    picker.click()
   }else{
    const a=document.createElement('a')
-   a.download='HeadsUpHoldEm128K-Data.tap'
+   a.download='8BitBluff-Data.tap'
    a.href=URL.createObjectURL(new Blob([machine.exportTape()],{type:'application/octet-stream'}))
    a.click()
    setTimeout(()=>URL.revokeObjectURL(a.href),30000)
@@ -147,6 +149,7 @@ async function start(){
  }
  let frame=0,then=performance.now(),elapsed=0
  function keyboard(e){
+  if(e.target.closest?.('a')&&e.key==='Enter')return
   if(e.ctrlKey||e.metaKey||e.altKey)return
   const k=e.key==='Enter'?'\r':e.key==='Backspace'?'D':e.key.toUpperCase()
   if(!/^[A-Z0-9 \r]$/.test(k))return

@@ -46,10 +46,10 @@ jobs:
 
       - name: Check generated files against the commit
         run: |
-          set -- dist/HeadsUpHoldEm128K.tap dist/emulator.js dist/licenses.txt tools/symbols.json
+          set -- dist/* tools/symbols.json
           git ls-files --error-unmatch -- "$@"
           git diff --exit-code --stat HEAD -- "$@"
-          sha256sum dist/HeadsUpHoldEm128K.tap
+          sha256sum dist/8BitBluff.tap
 
       - name: Compare against earlier releases
         if: github.event_name == 'push'

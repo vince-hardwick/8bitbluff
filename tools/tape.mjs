@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import {branding,header} from './branding.mjs'
 import {execFileSync} from 'node:child_process'
 import {packPicture} from './pictures.js'
 import {createRequire} from 'node:module'
@@ -164,66 +165,11 @@ for(const [x,y,colour,bits] of [
  [29,12,66,[0,0,0,0,0,0,248,254]],
  [17,4,70,[0,48,248,192,0,0,0,0]]
 ])cell(title,x,y+5,colour,bits)
-// The lettering is part of the 6,912-byte loading screen. Scale this
-// seven-row face to fit the full title above the original illustration.
-const glyphs={
- H:[99,99,99,127,99,99,99],
- E:[127,127,96,126,96,127,127],
- A:[28,62,99,99,127,99,99],
- D:[124,126,103,99,103,126,124],
- S:[62,127,96,62,3,127,62],
- U:[99,99,99,99,99,127,62],
- P:[126,127,99,127,126,96,96],
- O:[62,127,99,99,99,127,62],
- L:[96,96,96,96,96,127,127],
- "'":[3,3,2,0,0,0,0],
- M:[99,119,127,107,99,99,99],
- 1:[12,28,12,12,12,63],
- 2:[62,3,7,28,48,63],
- 8:[30,51,30,51,51,30],
- K:[51,54,60,60,54,51]
-}
-// Both lines use two pixels per column. Shift by one pixel every
-// four scanlines to retain the slant of the original logo.
-function logoLine(s,top,width,scaleY){
- const advance=ch=>ch===' '?7:ch==="'"?8:16
- const height=glyphs[s[0]].length*scaleY
- const slant=(height-1)>>2
- const span=[...s].reduce((n,ch)=>n+advance(ch),0)-16+width*2+slant
- let x=(256-span)>>1
- if(x<0||top+height>40)throw Error('Logo outside the title area')
- for(const ch of s){
-  if(ch!==' ')for(let j=0;j<height;j++){
-   const w=ch==="'"?2:width
-   const bits=double(glyphs[ch][Math.floor(j/scaleY)])
-   const start=x+((height-1-j)>>2)
-   for(let k=0;k<2*w;k++)if(bits&(1<<(2*w-1-k))){
-    const p=start+k
-    title[addr(p>>3,top+j)]|=128>>(p&7)
-   }
-  }
-  x+=advance(ch)
- }
-}
-const logo="HEADS UP HOLD 'EM"
-logoLine(logo,2,7,3)
-logoLine('128K',26,6,2)
-title.fill(71,6144,6144+64)
-title.fill(69,6144+64,6144+96)
-// Gold 128K and the four suits sit in their own attribute cells.
-for(const row of [3,4])title.fill(70,6144+row*32+12,6144+row*32+20)
-for(const [col,suit] of [[9,0],[11,1],[20,3],[22,2]]){
- const ink=suit%2?66:71
- cell(title,col,3,ink,[0,0,0,0,...shapes[suit].slice(0,4)])
- cell(title,col,4,ink,shapes[suit].slice(4))
-}
+// First five character rows of the approved Spectrum artwork.
+for(let y=0;y<40;y++)branding.copy(title,addr(0,y),addr(0,y),addr(0,y)+32)
+branding.copy(title,6144,6144,6144+160)
 function rule(t,x,y,a,pattern=255){cell(t,x,y,a,[0,0,0,pattern])}
-for(let x=0;x<32;x++){
- if(x<8||x>23){
-  cell(title,x,3,5,[0,0,0,0,0,0,0,255])
-  rule(title,x,21,5)
- }
-}
+for(let x=0;x<32;x++)if(x<8||x>23)rule(title,x,21,5)
 // Only the footer differs on tape. Nine pairs of cells change from
 // cyan to gold as CODE and the eight bank blocks finish loading.
 const loading=Buffer.from(title)
@@ -270,14 +216,8 @@ const disc=[
  0x73ce,0x73ce,0x739e,0x383c,0x3ffc,0x1ff8,0x07e0,0
 ]
 sprite(dealer,2,2,(x,y)=>[70,disc.slice(y*8,y*8+8).map(row=>x?row&255:row>>8)])
-const rainbow=x=>[[66,64+16+6,64+48+4,64+32+5][x],[15,31,31,63,63,127,127,255]]
-sprite(0xe240,4,1,x=>rainbow(x))
-for(let i=0;i<4;i++)cell(gfx,i,0,...rainbow(i))
-for(let x=4;x<32;x++)cell(gfx,x,0,15,[])
-// Small type keeps room for a five-digit hand number and both blinds.
-write(gfx,35,1,15,logo,1)
-write(gfx,112,1,14,'128K',1)
-write(gfx,136,0,15,'#')
+header.forEach((tile,x)=>cell(gfx,x,0,...tile))
+for(let x=16;x<32;x++)cell(gfx,x,0,15,[])
 // Hairline separator between hand count and blinds.
 cell(gfx,22,0,13,[0,16,16,16,16,16,0,0])
 // Hairline dividers, card slots and felt occupy their own attribute cells.
@@ -342,7 +282,7 @@ sprite(0xe390,4,5,(x,y)=>{
 })
 // Each tower is two cells wide. Four versions of the elliptical top
 // plus a striped middle section give sixteen heights in 32 scanlines.
-// Tile 237 follows the rainbow at the next tile boundary.
+// Tile 237 starts at the next tile boundary.
 for(const [i,rows] of [
  [0,0,0,0x0ff0,0x381c,0x3ffc,0x1db8,0x07e0],
  [0,0,0x0ff0,0x381c,0x3ffc,0x366c,0x1ff8,0x07e0],
@@ -377,7 +317,7 @@ const basicNumber=n=>[...Buffer.from(String(n)),14,0,0,...word(n),0]
 const line=[0xe7,...basicNumber(0),58,0xda,...basicNumber(0),58,0xfb,58,0xfd,...basicNumber(24575),58,0xef,34,34,0xaa,58,0xef,34,34,0xaf,58,0xf9,0xc0,...basicNumber(24576),13]
 // Keep executable tokens away from the 128 editor's workspace at 5CE1.
 // The ROM auto-starts at 10, skipping the REM in line 1.
-const credit=Buffer.from((' '+logo+' 128K   ZX SPECTRUM ').padEnd(42))
+const credit=Buffer.from(' 8-BIT BLUFF  ZX SPECTRUM 128K'.padEnd(42))
 const basic=Buffer.from([0,1,...word(credit.length+2),0xea,...credit,13,0,10,...word(line.length),...line])
 const image=fs.readFileSync('build/game.bin')
 const map=fs.readFileSync('build/game.map','utf8')
@@ -452,7 +392,8 @@ for(let i=0;i<scores.length;i+=8){
 }
 const packed=Buffer.concat([Buffer.from(indices),...bars])
 const musicLimit=trackOffset+packed.length
-const animationOffset=0xfb00-0xc000
+fs.writeFileSync('build/title-inks.bin',title.subarray(6144,6240))
+const animationOffset=0xfc00-0xc000
 if(musicLimit>animationOffset||bars.length>256)throw Error('Music overlaps title animation')
 fast.set(packed,trackOffset)
 // At the top of each stack the star grows from a point to seven
@@ -534,11 +475,11 @@ const free=sum(gaps)+sum(slack)
 console.log('Total spare across all regions (bytes)',free)
 if(free<8192)throw Error('Less than 8 KiB left across all regions')
 bin.fill(0,0xb800,0xb800+size('DATA'))
-const tap=Buffer.concat([file(0,'HEADS UP',basic,10,basic.length),file(3,"HOLD 'EM",loading,16384),
- file(3,'128K',bin.subarray(0x6000),0x6000),blk(255,fast.subarray(0x1b00,end7)),blk(255,gfx),
+const tap=Buffer.concat([file(0,'8-BIT',basic,10,basic.length),file(3,'BLUFF',loading,16384),
+ file(3,'ZX 128K',bin.subarray(0x6000),0x6000),blk(255,fast.subarray(0x1b00,end7)),blk(255,gfx),
  blk(255,image.subarray(brainBase,brainBase+brain)),blk(255,bank0),blk(255,views),blk(255,progress),
  blk(255,prizes),blk(255,collection)])
-fs.writeFileSync('dist/HeadsUpHoldEm128K.tap',tap)
+fs.writeFileSync('dist/8BitBluff.tap',tap)
 console.log(tap.length+' byte tape')
 // Test-only symbols. The web runtime has no access to the game's state.
 const refs=Object.fromEntries([...map.matchAll(/^\s*([\dA-F]{8})  _(\w+)\s+(?:main|effects|expert|match|events|reveal|setup|chips|stats|outs|views)$/gm)].map(m=>[m[2],parseInt(m[1],16)&0xffff]))

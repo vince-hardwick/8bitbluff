@@ -1,11 +1,11 @@
 {
-  "name": "heads-up-hold-em-128k",
+  "name": "8bitbluff",
   "private": true, "type": "module",
   "scripts": {
     "start": "node tools/serve.mjs",
     "build": "node build.mjs",
     "tape": "sh build.sh",
-    "test": "node test.mjs && node player-test.mjs && node data-test.mjs && node resume-test.mjs && node title-test.mjs && node sound-test.mjs && node tracks-test.mjs && node table-test.mjs && node motion-test.mjs && node expert-test.mjs && node events-test.mjs && node themes-test.mjs && node stats-test.mjs && node outs-test.mjs && node timer-test.mjs && node league-test.mjs && node achievements-test.mjs && node cabinet-test.mjs",
+    "test": "node package-test.mjs && node test.mjs && node player-test.mjs && node data-test.mjs && node resume-test.mjs && node title-test.mjs && node sound-test.mjs && node tracks-test.mjs && node table-test.mjs && node motion-test.mjs && node expert-test.mjs && node events-test.mjs && node themes-test.mjs && node stats-test.mjs && node outs-test.mjs && node timer-test.mjs && node league-test.mjs && node achievements-test.mjs && node cabinet-test.mjs",
     "test:exhaustive": "node rank-test.mjs",
     "test:compare": "node compare-test.mjs"
   },

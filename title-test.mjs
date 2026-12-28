@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {controls,guardDisplay,raster} from './tools/spectrum-test.mjs'
+import {checkTrim,controls,guardDisplay,raster,screenHash} from './tools/spectrum-test.mjs'
 import {faces} from './tools/tiles.js'
 
-const tape=fs.readFileSync('dist/HeadsUpHoldEm128K.tap')
+const tape=fs.readFileSync('dist/8BitBluff.tap')
 let m=new Spectrum(tape)
 const {label,until,hit}=controls(()=>m)
 const width=text=>[...text].reduce((w,c)=>w+faces[0][(c.charCodeAt(0)-32)*8],0)
@@ -12,6 +12,8 @@ function footer(text){
  label((257-width(text))>>1,168,text)
 }
 footer('LOADING')
+const goldTrim='11f1578d201c2023f16e3f908a1efa757c2dfd8d3a6f90c76c906fb9f00be552'
+assert.equal(screenHash(m.screen,256,40),goldTrim,'loading logo A')
 const progress=()=>Array.from(m.screen.slice(6144+23*32+7,6144+23*32+25))
 const steps=[progress()]
 // Fast loading can finish several blocks in one frame. Inspect the
@@ -29,6 +31,7 @@ footer('  SPACE   DEAL  ')
 console.log('Loading strip follows CODE and eight bank blocks, then controls appear')
 
 const still=m.screen.slice()
+assert.equal(screenHash(still,256,40),goldTrim,'title logo A')
 const profile=m.saved.slice()
 guardDisplay(m)
 const step=n=>{while(n--)m.frame()}
@@ -39,15 +42,17 @@ for(let t=0;t<80;t++){
  assert.deepEqual(m.screen.subarray(6240),still.subarray(6240))
  for(let i=0;i<96;i++){
   const colour=m.screen[6144+i]
-  if(colour===70)gold.push(i%32)
-  else assert([69,71].includes(colour))
+  if(colour!==still[6144+i]){
+   assert(colour===70||colour===71)
+   if(colour===70)gold.push(i%32)
+  }
  }
  assert(gold.length<=9,'keep the shine narrow')
  if(gold.length)sweep.push(...gold)
  step(1)
 }
-assert.equal(new Set(sweep).size,32,'gold shine reaches every column')
-assert(sweep[0]<3&&sweep.at(-1)>28)
+assert.equal(new Set(sweep).size,26,'gold shine crosses the lettering between the gold chips')
+assert.equal(sweep[0],3);assert.equal(sweep.at(-1),28)
 assert.deepEqual(m.screen,still)
 console.log('Title shine travels across the lettering and restores it')
 
@@ -102,6 +107,15 @@ for(const [time,k,panel] of [[15,'S',5],[32,'L',10],[49,'D',52],[88,'H',20],[111
  m.key(k,true);m.frame();m.key(k,false)
  assert.equal(m.banks[5][0x1b13],0,'immediate response to '+k)
  until(panel)
+ checkTrim(m.screen)
+}
+for(const [key,panel,heading] of [
+ ['G',39,'MATCH STATS'],[' ',2],['L',7,'PLAYER'],
+ ['A',49,'ACHIEVEMENTS'],['T',50,'TROPHY CABINET']
+]){
+ hit(key,panel)
+ checkTrim(m.screen)
+ if(heading)label(248-width(heading),0,heading)
 }
 console.log('All seven title keys respond immediately, returning restarts the shine')
 

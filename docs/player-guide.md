@@ -1,4 +1,8 @@
-# Player’s guide
+# 8-Bit Bluff player’s guide
+
+Free single-player Texas Hold’em for the ZX Spectrum 128K. Virtual chips only. No deposits, purchases, cash prizes or prizes of real-world value. Intended for adults aged 18 and over.
+
+An independent game with no official affiliation or endorsement. [Credits, licences and SDCC source](../dist/licenses.txt) accompany the game tape.
 
 [Play in your browser](https://spectrum-poker-128k.adroitjet512.chatgpt.site/) · [Game overview](../README.md)
 
@@ -8,7 +12,7 @@
 
 The browser runs the same game tape as a ZX Spectrum 128K. You play against the computer for virtual chips. Press **Space** to deal or tap **Deal**. Press **H** for hand rankings, tie-breaks and controls.
 
-On a Spectrum emulator, select the original ZX Spectrum 128K, mount `dist/HeadsUpHoldEm128K.tap` and choose Tape Loader. Start tape playback if required. On a physical machine, use a TAP player or a standard-speed TAP to audio conversion and the EAR input. The BASIC loader needs paging enabled. The three tape headers read `HEADS UP`, `HOLD 'EM` and `128K` in order.
+On a Spectrum emulator, select the original ZX Spectrum 128K, mount `dist/8BitBluff.tap` and choose Tape Loader. Start tape playback if required. On a physical machine, use a TAP player or a standard-speed TAP to audio conversion and the EAR input. The BASIC loader needs paging enabled. The three tape headers read `8-BIT`, `BLUFF` and `ZX 128K` in order.
 
 Wait for **LOADING** to change to **SPACE DEAL** or **SPACE RESUME**. Each section of the strip turns gold when a block finishes, starting with the main program. Some blocks take longer than others. The browser loads them almost instantly. You can use the title controls as soon as they appear, even while the letters shine and the chips sparkle.
 
@@ -231,9 +235,9 @@ Press **D** or tap **Data** on the title screen. **Space** returns to the title 
 
 ### Browser
 
-The browser saves automatically. The game uses browser records and data tapes from v35 onwards. It leaves older browser records untouched. Clearing site data removes that copy. If automatic saving fails, a warning appears. If the stored record cannot be read at startup, automatic saving stays off for that session so the original copy is protected. Export a backup before closing or reloading the tab.
+The browser saves automatically. Version 37 starts fresh as PLAYER. Earlier browser records stay untouched and earlier data tapes are rejected. Clearing site data removes that copy. If automatic saving fails, a warning appears. If the stored record cannot be read at startup, automatic saving stays off for that session so the original copy is protected. Export a backup before closing or reloading the tab.
 
-- **1 Export** downloads `HeadsUpHoldEm128K-Data.tap`. Keep this file separately from the game tape. You can rename it and keep several backups.
+- **1 Export** downloads `8BitBluff-Data.tap`. Keep this file separately from the game tape. You can rename it and keep several backups.
 - **2 Import** opens a file chooser. Select a player data TAP. The browser reads the file locally. A recording from a physical machine must first be converted to TAP format.
 
 ### Spectrum and emulators

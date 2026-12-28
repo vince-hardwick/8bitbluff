@@ -6,7 +6,7 @@ import {Spectrum} from './src/machine.js'
 import {five,best} from './tools/kev.js'
 
 const s=JSON.parse(fs.readFileSync('tools/symbols.json'))
-const m=new Spectrum(fs.readFileSync('dist/HeadsUpHoldEm128K.tap'))
+const m=new Spectrum(fs.readFileSync('dist/8BitBluff.tap'))
 for(let i=0;i<50;i++)m.frame()
 const cpu=m.cpu,r=cpu.regs
 r.iff1=r.iff2=r.halted=0

@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs'
 import {Spectrum} from './src/machine.js'
 import {saveOffsets,controls,replayDeal} from './tools/spectrum-test.mjs'
 
-const tape=readFileSync('dist/HeadsUpHoldEm128K.tap')
+const tape=readFileSync('dist/8BitBluff.tap')
 const symbols=JSON.parse(readFileSync('tools/symbols.json'))
 const setting=saveOffsets.timer
 let m

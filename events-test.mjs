@@ -7,7 +7,7 @@ import {best} from './tools/kev.js'
 import {saveOffsets,awards,allEvents,comeback,winChipAndChair,presentation,checkTrophy,raster,controls} from './tools/spectrum-test.mjs'
 
 const s=JSON.parse(fs.readFileSync('tools/symbols.json'))
-const tape=fs.readFileSync('dist/HeadsUpHoldEm128K.tap')
+const tape=fs.readFileSync('dist/8BitBluff.tap')
 const cards=str=>str.split(' ').map(([a,b])=>'23456789TJQKA'.indexOf(a)+13*'shcd'.indexOf(b))
 let m
 const read=a=>m.readMemory(a)

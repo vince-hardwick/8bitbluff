@@ -1,7 +1,8 @@
-// Heads Up Hold 'Em 128K. Only hardware ports, ROM tape routine and RAM are required.
+// 8-Bit Bluff. Only hardware ports, ROM tape routine and RAM are required.
 // SDCC's first argument is in A or HL. Byte results in A, words in DE.
 #include <string.h>
 #include "poker.h"
+#include "../build/brand.h"
 
 void main(void);
 void entry(void) __naked {
@@ -98,10 +99,12 @@ void rule(u8 y){
  at(0,y);ink=1;
  for(u8 x=0;x<32;x++)paint(185);
 }
+void brand(void){
+ at(0,0);sprite((u16)header,16,1);
+}
 void head(const char *s){
  clear();bar(0,15);
- at(0,0);sprite(RAINBOW,4,1);
- put(37,0,15,"HEADS UP HOLD 'EM");put(132,0,14,"128K");
+ brand();
  right(248,0,15,s);
 }
 void settings(void);
@@ -397,7 +400,6 @@ static void finishTable(u8 theme,u8 dealt){
 // real cards, read a hidden hand or advance the random generator.
 void previewTable(u8 theme){
  proc(0x605e);
- at(17,0);ink=15;paint(156);
  right(247,0,15,"TABLE PREVIEW");
  portrait(choice.villain,0,1);portrait(lib.record.face,0,12);
  put(40,10,PINK,faces[choice.villain]);put(40,98,CYAN,"YOU");
@@ -416,7 +418,10 @@ static void handLabel(void){
 }
 void table(u16 total){
  page(6);proc(0x605e);
- num(144,0,15,hand);
+ u8 n=digits(hand);
+ ink=15;px(166-6*n,0);glyph('#');
+ px(174-6*n,0);
+ while(n)glyph(qbuf[--n]);
  num(186,0,14,small);glyph('/');number(blind);
  seat(1);seat(0);
  right(113,41,SMALL|7,streets[stage]);
@@ -1240,7 +1245,7 @@ static void titleMenu(void){
   panel=group;
   page(7);
   while(!key){
-   send(0xfb00,phase);
+   send(0xfc00,phase);
    // A key can interrupt the screen copy. Retry that step if ignored.
    if(!key&&++phase==200)phase=0;
   }

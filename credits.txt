@@ -1,0 +1,38 @@
+8-Bit Bluff  •  Texas Hold’em  •  v37
+
+Free single-player Texas Hold’em for the ZX Spectrum 128K. Virtual chips only. No deposits, purchases, cash prizes or prizes of real-world value. Intended for adults aged 18 and over.
+An independent game with no official affiliation or endorsement.
+
+Original project by Vince Hardwick, developed with AI assistance.
+Project and contact: https://github.com/vince-hardwick/heads-up-hold-em-128k
+
+Artwork and sound
+-----------------
+Original AI-assisted artwork includes the title illustration and the eight
+characters Rex, Ace, Ruby, Duke, Pearl, Spike, Tess and Ivy. The repository
+retains the source images in art/ with their available metadata. The two
+Spectrum sheets portraits.scr and opponents.scr each hold four characters,
+with neutral, pleased and disappointed expressions. The build takes the
+neutral face and two small expression patches from each row. The complete
+intermediate conversion history from generated images to those sheets is
+unavailable. No particular likeness or exclusive rights are claimed.
+
+The gold trim in branding.scr, proportional fonts, cards, chips, trophies,
+animations and synthesised effects are original project designs. The six
+original AY pieces are The Cut Card Rag, Double or Nothing, Velvet Table,
+River Swing, After Hours and Final Table.
+
+Tools and acknowledgements
+--------------------------
+SDCC compiles the game. Its linked library routines are included below.
+Pasmo assembles the native code. esbuild bundles the browser emulator and
+pngjs handles artwork at build time. JSSpeccy is used for independent
+testing. No external test emulator or Spectrum ROM is included or needed
+by the browser game.
+
+Thanks to Cactus Kev for the hand value convention, Numericana for the
+reference probabilities and Daniel Felipe Montenegro for the matchup matrix
+used for independent comparisons. The shipped game uses its own calculations.
+
+Keep this companion file with 8BitBluff.tap or the browser package.
+8BitBluff-Data.tap is your separate personal backup.

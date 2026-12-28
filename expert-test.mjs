@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import fs from 'node:fs'
 import {Spectrum,FRAME} from './src/machine.js'
-const tape=fs.readFileSync('dist/HeadsUpHoldEm128K.tap')
+const tape=fs.readFileSync('dist/8BitBluff.tap')
 const s=JSON.parse(fs.readFileSync('tools/symbols.json'))
 const m=new Spectrum(tape),r=m.cpu.regs
 for(let i=0;i<65;i++)m.frame()

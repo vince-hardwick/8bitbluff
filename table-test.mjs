@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {playerFields,saveOffsets} from './tools/spectrum-test.mjs'
+import {checkTrim,controls,screenHash,playerFields,saveOffsets} from './tools/spectrum-test.mjs'
 import {best} from './tools/kev.js'
-const m=new Spectrum(fs.readFileSync('dist/HeadsUpHoldEm128K.tap'))
+const m=new Spectrum(fs.readFileSync('dist/8BitBluff.tap'))
 const s=JSON.parse(fs.readFileSync('tools/symbols.json'))
 const r=m.cpu.regs
 function run(n){while(n--)m.frame()}
@@ -27,6 +27,25 @@ function call(name,a=0,hl=0,de=0){
  m.tStateCount=0
  assert.equal(m.page,6)
  return r.a
+}
+// Independent RGB references from the approved header previews.
+checkTrim(screen)
+for(const [hand,small,big,hash] of [
+ [1,10,20,'a03f874c9c336e1ce2615af95048f6631038a6feffd3ef802eec9fa0474bbf79'],
+ [123,10,20,'4e3340d253d2fe8b8cc17449d475c50c1c57bb85ea7121a817215aa8ede31515'],
+ [65535,20000,20000,'677dbdea1cb8da85a63c93068e7e2d8ce436680df57d4fd553c9ed677d5c3958']
+]){
+ word(s.hand,hand);word(s.small,small);word(s.blind,big);call('draw')
+ assert.equal(screenHash(screen,256,8),hash)
+}
+const printed=controls(()=>({screen}))
+for(const hand of [9,10,99,100,999,1000,9999,10000,1]){
+ word(s.hand,hand);word(s.small,10);word(s.blind,20);call('draw')
+ const marker=166-6*String(hand).length
+ const column=x=>Array.from({length:8},(_,y)=>screen[y*256+(x>>3)]>>(7-x%8)&1).join('')
+ for(let x=128;x<marker;x++)assert.equal(column(x),'00000000')
+ printed.label(marker,0,'#')
+ printed.label(marker+8,0,hand)
 }
 function tile(bytes,x,y,data){
  const attr=6144+y*32+x,offset=(y&24)*256+(y&7)*32+x

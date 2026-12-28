@@ -64,8 +64,8 @@ void collection(u8 mode){
  for(u8 i=0;i<4;i++)for(u8 n=flags[i];n;n>>=1)count+=n&1;
  for(;;){
   clear();
-  at(0,0);sprite(RAINBOW,4,1);
-  at(4,0);sprite(mode==CABINET?CABINET_HEADER:LIST_HEADER,28,1);
+  brand();
+  at(16,0);sprite(mode==CABINET?CABINET_HEADER:LIST_HEADER,16,1);
   put(12,12,CYAN,lib.record.name);
   put(80,12,GOLD,pages[tab]);
   num(160,12,WHITE,tab+1);text("/4");

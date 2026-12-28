@@ -1,12 +1,12 @@
 # Development guide
 
-[Game overview](../README.md) · [Player’s guide](player-guide.md) · [Release checks](#release-checks) · [Native engine](#native-engine) · [Memory budget](#ram-budget-for-v35-and-v36) · [Save format](#single-player-save-format)
+[Game overview](../README.md) · [Player’s guide](player-guide.md) · [Release checks](#release-checks) · [Native engine](#native-engine) · [Memory budget](#ram-budget-for-v37) · [Save format](#single-player-save-format)
 
 ## Build and test
 
 ### Release checks
 
-Every branch push starts [Regression](https://github.com/vince-hardwick/heads-up-hold-em-128k/actions/workflows/regression.yml). GitHub rebuilds the game on Linux, checks the 8 KiB RAM reserve, runs the game tests and compares earlier releases. The rebuilt TAP, test symbols, browser emulator and licence file must match the commit. Open the failed step in the run log to see what changed.
+Every branch push starts [Regression](https://github.com/vince-hardwick/heads-up-hold-em-128k/actions/workflows/regression.yml). GitHub rebuilds the game on Linux, checks the 8 KiB RAM reserve, runs the game tests and compares earlier releases. The rebuilt distribution and test symbols must match the commit. Open the failed step in the run log to see what changed.
 
 1. Complete local testing and two independent reviews, one against project standards and one against the agreed specification. Push the candidate commit to `main` without a version tag.
 2. In **Actions → Regression**, choose **Run workflow** on `main`. This extended run includes the standard checks, every five-card hand, six- and seven-card rank patterns and the opening strategy comparisons.
@@ -27,9 +27,11 @@ npm run build
 npm test
 ```
 
-Serve `dist/` as static files. The emulator, tape, HTML, stylesheet and emulator licences ship together. The web build uses the same tape as a physical Spectrum. For a new release, update the version query in `dist/index.html` and `src/browser.js` together before rebuilding. The test harness uses symbols produced by the tape build and a reference scorer excluded from the web bundle. Tests cover both fonts at all eight horizontal offsets, both orientations of 10, all 7,462 hand values, seven-card comparisons, exact river totals, hidden information, live draw messages in screen RAM, keyboard play, keypad group transitions, payout frames for wins, folds, all-ins and splits, 10,368 frames of music including track changes, mute, resume and effects priority, saved records, bank flips and writes to the displayed ULA page.
+Serve `dist/` as static files. Keep the whole directory together. For the Spectrum download, distribute `8BitBluff.tap` with [the companion file](../dist/licenses.txt). It includes credits, the freeware terms, both MIT notices and the SDCC library sources with their licences and build instructions. The web build uses the same tape as a physical Spectrum. For a new release, update the version query in `dist/index.html` and `src/browser.js` together before rebuilding. The test harness uses symbols produced by the tape build and a reference scorer excluded from the web bundle. Tests cover both fonts at all eight horizontal offsets, both orientations of 10, all 7,462 hand values, seven-card comparisons, exact river totals, hidden information, live draw messages in screen RAM, keyboard play, keypad group transitions, payout frames for wins, folds, all-ins and splits, 10,368 frames of music including track changes, mute, resume and effects priority, saved records, bank flips and writes to the displayed ULA page.
 
-`title-test.mjs` checks the loading strip between blocks, the moving highlight, each chip glint, exact restoration, repetition and immediate keyboard response. The comparison suite checks the ready picture, a saved profile, 480 frames of title music and animation, payouts and competition results against v34. It accounts for the Resume and Title labels and checks all four cabinet pages with every award locked and every award earned.
+`package-test.mjs` requires the native build first. It checks the distribution against the linked objects in `build/game.map`, the installed emulator licences and the checksum of the SDCC 4.5.0 sources. It also tests four damaged copies in memory. For a toolchain change, compare the rebuilt objects with the linked Z80 library before replacing `tools/sdcc-4.5.0.txt` or updating its checksum. The sources come from the SDCC distribution with LF line endings.
+
+`title-test.mjs` checks the loading strip between blocks, the moving highlight, each chip glint, exact restoration, repetition and immediate keyboard response. The comparison suite checks the ready picture, a saved profile, 480 frames of title music and animation, payouts and competition results against v36. It accounts for the Resume and Title labels and checks all four cabinet pages with every award locked and every award earned.
 
 `sound-test.mjs` checks the AY output against the visible card, chip and celebration frames. It covers variations, match and trophy fanfares, exclusions, return visits, muted effects and uninterrupted melody and bass.
 
@@ -68,7 +70,7 @@ The event and League suites capture the trophy pictures on the emulated display.
 The [release checks](#release-checks) require both tests below on GitHub. You can also run them locally against the actual Z80 tape.
 
 - `npm run test:exhaustive` scores all 2,598,960 five-card combinations and 107,068 six- and seven-card cases against an independent scorer. The latter cover every legal rank multiset with mixed suits, plus a flush variant where possible.
-- `npm run test:compare` uses v16, v24 and v26 through v34 from local Git history. It compares v34 and the current game over 12 controlled payouts, seven competition results and 48 computer decisions. It checks hidden cards on folds, pictures, timings, chip balances and the equivalent fields in both records. Only the tests read four-player records. Earlier releases provide additional checks for the original playlist over 10,368 frames, the title artwork, menus, achievements, celebrations and trophies. The suite also compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
+- `npm run test:compare` uses v16, v24 and v26 through v34 and v36 from local Git history. It compares v36 and the current game over 12 controlled payouts, seven competition results and 48 computer decisions. It checks hidden cards on folds, pictures, timings, chip balances and the equivalent fields in both records. Only the tests read four-player records. Earlier releases provide additional checks for the original playlist over 10,368 frames, the title artwork, menus, achievements, celebrations and trophies. The suite also compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
 
 After building the tape, run `npm run test:compare -- --openings` with the v20 tag available. This compares the opening decision routine for one fixed seed per class at each level against the full counts, with no betting history. These are mean absolute errors in percentage points before deliberate judgement errors, and mean emulated times without interrupts. The thinking pose still lasts at least 22 frames (about 440 ms).
 
@@ -109,7 +111,7 @@ Pasmo assembles the bootstrap, keyboard, AY interrupt service, paging, random ge
 | 2 | Fixed upper program code, playlist, two additional scores and the current unpacked tune, state, card masks, IM 2 vectors and stack |
 | 5 | Standard ULA picture, scratch and saved records, bootstrap and lower program code |
 | 6 | Events, all-in display, table key strip, fonts, text renderer, sprites and their backing store, Setup and showdown text |
-| 7 | Shadow ULA picture, hand evaluator, Help tabs, packed pictures and music, title animation at FB00h |
+| 7 | Shadow ULA picture, hand evaluator, Help tabs, packed pictures and music, title animation at FC00h |
 
 ### Hand scoring
 
@@ -123,7 +125,7 @@ The code at DD00h in bank 7 shares the card index at BB00h in fixed RAM with the
 
 The tape loads a standard 6,912-byte SCREEN$ before the machine code. The loader updates the footer after the main program and each of eight bank blocks. The complete strip stays visible while the game unpacks the ready title with its controls. Returning to the title skips the loader.
 
-The packed table and ready title sit together in bank 7 from E500h and occupy 547 and 4,146 bytes respectively. At build time `tools/pictures.js` chooses literal runs or copies of previously decoded bytes. On the Z80, each group uses up to 64 consecutive LDI instructions to write directly into the hidden picture. No separate unpacking buffer is needed.
+The packed table and ready title sit together in bank 7 from E500h and occupy 550 and 4,251 bytes respectively. At build time `tools/pictures.js` chooses literal runs or copies of previously decoded bytes. On the Z80, each group uses up to 64 consecutive LDI instructions to write directly into the hidden picture. No separate unpacking buffer is needed.
 
 The tape builder checks all ten example hands with the independent reference scorer. Help uses 256 bytes at E000h followed by two 512-byte tabs at E100h and E300h in bank 7. The game copies the selected tab to 5B80h before restoring the font bank. The odds counters and sample pool survive the switch. The all-in display can also reuse 88 bytes of this buffer for 44 possible river cards and their outcomes.
 
@@ -137,7 +139,7 @@ The Spectrum stores eight by eight pixels of ink and paper colours in one attrib
 
 The native game records a hand once, immediately after settlement. Reopening a result cannot award chips or count a win again. Every chip belongs to one of the two players at this point. Storing just your balance in a two-byte slot lets the game recover the other stack by subtraction. The 4,096-byte buffer reuses the oldest slot when full. Only the start and the settled results go into the graph. No cards or live bets are needed.
 
-On opening the graph, fixed code copies the fonts, text routine and header art from bank 6 to bank 0 through the hidden screen. This keeps the existing lettering without adding another copy to the tape. Moving within a page redraws only the changed columns and balances before flipping the screen. It took six frames (about 120 ms) to move one hand in the browser emulator on both a short and a full page.
+On opening the graph, fixed code copies the fonts and text routine from bank 6 to bank 0 through the hidden screen. This keeps the existing lettering without adding another copy to the tape. Moving within a page redraws only the changed columns and balances before flipping the screen. It took six frames (about 120 ms) to move one hand in the browser emulator on both a short and a full page.
 
 ### Next-card analysis
 
@@ -151,7 +153,7 @@ The Spectrum's 50 Hz interrupt counts down the decision in game frames. The seco
 
 The odds calculation checks the keyboard and clock between samples. After the initial estimate, a timed batch can run for up to 144 samples. A change of second ends the batch early so the clock and odds can share a screen update. Between updates the game can redraw just the four clock cells.
 
-The linker places the code from `native/views.c` and `native/outs.c` together in the VIEWS section. The build checks that the combined code fits below DB00h. On the first visit to one of these screens, fixed code copies the fonts, text renderer and header from bank 6. Later visits reuse that copy. Fixed code also fetches portraits from bank 6 and Help text from bank 7 before returning to bank 4.
+The linker places the code from `native/views.c` and `native/outs.c` together in the VIEWS section. The build checks that the combined code fits below DB00h. On the first visit to one of these screens, fixed code copies the fonts and text renderer from bank 6. Later visits reuse that copy. Fixed code also fetches portraits from bank 6 and Help text from bank 7 before returning to bank 4.
 
 ### League storage
 
@@ -163,7 +165,7 @@ The season uses ten bytes. One byte each stores the number of completed rounds, 
 
 `native/achievements.c` shares the PROGRESS section in bank 4 with League. The checklist uses four bytes, one per page. Each bit represents one row, starting with the lowest bit. The game sets bits at payout. Comparing the bits before and after payout identifies new awards. The highlights last for the current result. The saved game retains eligibility for Expert wins, beating a rival and making a comeback.
 
-`native/collection.c` draws both views from the same saved bits and requirements. The cabinet adds no save fields. At build time, `tools/cabinet.mjs` draws each 32 by 32 pixel award in 16 tiles. Each tile stores its own colour and an index into 199 shared eight-byte patterns. The game expands one award at a time. Eight awards share one locked silhouette. Two tape blocks carry the artwork and display code. Bank 3 shares memory access with the Spectrum display, so the build prepares the header and footer strips in advance to save time drawing letters. On the first visit, the game copies the fonts, text renderer and rainbow into the space between the two blocks via the hidden screen. It copies directly from bank 6 after a hand or from bank 4 in Records.
+`native/collection.c` draws both views from the same saved bits and requirements. The cabinet adds no save fields. At build time, `tools/cabinet.mjs` draws each 32 by 32 pixel award in 16 tiles. Each tile stores its own colour and an index into 199 shared eight-byte patterns. The game expands one award at a time. Eight awards share one locked silhouette. Two tape blocks carry the artwork and display code. Bank 3 shares memory access with the Spectrum display, so the build prepares the header and footer strips in advance to save time drawing letters. On the first visit, the game copies the fonts and text renderer into the space between the two blocks via the hidden screen. It copies directly from bank 6 after a hand or from bank 4 in Records.
 
 ### Trophy animation
 
@@ -171,34 +173,32 @@ The season uses ten bytes. One byte each stores the number of completed rounds, 
 
 The presentation shares the cabinet’s fonts and screen switching in bank 3. The last picture stays visible while the game draws the result. At 50 frames per second the ceremony was visible for 101 frames on event wins and 105 on League titles, including this final redraw.
 
-### RAM budget for v35 and v36
+### RAM budget for v37
 
 The tape builder measures free space in bytes. It excludes the stack, display buffers, interrupt vectors and holes inside lookup tables.
 
-| Region | v34 | v35 and v36 |
-| --- | ---: | ---: |
-| Bank 0 | 3,585 | 470 |
-| Bank 3 | 1,216 | 3,556 |
-| Bank 4 | 1,480 | 1,343 |
-| Fixed program | 262 | 383 |
-| Opponents, match code and effects | 717 | 939 |
-| Events | 103 | 356 |
-| Setup and showdown | 227 | 227 |
-| Space beside banked tables and pictures | 1,028 | 1,028 |
-| Smaller gaps and reserved format padding | 646 | 604 |
-| **Total spare** | **9,264** | **8,906** |
+| Region | Spare bytes in v37 |
+| --- | ---: |
+| Bank 0 | 470 |
+| Bank 3 | 3,785 |
+| Bank 4 | 1,343 |
+| Fixed program | 263 |
+| Opponents, match code and effects | 939 |
+| Events | 356 |
+| Setup and showdown | 227 |
+| Space beside banked tables and pictures | 847 |
+| Smaller gaps and reserved format padding | 604 |
+| **Total spare** | **8,834** |
 
-The saved game takes 38 bytes beside the personal record, leaving 333 bytes there. Sharing award patterns recovers 2,340 bytes after accounting for the drawing code. The overall cost of v35 is 358 bytes.
+The first eight rows account for 8,230 spare bytes. The Z80 maps one bank into the upper 16 KiB at a time. Bank 0 has 158 bytes free below the drawing resources and 312 bytes above. The loader moves the resume code above those resources before the first deal. It travels in the same block as the graph code so the tape needs no extra block or padding.
 
-The first eight rows account for 8,302 spare bytes. The Z80 maps one bank into the upper 16 KiB at a time. Bank 0 has 158 bytes free below the drawing resources and 312 bytes above. The loader moves the resume code above those resources before the first deal. It travels in the same block as the graph code so the tape needs no extra block or padding.
-
-The rainbow now follows the text renderer. Banks 0, 3 and 4 stop copying there, leaving the chip tiles, small cup and card backs in bank 6. This saves 412 bytes in each bank and can bring up the first trophy picture one frame sooner.
+The gold header is available in fixed RAM for menus and in the table template for play. The shared drawing area still ends at E263h, keeping the resume code in place. The last 36 bytes of that area stay reserved.
 
 Until the hands are revealed each seat can use only its own two cards and the public board. The physical deck count is 48 minus the board size. The unseen set includes the two unknown hole cards. There are no burns. On the flop and turn the live estimate refines in batches until the player acts or 16,384 deals are sampled. On the river, a shuffled ring of 45 cards with offsets 1 through 22 covers all 990 unordered pairs once, without favouring low ranks in the early samples. With both hands exposed on the turn the 44 possible rivers are enumerated exactly. Other earlier all-in estimates use sampling. Percentages are rounded, and a draw completing need not win.
 
 ## Single-player save format
 
-The browser stores the 179 bytes beginning at 5E00h under `poker128k.player.v2`. The game owns the record. All two-byte values store the low byte first.
+The browser stores the 179 bytes beginning at 5E00h under `8bitbluff.player.v2`. The game owns the record. All two-byte values store the low byte first.
 
 | Byte offsets | Contents |
 | --- | --- |
@@ -219,7 +219,7 @@ The browser stores the 179 bytes beginning at 5E00h under `poker128k.player.v2`.
 | 165–176 | Completed hands, wins by each side, splits, showdowns and biggest pot |
 | 177–178 | End marker A136h |
 
-A portable data TAP is 207 bytes. The first block is a standard CODE header named `HOLD DATA` with a declared length of 182 bytes and address 8000h. The second block contains format version 2, the two-byte length 179 and the record above. Each TAP block has a two-byte length, a flag, its payload and a checksum. The loader always reads into temporary storage and never executes the file or uses its address as a destination.
+A portable data TAP is 207 bytes. The first block is a standard CODE header named `BLUFF DATA` with a declared length of 182 bytes and address 8000h. The second block contains format version 2, the two-byte length 179 and the record above. Each TAP block has a two-byte length, a flag, its payload and a checksum. The loader always reads into temporary storage and never executes the file or uses its address as a destination.
 
 The Z80 prepares both payloads in the idle simulation buffer at 5B80h. The browser supplies the TAP framing and checks both blocks before passing them to the game. On the Spectrum the ROM supplies the checksums and cassette signals. The transfer code bypasses the ROM’s return to BASIC on a break so the player can stop a transfer safely. Both routes check the header, version, size, markers, settings and record fields before showing the preview. Lifetime statistics use 16-bit counters. The loader checks the totals using the same arithmetic, including a hand count that rolls over at 65,536. Browser saves wait for payout calculations to finish. Only a confirmed load copies the staged record into the live 179 bytes.
 
@@ -243,7 +243,7 @@ After scoring, `selectFive` matches each of the five ordered ranks to an unused 
 
 `native/celebrate.c` uses the same selection and ordered ranks to change only the border colours of the relevant cards. This keeps a duplicate rank in the wrong suit out of a straight flush. The royal flush saves eight cells of the table rail on the stack, then restores their pixels and colours before payout. Bank 0 has room for the animation and already supports displaying a frame and switching back to its own code. Only the short check and call need fixed memory.
 
-Each chip tower uses five pairs of graphic tiles from E268h, just beyond the rainbow. In `native/chips.c`, five steps of binary division compute a stack's share of the starting total on a 32-step scale. Doubling a remainder smaller than 19,998 fits in 16 bits, so no wide multiply is needed.
+Each chip tower uses five pairs of graphic tiles from E268h. In `native/chips.c`, five steps of binary division compute a stack's share of the starting total on a 32-step scale. Doubling a remainder smaller than 19,998 fits in 16 bits, so no wide multiply is needed.
 
 One attribute byte controls all 64 pixels in each 8 by 8 cell. All artwork is encoded into legal Spectrum cells before it enters the tape. A moving sprite saves the eight scanlines and the attribute of every cell it covers. Restoring those cells removes the sprite without leaving recoloured neighbours. During a split, each chip sprite uses its own 18-byte patch in the buffer normally used by a flying card. The Z80 prepares both positions before each screen swap so both shares travel in the same frame. During edits, the ULA shows bank 7. At a frame interrupt the complete bank 5 picture becomes visible while it is copied to 7. A later interrupt selects 7 again. An interrupted copy can never show through.
 
@@ -251,7 +251,7 @@ The browser has a dedicated Z80 and RAM/port model, with a fast loader for the s
 
 The byte at 5B13h identifies the current keyboard group. Bit 6 adds the Outs button to an eligible table prompt. The web keypad mirrors that group and feeds taps through the same keyboard matrix as physical keys. Letter and number taps wait for the preceding key to be consumed by the interrupt handler. The game only writes the group byte, except to re-use its own setting during live odds. It never requires a response from a browser.
 
-The title uses the same 6,912-byte ULA format as gameplay. Its illustration uses solid inks on black, with a two-colour exception for the heart. The build step draws the lettering at native resolution and corrects mixed-colour cells at contact points between objects. The packed background in bank 7 supplies the table rail and dividers. The status bands, labels and action keys are drawn in Z80 code.
+The title uses the same 6,912-byte ULA format as gameplay. Its illustration uses solid inks on black, with a two-colour exception for the heart. The build takes the top 40 rows from `art/branding.scr` and uses the next eight for the table and menu headers. It retains the illustration from `art/load.png` and corrects mixed-colour cells at contact points between objects. The packed background in bank 7 supplies the table rail and dividers. The status bands, labels and action keys are drawn in Z80 code.
 
 ## Sound effects and music
 

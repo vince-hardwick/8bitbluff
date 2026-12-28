@@ -5,7 +5,7 @@ import {Spectrum} from './src/machine.js'
 import {playerFields,saveOffsets,controls,stageRiverCall} from './tools/spectrum-test.mjs'
 import {best} from './tools/kev.js'
 
-const tape=readFileSync('dist/HeadsUpHoldEm128K.tap')
+const tape=readFileSync('dist/8BitBluff.tap')
 const s=JSON.parse(readFileSync('tools/symbols.json'))
 const start=saveOffsets.earned,enter='\r'
 let m

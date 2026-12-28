@@ -170,7 +170,7 @@ viewsPage:
         jr copyArt
 collectionPage:
         ld a,01bh
-; Stop after the rainbow. Only the table bank needs chip and card sprites.
+; Keep the shared drawing area below the resume code. Only the table bank needs chip and card sprites.
 sharedArt equ 0e264h-0db00h
 copyArt:
         push af

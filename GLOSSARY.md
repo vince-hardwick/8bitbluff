@@ -1,4 +1,4 @@
-# Heads Up Hold 'Em 128K
+# 8-Bit Bluff
 
 Two players compete for a pot of virtual chips. The game treats hidden cards as unknown until they are revealed.
 

@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import {Spectrum} from './src/machine.js'
 import {playerFields,controls} from './tools/spectrum-test.mjs'
 
-const tape=fs.readFileSync('dist/HeadsUpHoldEm128K.tap')
+const tape=fs.readFileSync('dist/8BitBluff.tap')
 let m=new Spectrum(tape)
 const {hit,until,label}=controls(()=>m)
 until(1)

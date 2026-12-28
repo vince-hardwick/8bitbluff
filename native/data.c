@@ -11,7 +11,7 @@ typedef struct {
  Library player;
 } Transfer;
 static __at(0x5b80) Transfer data;
-static const u8 header[]={3,'H','O','L','D',' ','D','A','T','A',' ',182,0,0,128,0,128};
+static const u8 header[]={3,'B','L','U','F','F',' ','D','A','T','A',182,0,0,128,0,128};
 static void prepare(void){
  copy(data.header,header,sizeof(header));
  data.version=2;

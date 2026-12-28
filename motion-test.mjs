@@ -6,7 +6,7 @@ import {Spectrum} from './src/machine.js'
 import {best} from './tools/kev.js'
 import {playerFields,saveOffsets,parseCards,stageRiverCall} from './tools/spectrum-test.mjs'
 const s=JSON.parse(fs.readFileSync('tools/symbols.json'))
-const tape=fs.readFileSync('dist/HeadsUpHoldEm128K.tap')
+const tape=fs.readFileSync('dist/8BitBluff.tap')
 let m,frames
 const read=a=>m.readMemory(a)
 const put=(a,n)=>{m.writeMemory(a,n&255);m.writeMemory(a+1,n>>8)}

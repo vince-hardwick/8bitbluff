@@ -19,7 +19,7 @@ void colourTable(u8 theme,u8 dealt){
  // Cache these bytes before the loops. SDCC can otherwise advance
  // the struct pointer on each iteration of the two divider writes.
  u8 x,y,trim=f->trim,rule=f->rule,cloth=f->cloth;
- for(x=4;x<32;x++)a[x]=theme==MONOCHROME?56:f->band+(a[x]==14?6:7);
+ for(x=17;x<32;x++)a[x]=theme==MONOCHROME?56:f->band+(a[x]==14?6:7);
  for(x=0;x<32;x++){
   a[x+16*32]=a[x+22*32]=rule;
  }

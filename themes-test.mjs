@@ -1,9 +1,9 @@
-import {saveOffsets} from './tools/spectrum-test.mjs'
+import {saveOffsets,checkTrim} from './tools/spectrum-test.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Spectrum} from './src/machine.js'
 
-const tape=readFileSync('dist/HeadsUpHoldEm128K.tap')
+const tape=readFileSync('dist/8BitBluff.tap')
 const symbols=JSON.parse(readFileSync('tools/symbols.json'))
 const FELT=saveOffsets.theme
 function boot(save){
@@ -25,6 +25,7 @@ function hit(key,mode){
 const attr=(x,y)=>m.screen[6144+32*y+x]
 // Read the actual ULA colour cells, including both dividers end to end.
 function check(t){
+ checkTrim(m.screen)
  const rail=[4,69,70,70,71][t], rule=[1,5,2,3,7][t]
  if(t){
   for(const y of [16,22])for(let x=0;x<32;x++)assert.equal(attr(x,y),rule)

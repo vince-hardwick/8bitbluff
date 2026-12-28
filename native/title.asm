@@ -1,6 +1,6 @@
 ; Called in bank 7 with the shadow screen visible. Each step takes
 ; two frames. Keep scanning the keyboard and playing AY on every halt.
-        org 0fb00h
+        org 0fc00h
 mapram  equ 06052h
 key     equ 05b02h
         ld (phase),a
@@ -29,21 +29,16 @@ still:  halt
         ret
 phase:  db 0
 
-; Restore the logo's white and cyan inks. A white centre between
-; gold edges follows the slant of the type, clipped at either edge.
+; Restore the original three attribute rows before each sweep.
 draw:   ld a,(phase)
         cp 40
         jr nc,glint
-        ld h,d
-        ld l,0
-        ld b,64
-white:  ld (hl),71
-        inc l
-        djnz white
-        ld b,32
-cyan:   ld (hl),69
-        inc l
-        djnz cyan
+        push de
+        ld e,0
+        ld hl,inks
+        ld bc,96
+        ldir
+        pop de
         ld a,(phase)
         dec a
         ld e,0
@@ -108,4 +103,5 @@ row:    inc hl
         djnz row
         ret
 sizes:  db 10,20,30,40,40,30,20,10,0,0,0
+inks:   incbin "build/title-inks.bin"
 stacks: incbin "build/glints.bin"

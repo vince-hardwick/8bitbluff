@@ -1,10 +1,10 @@
-// Serve only the five files shipped with the game, on the loopback interface.
+// Serve only the files shipped with the game, on the loopback interface.
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 const types=new Map([
  ['index.html','text/html; charset=utf-8'], ['screen.css','text/css'],
- ['emulator.js','text/javascript'], ['HeadsUpHoldEm128K.tap','application/octet-stream'],
- ['licenses.txt','text/plain; charset=utf-8']
+ ['emulator.js','text/javascript'], ['8BitBluff.tap','application/octet-stream'],
+ ['chip.png','image/png'], ['licenses.txt','text/plain; charset=utf-8']
 ])
 const port=Number(process.env.PORT||8080)
 createServer(async(req,res)=>{

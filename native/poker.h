@@ -40,7 +40,6 @@ enum { BUSY, TITLE, PLAY, SIZE, NUMERIC, SETUP, NAME, RECORDS, CONFIRM, AGAIN, T
 #define clear() proc(0x6055)
 #define paint(c) send(0x604c,(c))
 #define at(x,y) (dest=0x5800+(x)+32*(y))
-#define RAINBOW 0xe240
 #define fill() proc(0x6061)
 #define min(a,b) ((a)<(b)?(a):(b))
 #define max(a,b) ((a)>(b)?(a):(b))
@@ -136,6 +135,7 @@ void number(u16 n);
 void space(void);
 void bar(u8 y,u8 a);
 void centred(u8 y,const char *s,u8 a);
+void brand(void);
 void head(const char *s);
 void rule(u8 y);
 void pile(u16 value,u8 bottom,u8 colour);

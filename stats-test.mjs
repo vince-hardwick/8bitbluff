@@ -5,7 +5,7 @@ import {faces} from './tools/tiles.js'
 import {best} from './tools/kev.js'
 import {checkedFlop,replayDeal} from './tools/spectrum-test.mjs'
 
-const tape=readFileSync('dist/HeadsUpHoldEm128K.tap')
+const tape=readFileSync('dist/8BitBluff.tap')
 const s=JSON.parse(readFileSync('tools/symbols.json'))
 let m=new Spectrum(tape)
 const panel=()=>m.readMemory(0x5b13)

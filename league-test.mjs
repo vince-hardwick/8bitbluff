@@ -7,7 +7,7 @@ import {playerFields,saveOffsets,controls,stageMatchPoint,awards,allRivals,leagu
 import {faces} from './tools/tiles.js'
 import {best} from './tools/kev.js'
 
-const tape=readFileSync('dist/HeadsUpHoldEm128K.tap')
+const tape=readFileSync('dist/8BitBluff.tap')
 const names=['REX','ACE','RUBY','DUKE','PEARL','SPIKE','TESS','IVY','YOU']
 const enter='\r',intro=42,table=43,fixtures=44
 const seasonStart=saveOffsets.season,seasonBytes=10,resultStart=seasonStart+3

@@ -3,6 +3,28 @@
 import assert from 'node:assert/strict'
 import {faces} from './tiles.js'
 import {best} from './kev.js'
+import {createHash} from 'node:crypto'
+
+// Approved gold chip crop B from Issue #1, independent of the artwork file.
+export function checkTrim(screen){
+ assert.equal(screenHash(screen,136,8),'ed09de6dad069b0220b84632f0853c48c2f82f9942ebbb8289ee1607398fcc7d')
+}
+
+// Hash displayed RGB pixels in scan order, independent of how the TAP packs its art.
+export function screenHash(screen,width,height){
+ const hash=createHash('sha256')
+ const line=Buffer.alloc(width*3)
+ for(let y=0;y<height;y++){
+  for(let x=0;x<width;x++){
+   const a=screen[6144+(y>>3)*32+(x>>3)]
+   const c=screen[raster(x,y)]&(128>>(x&7))?a:a>>3
+   const v=a&64?255:205
+   line[3*x]=c&2?v:0;line[3*x+1]=c&4?v:0;line[3*x+2]=c&1?v:0
+  }
+  hash.update(line)
+ }
+ return hash.digest('hex')
+}
 
 // Published single-player save offsets and milestones, independent of the linker.
 export const saveOffsets={opponent:20,theme:21,record:22,reads:99,events:107,timer:123,season:124,earned:134,track:138,game:139,end:177}
