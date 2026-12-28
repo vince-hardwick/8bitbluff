@@ -136,7 +136,7 @@ u8 eventMenu(void){
   menu();swap();
   u8 k=get(EVENTS);
   if(k==' ')return 0;
-  if(k=='9'){if(leagueMenu())return 1;continue;}
+  if(k=='9'){if(leagueMenu(0))return 1;continue;}
   if(k<'1'||k>'8')continue;
   u8 id=k-'0';
   configureEvent(id,0);
@@ -190,6 +190,7 @@ void eventResult(void){
   }
  }else{
   u8 k;
+  if(!winner)presentTrophy(id,0);
   results:
   head("RESULTS");
   if(!winner)trophy();else portrait(eventCfg.villain,14,1);
@@ -210,6 +211,7 @@ void eventResult(void){
   put(106,145,SMALL|GOLD,"EVENT WINS ");number(lib.awards[cfg.player][id-1]);
   primary(winner?" ENTER  RETRY ":" ENTER  REPLAY ","SPACE  MODES");
   centred(177,"G GRAPH",SMALL|CYAN);swap();
+  endPresentation();
   do{k=get(EVENT_END);}while(k!=13&&k!=' '&&k!='G');
   if(k=='G'){showStats();goto results;}
   if(k==' '){leaveEvent();return;}

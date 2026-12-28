@@ -66,6 +66,43 @@ export function replayDeal(m,seed){
 }
 
 export const raster=(x,y)=>((y&192)<<5)|((y&7)<<8)|((y&56)<<2)|(x>>3)
+
+// Capture complete pictures as they become visible, including the
+// frames spent drawing the next one behind the displayed screen.
+export function presentation(m,advance){
+ const saved=m.saved.slice(),images=[]
+ const io=m.writePort,frame=m.frame
+ let ticks=0
+ m.frame=()=>{frame.call(m);ticks++}
+ m.writePort=(p,v)=>{
+  const before=m.ula
+  io.call(m,p,v)
+  if(before!==m.ula&&m.ula===5){
+   assert.equal(m.banks[5][0x1b13],0)
+   images.push({screen:m.screen.slice(),ticks})
+  }
+ }
+ try{advance()}finally{m.writePort=io;m.frame=frame}
+ assert.deepEqual(m.saved,saved,'viewing the result changed the profile')
+ const end=images.pop()
+ assert.deepEqual(end.screen,m.screen)
+ if(images.length){
+  const duration=end.ticks-images[0].ticks
+  assert(duration>=95&&duration<=105,'presentation lasted '+duration+' frames')
+  console.log('Trophy visible for',duration,'frames')
+ }
+ return images
+}
+export function checkTrophy(images,event,caption,player='SEAT 1'){
+ assert(images.length>0,'missing presentation for '+event)
+ for(const frame of images){
+  const {label}=controls(()=>frame)
+  for(const [y,text] of [[18,event],[152,caption],[168,player]]){
+   const width=[...text].reduce((n,ch)=>n+faces[0][(ch.charCodeAt(0)-32)*8],0)
+   label(128-(width>>1),y,text)
+  }
+ }
+}
 export function controls(current){
  function until(mode,limit=360){
   const m=current(),prompts=Array.isArray(mode)?mode:[mode]

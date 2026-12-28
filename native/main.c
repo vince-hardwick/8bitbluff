@@ -688,16 +688,31 @@ static void prepareViews(void){
 }
 // The first visit copies the drawing resources directly from the
 // caller's bank (4 in Records, 6 after a hand) into bank 3.
-void openCollection(u8 player,u8 mode,u8 returnBank){
+static void prepareCollection(void){
  static u8 ready;
  if(!ready){proc(0x6076);ready=1;}
  else page(3);
+}
+void openCollection(u8 player,u8 mode,u8 returnBank){
+ prepareCollection();
  collection(player,mode);
  page(returnBank);
 }
-u8 leagueMenu(void){
+static u8 presenting;
+void presentTrophy(u8 id,u8 shared){
+ presenting=1;
+ prepareCollection();
+ trophyScreen(id,shared);
+ page(id==LEAGUE?4:6);
+}
+// The trophy stays visible while the game draws Results behind it.
+// Discard early input only once that next picture is on screen.
+void endPresentation(void){
+ if(presenting){key=0;presenting=0;}
+}
+u8 leagueMenu(u8 fromMatch){
  prepareViews();
- u8 play=league();
+ u8 play=league(fromMatch);
  page(6);
  return play;
 }
@@ -707,9 +722,10 @@ static void openView(void (*drawView)(void)){
  page(6);
 }
 static void returnToLeague(void){
+ u8 fromMatch=finished;
  playing=finished=eventId=roundIndex=0;
  copy((u8*)&choice,(u8*)&cfg,sizeof(Config));
- if(!leagueMenu()&&!eventMenu())settings();
+ if(!leagueMenu(fromMatch)&&!eventMenu())settings();
 }
 static void pauseLeagueMatch(void){
  for(;;){

@@ -203,8 +203,8 @@ extern u8 temp[7];
 u16 outScore(u8 n);
 u8 identifyOuts(void);
 void showOuts(void);
-u8 leagueMenu(void);
-u8 league(void);
+u8 leagueMenu(u8 fromMatch);
+u8 league(u8 fromMatch);
 u8 leaguePause(void);
 void leagueResult(void);
 u8 defeatedLeagueRivals(u8 player);
@@ -213,6 +213,9 @@ void earnAchievements(void);
 // Bank 3. Share the same catalogue and status in both display modes.
 extern u8 fresh[4];
 void openCollection(u8 player,u8 mode,u8 returnBank);
+void presentTrophy(u8 id,u8 shared);
+void endPresentation(void);
+void trophyScreen(u8 id,u8 shared);
 void collection(u8 player,u8 mode);
 #define collectionFlip() proc(0x6079)
 extern u8 sameRival,lowStack,firstNewPage;

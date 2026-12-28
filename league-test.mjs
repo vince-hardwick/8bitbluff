@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {controls,stageMatchPoint,awards,allRivals,leagueTitle} from './tools/spectrum-test.mjs'
+import {controls,stageMatchPoint,awards,allRivals,leagueTitle,presentation,checkTrophy,replayDeal} from './tools/spectrum-test.mjs'
 import {faces} from './tools/tiles.js'
 import {best} from './tools/kev.js'
 
@@ -203,7 +203,11 @@ let byeTime
 for(let round=1;round<9;round++){
  const save=m.saved.slice()
  const {results,frames}=resolve(round,true)
- if(rival(round))hit(' ',round===8?final:byes[round+1]==='YOU'?bye:table)
+ if(rival(round)){
+  const images=presentation(m,()=>hit(' ',round===8?final:byes[round+1]==='YOU'?bye:table))
+  if(round===8)checkTrophy(images,'LEAGUE','CHAMPION')
+  else assert.equal(images.length,0)
+ }
  else{
   assert.deepEqual(m.saved.slice(0,seasonStart),save.slice(0,seasonStart))
   assert.deepEqual(m.saved.slice(awards.hands),save.slice(awards.hands),'No achievements on a bye')
@@ -220,12 +224,13 @@ assert.equal(champion[awards.rivals],255)
 assert.equal(champion[awards.milestones]&(allRivals|leagueTitle),allRivals|leagueTitle,'All rivals and League title')
 assert.equal(champion[awards.events],0,'League is separate from the eight events')
 boot(champion)
-open(final)
+hit('G',21)
+assert.equal(presentation(m,()=>hit('9',final)).length,0,'saved result must not replay')
 label(88,16,'TITLES 1',1)
 label(40,40,'YOU')
 hit('F',fixtures)
 label(16,16,'ROUND 9/9')
-hit(' ',final)
+assert.equal(presentation(m,()=>hit(' ',final)).length,0,'return from fixtures')
 assert.deepEqual(m.saved,champion)
 console.log('All nine tables checked, 28 CPU fixtures,',deals,'showdowns including',splits,'splits, bye frames',byeTime)
 
@@ -272,6 +277,27 @@ for(let i=0;i<9;i++){
 }
 assert.deepEqual(m.saved,tied)
 console.log('Fully tied table shares first place without duplicating titles on load')
+
+// Eight completed rounds, then the same final deal and CPU fixtures.
+// After a loss, Ace and YOU share five wins and two head-to-head wins.
+// After a win in the second season, only Rex, Ace and Ruby share first.
+for(const [results,win,title] of [
+ [[55,149,255,208],false,'SHARED TITLE'],
+ [[221,77,192,235],true,null],
+ [[172,232,113,118],false,'CHAMPION']
+]){
+ const last=fresh.slice()
+ last.set([8,2,0,...results],seasonStart)
+ boot(last);open(table)
+ replayDeal(m,[1,2,3,4]);hit(enter,33)
+ stageMatchPoint(m,s,win);hit('C',matchDone)
+ assert.equal(m.saved[resultStart+4],win?10:2)
+ assert.equal(m.saved[seasonStart+8],Number(!!title))
+ const ceremony=presentation(m,()=>hit(' ',final))
+ if(title)checkTrophy(ceremony,'LEAGUE',title)
+ else assert.equal(ceremony.length,0,'a CPU-only title must not celebrate')
+}
+console.log('Shared and sole titles after losing the final fixture, and CPU-only shared first passed')
 
 boot(fresh)
 open(table)

@@ -1,11 +1,11 @@
-// Optional cross-release check. Run from a clone containing v16 and v24 through v27.
+// Optional cross-release check. Run from a clone containing v16 and v24 through v28.
 // Both games execute in the same emulator with the same deterministic inputs.
 import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {Spectrum,FRAME} from './src/machine.js'
 import {best} from './tools/kev.js'
-import {parseCards,raster,replayDeal,stageRiverCall,stageMatchPoint,winChipAndChair} from './tools/spectrum-test.mjs'
+import {parseCards,presentation,raster,replayDeal,stageRiverCall,stageMatchPoint,winChipAndChair} from './tools/spectrum-test.mjs'
 const baseline='v16'
 const prior=path=>execFileSync('git',['show',baseline+':'+path])
 const current=path=>fs.readFileSync(path)
@@ -214,6 +214,42 @@ for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
   now.images.splice(old.images.length-9,extra)
  }else assert.equal(added,0,name)
  for(const [i,image] of old.images.entries())assert(image.every((b,j)=>now.images[i][j]===b),name+' frame '+i)
+}
+// Start from the same v28 profile. The winning hand, saved result and
+// picture after the presentation must match the original tape exactly.
+const v28=path=>execFileSync('git',['show','v28:'+path])
+const priorProfile=boot(v28,withAwards).m.saved.slice()
+const finals=[v28,current].map(read=>{
+ const bytes=read(tap),symbols=JSON.parse(read('tools/symbols.json'))
+ return (id,win,results)=>{
+  const profile=priorProfile.slice()
+  if(results)profile.set([8,2,0,...results],430)
+  const {m,wait,frames}=boot(()=>bytes,profile)
+  // Restoring an unfinished season also credits earlier rival wins.
+  const restored=m.saved.slice()
+  wait('G',21);wait(id,results?43:22)
+  replayDeal(m,[1,2,3,4])
+  wait('\r',id==='6'?26:33)
+  stageMatchPoint(m,symbols,win)
+  wait('C',results?48:30)
+  const paid=m.screen.slice()
+  const images=presentation(m,()=>wait(' ',results?46:id==='1'&&win?25:24))
+  return {restored,paid,save:m.saved.slice(),result:m.screen.slice(),images:images.length,ticks:frames.at(-1)}
+ }
+})
+for(const [name,id,win,celebrates,results] of [
+ ['challenge won','6',true,true],['challenge lost','6',false,false],
+ ['round one','1',true,false],['elimination','1',false,false],
+ ['League title','9',false,true,[172,232,113,118]],
+ ['shared title','9',false,true,[55,149,255,208]],
+ ['CPU title','9',true,false,[221,77,192,235]]
+]){
+ const [old,now]=finals.map(play=>play(id,win,results))
+ for(const key of ['restored','paid','save','result'])assert.deepEqual(now[key],old[key],name+' '+key)
+ assert.equal(old.images,0)
+ assert.equal(now.images>0,celebrates,name)
+ console.log(name,'frames v28 and current',old.ticks,now.ticks)
+ if(!celebrates)assert.equal(now.ticks,old.ticks,name)
 }
 function run(read,benchmark=false){
  const s=JSON.parse(read('tools/symbols.json'))

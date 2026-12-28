@@ -36,6 +36,10 @@ A short animation each time you win a showdown outright with four of a kind, a s
 
 A profile’s collection of awards. Each **Achievement** has one place in the cabinet, shown as a silhouette until earned.
 
+**Trophy presentation**
+
+A short ceremony when you win an event or finish first in a **League season**, including a shared title. Each victory earns a presentation, even if you already have the award in your **Trophy cabinet**.
+
 **Comeback**
 
 Winning a **match** after holding at most one tenth of the chips following an earlier payout in that match.

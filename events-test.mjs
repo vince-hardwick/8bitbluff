@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {Spectrum} from './src/machine.js'
 import {best} from './tools/kev.js'
-import {awards,allEvents,comeback,winChipAndChair} from './tools/spectrum-test.mjs'
+import {awards,allEvents,comeback,winChipAndChair,presentation,checkTrophy,raster} from './tools/spectrum-test.mjs'
 
 const s=JSON.parse(fs.readFileSync('tools/symbols.json'))
 const tape=fs.readFileSync('dist/HeadsUpHoldEm128K.tap')
@@ -156,6 +156,8 @@ function finishMatch(win){
 }
 boot()
 const savedConfig=m.saved.slice(2,22)
+const titles=['CHAMPIONSHIP','EXPERT CUP','CHIP AND A CHAIR','SUDDEN DEATH',
+ 'THE COMEBACK','FLYING BLIND','HIGH ROLLER','CLEAN SWEEP']
 hit('G',21)
 for(let id=1;id<=8;id++){
  const play=id===6?26:33
@@ -180,9 +182,44 @@ for(let id=1;id<=8;id++){
   hit('A',49);hit(' ',30)
   hit('L',7);hit(' ',30)
   assert.equal(award(id),+final)
-  hit(' ',final?24:25)
-  if(final)hit(' ',21)
-  else{
+  const ceremony=presentation(m,()=>{
+   if(final&&id===1){
+    press(' ')
+    // Press Space again while the last glint is still on screen.
+    for(let i=0;i<130&&m.screen[6144+5*32+19]!==71;i++)m.frame()
+    frames(12)
+    assert.equal(panel(),0)
+    assert.equal(m.screen[6144+5*32+19],71)
+   }
+   hit(' ',final?24:25)
+  })
+  if(final){
+   checkTrophy(ceremony,titles[id-1],id===2?'UNDEFEATED EXPERT':rounds===4?'CHAMPION':'CHALLENGE COMPLETE')
+   const gold=ceremony[0].screen.slice(6144).filter(a=>a===70)
+   assert(gold.length>=40,'a large gold cup')
+   const glints=ceremony.flatMap(({screen})=>{
+    const rim=screen.slice(6144+5*32+12,6144+5*32+20)
+    return Array.from(rim).flatMap((colour,x)=>colour===71?[x]:[])
+   })
+   assert.deepEqual([...new Set(glints)],[0,1,2,3,4,5,6,7],'glint crosses the rim')
+   for(const x of [9,21]){
+    const tail=raster(8*x,108)
+    const shapes=ceremony.map(({screen})=>screen[tail]*256+screen[tail+1])
+    assert(new Set(shapes).size>=3,'ribbon waves on side '+x)
+   }
+   for(const x of [2,28]){
+    const pieces=ceremony.map(({screen})=>Array.from({length:14},(_,i)=>i)
+     .filter(i=>screen[6144+32*(4+i)+x]&7))
+    assert(pieces[0].length>0&&pieces.every((rows,i)=>!i||
+     pieces[i-1].every(y=>rows.includes((y+1)%14))),'falling confetti')
+   }
+   const result=m.screen.slice()
+   hit('G',39)
+   assert.equal(presentation(m,()=>hit(' ',24)).length,0,'Graph must not repeat the ceremony')
+   assert.deepEqual(m.screen,result)
+   hit(' ',21)
+  }else{
+   assert.equal(ceremony.length,0,'intermediate round')
    if(j===0){hit('G',25);hit('X',8);hit('N',25)}
    hit(enter,play)
   }
@@ -194,13 +231,15 @@ const saved=m.saved.slice()
 boot(saved)
 assert.deepEqual(m.saved,saved)
 hit('S',5);hit('1',5);hit('G',21);hit('1',22);hit(enter,33)
-finishMatch(true);hit(' ',25);hit(enter,33);finishMatch(false);hit(' ',24)
+finishMatch(true);hit(' ',25);hit(enter,33);finishMatch(false)
+assert.equal(presentation(m,()=>hit(' ',24)).length,0,'lost event')
 assert.equal(award(1,1),0)
 hit(enter,33);verify(1,0)
 hit('S',23);hit('X',8);hit('Y',21)
 hit('3',22);hit(enter,33);winChipAndChair(m,s)
 assert.equal(award(3,1),1);assert.equal(award(3),1)
-hit(' ',24);hit(' ',21);hit(' ',5);hit(enter,2)
+checkTrophy(presentation(m,()=>hit(' ',24)),titles[2],'CHALLENGE COMPLETE','SEAT 2')
+hit(' ',21);hit(' ',5);hit(enter,2)
 hit('S',14);hit('G',21);hit('4',22);hit(enter,8);hit('N',21);hit(' ',14);hit(enter,2)
 assert.equal(word(s.pot),30)
 hit('S',14);hit('G',21);hit('4',22);hit(enter,8);hit('Y',33)

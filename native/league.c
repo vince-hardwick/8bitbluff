@@ -105,6 +105,12 @@ static void standings(void){
   draw.order[j]=i;
  }
 }
+static u8 playerTitle(void){
+ return season.played==9&&rankingKey(YOU)==rankingKey(draw.order[0]);
+}
+static u8 sharedTitle(void){
+ return rankingKey(draw.order[0])==rankingKey(draw.order[1]);
+}
 static void saveSeason(u8 player){
  // Publish a whole season from scratch RAM at a frame boundary.
  vsync();
@@ -119,7 +125,7 @@ static void complete(u8 player){
  }
  season.played++;
  standings();
- if(season.played==9&&rankingKey(YOU)==rankingKey(draw.order[0])&&season.titles<65535)season.titles++;
+ if(playerTitle()&&season.titles<65535)season.titles++;
  saveSeason(player);
 }
 void leagueResult(void){
@@ -242,7 +248,7 @@ static void tableView(u8 id){
  }
  if(season.played==9){
   u8 top=draw.order[0];
-  if(rankingKey(top)==rankingKey(draw.order[1]))centred(152,"SHARED TITLE",GOLD);
+  if(sharedTitle())centred(152,"SHARED TITLE",GOLD);
   else{put(56,152,GOLD,"CHAMPION    ");text(name(top));}
  }else{
   put(16,152,WHITE,"ROUND ");number(season.played+1);text("/9");
@@ -253,13 +259,15 @@ static void tableView(u8 id){
  put(16,176,WHITE,"F FIXTURES");put(96,176,GOLD,"N NEW");right(240,176,CYAN,"SPACE MODES");
  viewFlip();
 }
-u8 league(void){
+u8 league(u8 fromMatch){
  if(!loadSeason(choice.player)&&!start())return 0;
  schedule();
  standings();
+ if(fromMatch&&playerTitle())presentTrophy(LEAGUE,sharedTitle());
  for(;;){
   u8 id=opponent();
   tableView(id);
+  endPresentation();
   u8 k=get(season.played==9?LEAGUE_FINAL:id==NOT?LEAGUE_BYE:LEAGUE_TABLE);
   if(k==' ')return 0;
   if(k=='F')fixtures(min(season.played,8));
