@@ -154,7 +154,7 @@ Both players blink and glance towards the table while you decide. The CPU raises
 
 Gold borders mark the winning five cards and the other cards dim. A split shows both best hands, so each player can contribute a different card of the same rank. If the board alone ties for best, only its five cards light up.
 
-When you win a showdown outright with four of a kind or better, a short celebration follows the players’ reactions. It finishes automatically before the chips move. Wait for the next prompt before pressing Space or tapping Continue.
+When you win a showdown outright with four of a kind or better, a short celebration follows the players’ reactions. It finishes automatically before the chips move. Wait for the next prompt, then press Space or tap the button marked Continue, Result or Standings.
 
 | Winning hand | What you see | Extra time at 50 frames per second |
 | --- | --- | ---: |

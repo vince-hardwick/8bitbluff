@@ -8,6 +8,10 @@ import {best} from './kev.js'
 export const awards={hands:470,milestones:471,rivals:472,events:473}
 export const comeback=16,allRivals=32,allEvents=64,leagueTitle=128
 
+export function parseCards(hand){
+ return hand.split(' ').map(([rank,suit])=>'23456789TJQKA'.indexOf(rank)+13*'shcd'.indexOf(suit))
+}
+
 // Put a 4,000-chip match one call from payout. The tape scores the
 // opponent, settles the pot and updates the player's record.
 export function stageRiverCall(m,s,list,afterCall=[0,0]){

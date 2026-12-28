@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {Spectrum,FRAME} from './src/machine.js'
 import {best} from './tools/kev.js'
-import {raster,replayDeal,stageRiverCall,stageMatchPoint,winChipAndChair} from './tools/spectrum-test.mjs'
+import {parseCards,raster,replayDeal,stageRiverCall,stageMatchPoint,winChipAndChair} from './tools/spectrum-test.mjs'
 const baseline='v16'
 const prior=path=>execFileSync('git',['show',baseline+':'+path])
 const current=path=>fs.readFileSync(path)
@@ -201,7 +201,7 @@ for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
  ['straight flush','9c 8c 7h 7s 7c 6c 5c 7d 2s',5,3],
  ['royal flush','Ac 2d 9c 6d Tc Jc Qc Kc 3s',5,4,'C',[0,0]]
 ]){
- const deal=hand.split(' ').map(([r,s])=>'23456789TJQKA'.indexOf(r)+13*'shcd'.indexOf(s))
+ const deal=parseCards(hand)
  const [old,now]=releases.map(play=>play(deal,key,theme,stacks))
  const added=now.ticks-old.ticks
  console.log(name,'frames v27 and current',old.ticks,now.ticks,'added',added)

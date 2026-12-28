@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {Spectrum} from './src/machine.js'
 import {best} from './tools/kev.js'
-import {stageRiverCall} from './tools/spectrum-test.mjs'
+import {parseCards,stageRiverCall} from './tools/spectrum-test.mjs'
 const s=JSON.parse(fs.readFileSync('tools/symbols.json'))
 const tape=fs.readFileSync('dist/HeadsUpHoldEm128K.tap')
 let m,frames
@@ -104,7 +104,7 @@ console.log('All eight thinking expressions are independent of private cards')
 // also exercises the separate all-in and normal showdown paths.
 for(const n of [0,4,5]){
  deal()
- const cards='As Ah Kc Kd Ks 7s 2d 9d Ac'.split(' ').map(([v,c])=>'23456789TJQKA'.indexOf(v)+13*'shcd'.indexOf(c))
+ const cards=parseCards('As Ah Kc Kd Ks 7s 2d 9d Ac')
  write(s.h,...cards.slice(0,4));write(s.board,...cards.slice(4,4+n))
  write(s.street,n);write(s.stage,n?n-2:0);write(s.visibleBoard,n);write(s.left,48-n)
  for(let j=n;j<5;j++)write(s.deck+47-j,cards[j+4])
@@ -144,7 +144,7 @@ function lights(image){
 }
 function win(cards,earlySpace=false){
  deal()
- stageRiverCall(m,s,cards.split(' ').map(([v,c])=>'23456789TJQKA'.indexOf(v)+13*'shcd'.indexOf(c)),[1800,1800])
+ stageRiverCall(m,s,parseCards(cards),[1800,1800])
  frames=[]
  if(earlySpace){
   const frame=m.frame.bind(m)
