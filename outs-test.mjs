@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {Spectrum} from './src/machine.js'
 import {rankTiles} from './tools/tiles.js'
-import {controls,raster} from './tools/spectrum-test.mjs'
+import {controls,raster,replayDeal} from './tools/spectrum-test.mjs'
 import {best,groups} from './tools/kev.js'
 
 const tape=readFileSync('dist/HeadsUpHoldEm128K.tap')
@@ -237,6 +237,7 @@ assert.deepEqual(hand(),before)
 console.log('Hidden information, odds resumption, bet editor, graph, Help and profile passed')
 
 boot()
+replayDeal(m,[114,5,206,127]) // v25, checked through to the river
 hit(' ',2);hit('C',openWithOuts);hit('C',openWithOuts)
 assert.equal(read(s.street),4)
 hit('O',40)
@@ -244,19 +245,11 @@ label(8,32,'RIVER')
 hit(' ',openWithOuts);hit('C',13)
 assert.equal(read(s.street),5)
 hit('O',13);hit('C',9);hit('O',9)
-// Replay both Championship deals at the random generator's entry.
-// The refresh register mixes instruction timing into each new shuffle.
+// Replay both Championship deals.
 for(const [seed,price] of [[166,0],[231,40]]){
  boot()
  hit('G',21);hit('1',22)
- const memory=m.readMemory.bind(m)
- m.readMemory=a=>{
-  if(a===0x6043){
-   m.readMemory=memory
-   m.banks[5].set([142,seed,206,127],0x1b06)
-  }
-  return memory(a)
- }
+ replayDeal(m,[142,seed,206,127])
  const prompt=price?(33|64):eventOpenWithOuts
  hit('\r',33);hit('C',prompt)
  assert.equal(read(s.street),3)

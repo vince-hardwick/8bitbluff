@@ -28,7 +28,7 @@ static void showRecord(u8 y,u16 value,u8 from,const char *s,u8 *c){
  put(165,y*8+1,SMALL|7,from==4?"TURN":from?"FLOP":"PREFLOP");
  recordCards(y+2,c,9);
 }
-static void records(Record *r){
+static u8 records(Record *r){
  head(r->name);rule(10);
  for(u8 row=1;row<=9;row++){at(15,row);ink=1;paint(184);}
  line(0,12,"WINS",r->won);
@@ -50,8 +50,9 @@ static void records(Record *r){
  else text("--");
  showRecord(15,r->bad,r->badAt,"BAD BEAT",r->badCards);
  showRecord(19,r->lucky,r->luckyAt,"LUCKY WIN",r->luckyCards);
- put(15,184,SMALL|7,"@ ESTIMATE     YOU V CPU / BOARD");
- right(241,184,SMALL|GOLD,"SPACE BACK");viewFlip();get(BACK);
+ put(8,184,SMALL|7,"@ ESTIMATE  YOU V CPU / BOARD");
+ put(144,184,SMALL|CYAN,"A AWARDS");
+ right(248,184,SMALL|GOLD,"SPACE BACK");viewFlip();return get(BACK);
 }
 void leaderboard(void){
  u8 idx[4],i,j,k;
@@ -76,10 +77,13 @@ void leaderboard(void){
    num(122,base,GOLD,r->titles);num(168,base,GREEN,r->won);num(212,base,WHITE,r->played);
   }
   centred(162,"1 - 4   PLAYER RECORDS",GOLD);
-  centred(180,"SPACE   RETURN",SMALL|WHITE);
+  put(16,180,SMALL|CYAN,"A ACHIEVEMENTS");
+  right(240,180,SMALL|WHITE,"SPACE RETURN");
   viewFlip();k=get(BOARD);
+  if(k=='A'){checklist(cfg.player);continue;}
   if(k<'1'||k>'4')return;
-  records(&lib.tab[idx[k-'1']]);
+  u8 player=idx[k-'1'];
+  while(records(&lib.tab[player])=='A')checklist(player);
  }
 }
 static void guideTab(u8 tab){

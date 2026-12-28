@@ -24,6 +24,18 @@ The one round in a season when a player has no fixture. A bye earns no points.
 
 The difference between the two stacks at the start of a match or after a hand has been paid out. Equal stacks are level.
 
+**Achievement**
+
+A goal earned once per profile. It stays earned across matches, events and **League seasons**.
+
+**Comeback**
+
+Winning a **match** after holding at most one tenth of the chips following an earlier payout in that match.
+
+**Hand streak**
+
+Consecutive hands won outright by a profile, including across matches. A loss or a split ends the streak.
+
 **Decision clock**
 
 The time available for one player decision, including choosing a bet size. If time runs out, the player checks when there is nothing to call and folds otherwise.

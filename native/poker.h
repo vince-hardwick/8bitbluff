@@ -17,7 +17,8 @@ enum { BUSY, TITLE, PLAY, SIZE, NUMERIC, SETUP, NAME, BOARD, CONFIRM, AGAIN, BAC
        RESUME, NEW_MATCH, BLINDS, STACKS, SUITS, HELP, TITLE_HELP, EVENTS, EVENT_PREVIEW,
        EVENT_PAUSE, EVENT_END, EVENT_NEXT, BLIND_PLAY, BLIND_ALL, BLIND_CHECK, BLIND_OPEN, EVENT_DONE, EVENT_HAND, BLIND_HAND,
        EVENT_PLAY, EVENT_ALL, EVENT_CHECK, EVENT_OPEN, LINEUP, TABLE_STYLE, GRAPH, OUTS_VIEW, OUTS_PAGES,
-       LEAGUE_INTRO, LEAGUE_TABLE, LEAGUE_FIXTURES, LEAGUE_PAUSE, LEAGUE_FINAL, LEAGUE_BYE, LEAGUE_DONE };
+       LEAGUE_INTRO, LEAGUE_TABLE, LEAGUE_FIXTURES, LEAGUE_PAUSE, LEAGUE_FINAL, LEAGUE_BYE, LEAGUE_DONE,
+       ACHIEVEMENTS };
 #define HAS_OUTS 64
 #define music byte(0x5b04)
 #define fx byte(0x5b05)
@@ -83,6 +84,9 @@ typedef struct {
  u16 titles;
 } Season;
 typedef struct {
+ u8 hands,milestones,rivals,events;
+} Achievements;
+typedef struct {
  u16 sig;
  Config cfg;
  Record tab[4];
@@ -92,6 +96,7 @@ typedef struct {
  u8 felt; // Appended after the awards. Old saves contain zero (Classic).
  u8 seconds; // One shared decision limit. Zero keeps untimed play.
  Season league[4];
+ Achievements earned[4];
 } Library;
 typedef char SaveMustFit[sizeof(Library)<=512?1:-1];
 enum { CLASSIC, MIDNIGHT, CASINO, ROYAL, MONOCHROME, FELTS };
@@ -103,6 +108,7 @@ void previewTable(u8 theme);
 
 extern __at (0x5e00) Library lib;
 extern const char *const levels[];
+extern const char *const eventNames[];
 extern const char *const faces[];
 extern const char *const cats[];
 extern u8 fiveRanks[2][5],kind[2],decider,boardPlays,winner;
@@ -199,6 +205,11 @@ u8 leagueMenu(void);
 u8 league(void);
 u8 leaguePause(void);
 void leagueResult(void);
+u8 leagueWins(u8 player);
+void restoreAchievements(void);
+void earnAchievements(void);
+void checklist(u8 player);
+extern u8 sameRival,lowStack,firstNewPage;
 u8 casual(u8 power);
 u8 eventMenu(void);
 void eventResult(void);

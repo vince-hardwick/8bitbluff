@@ -169,6 +169,11 @@ for(let id=1;id<=8;id++){
   verify(id,j)
   finishMatch(true)
   assert.equal(award(id),+final)
+  // The event counts on the last match only, including in a four-round run.
+  assert.equal(m.saved[473],(1<<(id-1+Number(final)))-1)
+  assert.equal(!!(m.saved[471]&64),id===8&&final)
+  assert(m.saved[472]&(1<<read(cfg+19)))
+  hit('A',49);hit(' ',30)
   hit('L',7);hit(' ',30)
   assert.equal(award(id),+final)
   hit(' ',final?24:25)

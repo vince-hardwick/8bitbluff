@@ -53,6 +53,38 @@ upgraded.wait('G',21)
 upgraded.wait('9',42)
 assert.deepEqual(upgraded.m.saved,previous)
 console.log('v24 title, Setup and table preview match. Opening League preserves the timer and whole save')
+
+// Build a genuine old save. Set up only the final river call, leaving
+// the v25 tape to pay out, update the profile and settle the fixtures.
+const v25=path=>execFileSync('git',['show','v25:'+path])
+const legacy=boot(v25),oldSymbols=JSON.parse(v25('tools/symbols.json'))
+function winOnRiver(mode){
+ const set=(a,...bytes)=>bytes.forEach((b,i)=>legacy.m.writeMemory(a+i,b))
+ const word=(a,n)=>set(a,n&255,n>>8)
+ const s=oldSymbols,board=[0,15,43,32,47]
+ set(s.h,12,25,37,50);set(s.board,...board)
+ set(s.street,5);set(s.stage,3);set(s.visibleBoard,5);set(s.left,43)
+ word(s.myscore,best([12,25,...board]))
+ word(s.stack,10);word(s.stack+2,0);word(s.current,0);word(s.current+2,10)
+ for(const a of [s.price,s.high,s.minimum,s.ceiling])word(a,10)
+ word(s.pot,3990);set(s.acted,1)
+ legacy.wait('C',mode)
+}
+legacy.wait('G',21);legacy.wait('6',22);legacy.wait('\r',26)
+winOnRiver(30)
+legacy.wait(' ',24);legacy.wait(' ',21);legacy.wait('9',42)
+legacy.wait('\r',43);legacy.wait('\r',33)
+const rival=legacy.m.readMemory(oldSymbols.eventCfg+19)
+winOnRiver(48)
+const seasonSave=legacy.m.saved.slice()
+assert.equal(seasonSave[430],1)
+assert.equal(seasonSave[374],1)
+const imported=boot(current,seasonSave)
+assert.deepEqual(imported.m.saved.slice(0,470),seasonSave.slice(0,470))
+assert.deepEqual(imported.m.saved.slice(474),seasonSave.slice(474))
+assert.deepEqual([...imported.m.saved.slice(470,474)],[7,12,2|(1<<rival),32])
+assert.deepEqual(boot(current,imported.m.saved).m.saved,imported.m.saved)
+console.log('v25 Flying Blind win and League fixture credited with the original records and season intact')
 function run(read,benchmark=false){
  const s=JSON.parse(read('tools/symbols.json'))
  const {m,r,wait,frames}=boot(read)

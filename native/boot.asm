@@ -24,7 +24,7 @@ brainBytes equ EXPERT_SIZE
         call tape
         ld a,14h
         ld ix,0e400h
-        ld de,LEAGUE_SIZE
+        ld de,PROGRESS_SIZE
         call tapeAt
         jr setup
 loaderEnd equ $

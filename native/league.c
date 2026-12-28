@@ -40,6 +40,19 @@ static u8 victor(u8 i){
  Fixture *f=draw.matches+i;
  return (season.results[i>>3]&(1<<(i&7)))?f->b:f->a;
 }
+// Recover only human victories from completed rounds of a retained season.
+u8 leagueWins(u8 player){
+ copy((u8*)&season,(u8*)&lib.league[player],sizeof(Season));
+ if(!season.skill||season.skill>3||!season.played||season.played>9||season.offset>7)return 0;
+ schedule();
+ u8 wins=0;
+ for(u8 i=0;i<4*season.played;i++){
+  if(victor(i)!=YOU)continue;
+  Fixture *f=draw.matches+i;
+  wins|=1<<(f->a==YOU?f->b:f->a);
+ }
+ return wins;
+}
 // Deal nine distinct cards. The two hands share five board cards.
 // Never shuffle the match deck or enter the learning and records paths.
 static u8 simulate(void){

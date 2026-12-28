@@ -22,6 +22,11 @@ u16 lastPot,myscore,cpuscore;
 u8 winner,lastMove,lastWho,allHuman,allCpu;
 u8 qbuf[8];
 const char *const levels[]={"ROOKIE","REGULAR","EXPERT"};
+// Fixed RAM makes the same event names available in banks 4 and 6.
+const char *const eventNames[]={
+ "CHAMPIONSHIP","EXPERT CUP","CHIP AND A CHAIR","SUDDEN DEATH",
+ "THE COMEBACK","FLYING BLIND","HIGH ROLLER","CLEAN SWEEP"
+};
 const char *const faces[]={"REX","ACE","RUBY","DUKE","PEARL","SPIKE","TESS","IVY"};
 const char *const streets[]={"PREFLOP","FLOP","TURN","RIVER"};
 const char *const cats[]={"HIGH CARD","ONE PAIR","TWO PAIR","THREE OF A KIND","STRAIGHT","FLUSH","FULL HOUSE","FOUR OF A KIND","STRAIGHT FLUSH","ROYAL FLUSH"};
@@ -804,7 +809,9 @@ void newHand(void){
  page(1);beginHand();page(6);
  transition(0,0);key=0;
 }
+u8 sameRival,lowStack;
 void newMatch(void){
+ sameRival=1;lowStack=0;
  page(0);resetStats();
  page(1);beginMatch();page(6);
  transition(0,0);key=0;
@@ -936,6 +943,7 @@ void settle(void){
  finished=!stack[0]||!stack[1];
  if(finished&&eventId==LEAGUE){page(4);leagueResult();}
  page(1);learn();scoreMatch();
+ page(4);earnAchievements();
  if(eventId==LEAGUE){
   copy((u8*)profile,(u8*)me,sizeof(Record));
   me=profile;
@@ -1044,12 +1052,15 @@ void result(void){
  }
  if(finished&&eventId)centred(169,eventId==LEAGUE?" SPACE  LEAGUE TABLE ":" SPACE  EVENT RESULT ",SMALL|96);
  else centred(169,finished?" SPACE  NEW MATCH ":"  SPACE   NEXT HAND  ",SMALL|96);
+ if(firstNewPage<4)put(8,169,SMALL|GOLD,"A NEW");
+ else put(8,169,SMALL|CYAN,"A AWARDS");
  bottom();
  swap();key=0;
  u8 group=AGAIN;
  if(finished&&eventId)group=eventId==LEAGUE?LEAGUE_DONE:EVENT_DONE;
  else if(eventId)group=eventId==FLYING_BLIND?BLIND_HAND:EVENT_HAND;
  u8 k=get(group);
+ if(k=='A'){prepareViews();checklist(cfg.player);page(6);return;}
  if(finished&&eventId&&(k==' '||k==13||k=='S')){
   if(eventId==LEAGUE)returnToLeague();else eventResult();
   return;
@@ -1131,6 +1142,7 @@ void settings(void){
   if(!active)copy((u8*)&cfg,(u8*)&choice,sizeof(Config));
   else{
    cfg.musicOn=choice.musicOn;cfg.sfx=choice.sfx;cfg.guide=choice.guide;
+   if(cfg.villain!=choice.villain)sameRival=0;
    cfg.level=choice.level;cfg.villain=choice.villain;
    copy(cfg.suit,choice.suit,4);
   }
@@ -1188,6 +1200,7 @@ void initialize(void){
   word(slot+1)=bits[rankOf[i]];
  }
  seed=0x7fced531UL;
+ page(4);restoreAchievements();page(6);
  playing=finished=eventId=roundIndex=0;
 }
 static void titleMenu(void){

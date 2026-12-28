@@ -37,10 +37,6 @@ void tableOptions(void){
   if(k>='1'&&k<='5')t=k-'1';
  }
 }
-static const char *const titles[]={
- "CHAMPIONSHIP","EXPERT CUP","CHIP AND A CHAIR","SUDDEN DEATH",
- "THE COMEBACK","FLYING BLIND","HIGH ROLLER","CLEAN SWEEP"
-};
 static const char *const goals[]={
  "FOUR WINS FROM ROOKIE TO EXPERT",
  "BEAT THE ORIGINAL FOUR ON EXPERT",
@@ -91,7 +87,7 @@ static void menu(void){
   u8 y=4+2*i;
   u16 won=lib.awards[choice.player][i];
   hotkey(16,y,'1'+i,i<2?112:104);
-  ink=won?GOLD:WHITE;text(titles[i]);
+  ink=won?GOLD:WHITE;text(eventNames[i]);
   if(won){
    if(i==EXPERT_CUP-1)put(128,y*8+1,SMALL|GOLD,"UNDEFEATED");
    num(204,y*8,GREEN,won);
@@ -113,7 +109,7 @@ static void rivals(u8 id,u8 current){
 }
 static void showEvent(u8 id,u8 round){
  head("EVENT");
- centred(15,titles[id-1],GOLD);
+ centred(15,eventNames[id-1],GOLD);
  centred(29,goals[id-1],SMALL|CYAN);
  rule(5);
  if(tour(id))rivals(id,round);
@@ -197,7 +193,7 @@ void eventResult(void){
   results:
   head("RESULTS");
   if(!winner)trophy();else portrait(eventCfg.villain,14,1);
-  centred(48,titles[id-1],GOLD);
+  centred(48,eventNames[id-1],GOLD);
   centred(64,winner?"MATCH LOST":id==EXPERT_CUP?"UNDEFEATED EXPERT":
    tour(id)?"CHAMPION":"CHALLENGE COMPLETE",winner?PINK:GREEN);
   if(tour(id)){

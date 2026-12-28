@@ -5,6 +5,7 @@ const deal=[space,'Deal','yellow'],back=[space,'Back'],cancel=[space,'Cancel']
 const ok=[enter,'Confirm','mint'],setup=['S','Setup'],records=['L','Records'],help=['H','Help']
 const modes=['G','Modes','yellow'],event=['S','Event'],title=['T','Title']
 const graph=['G','Graph'],music=['M','Music'],options=[['B','Odds'],music,graph]
+const achievements=['A','Achievements','yellow']
 const menu=[options,[setup,records,help]]
 const eventKeys=[options,[event,records,help]]
 const noOdds=[[music,graph],[event,records,help]]
@@ -37,10 +38,10 @@ const panels={
  4:['Enter amount',[keys('12345'),keys('67890'),[['D','Erase'],cancel,ok]]],
  5:setupKeys('Play'),
  6:['Player name',[keys('QWERTYU'),keys('IOPASDF'),keys('GHJKLZX'),keys('CVBNM'),[['0','Erase'],cancel,[enter,'Save','mint']]]],
- 7:['Player records',[keys('1234'),[back]]],
+ 7:['Player records',[keys('1234'),[achievements,back]]],
  8:['Confirm?',[[['N','No'],['Y','Yes','yellow']]]],
  9:['Next deal',[[[space,'Continue','yellow']],...menu]],
- 10:['Game keys',[[back]]],
+ 10:['Player record',[[achievements,back]]],
  11:play('Check','Raise'),
  12:play('Call',null),
  13:play('Check','Bet'),
@@ -103,8 +104,10 @@ const panels={
  45:['League paused',[[[space,'Resume','mint'],title,['X','Leave match','rose']]]],
  46:['Final standings',[leagueControls]],
  47:['Your bye',[[[enter,'Simulate round','mint']],leagueControls]],
- 48:['Match finished',[[[space,'Standings','yellow']],[records,graph,help]]]
+ 48:['Match finished',[[[space,'Standings','yellow']],[records,graph,help]]],
+ 49:['Achievements',[[['1','Previous'],['2','Next'],back]]]
 }
+for(const mode of [9,30,31,32,48])panels[mode][1][0].push(achievements)
 // Bit 6 comes from the Spectrum only when this decision allows Outs.
 for(const mode of [2,11,12,13,33,34,35,36]){
  const [title,[actions,controls,menu]]=panels[mode]

@@ -168,6 +168,8 @@ function resolve(round,win){
 const first=resolve(0,true)
 assert.deepEqual(m.saved.slice(364,seasonStart),pending.slice(364,seasonStart))
 const settled=m.saved.slice()
+assert.equal(settled[472],1<<names.indexOf(rival(0)),'Simulated matches cannot earn rival wins')
+hit('A',49);hit(' ',matchDone)
 hit('G',39);hit(' ',matchDone)
 hit(' ',table)
 assert.deepEqual(m.saved,settled)
@@ -217,6 +219,7 @@ for(let round=1;round<9;round++){
  if(rival(round))hit(' ',round===8?final:byes[round+1]==='YOU'?bye:table)
  else{
   assert.deepEqual(m.saved.slice(0,seasonStart),save.slice(0,seasonStart))
+  assert.deepEqual(m.saved.slice(470),save.slice(470),'No achievements on a bye')
   byeTime=frames
  }
  standings(round,results)
@@ -226,6 +229,9 @@ assert.equal(word(s.lib+22+7),8) // Only the eight actual hands
 assert.equal(word(s.lib+22+19),8) // Eight matches
 label(88,16,'TITLES 1',1)
 const champion=m.saved.slice()
+assert.equal(champion[472],255)
+assert.equal(champion[471]&160,160,'All rivals and League title')
+assert.equal(champion[473],0,'League is separate from the eight events')
 boot(champion)
 open(final)
 label(88,16,'TITLES 1',1)

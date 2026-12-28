@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {controls} from './tools/spectrum-test.mjs'
+import {controls,replayDeal} from './tools/spectrum-test.mjs'
 
 const tape=readFileSync('dist/HeadsUpHoldEm128K.tap')
 const symbols=JSON.parse(readFileSync('tools/symbols.json'))
@@ -57,8 +57,12 @@ assert.deepEqual(balance(),[1990,2010])
 console.log('Untimed play waits, timed small blind folds after ten seconds')
 
 const openWithOuts=13|64
-boot(timed)
-hit(' ',2)
+function dealForChecks(){
+ boot(timed)
+ replayDeal(m,[114,131,206,127]) // v25, CPU checks both flop and turn
+ hit(' ',2)
+}
+dealForChecks()
 hit('C',openWithOuts)
 assert.equal(read(symbols.street),3)
 assert.equal(word('price'),0)
@@ -107,8 +111,7 @@ for(const numeric of [false,true]){
 console.log('Preset and numeric bet editors count down and discard unfinished raises')
 
 for(const [key,mode] of [['H',19],['G',39],['O',40],['L',7],['S',14]]){
- boot(timed)
- hit(' ',2)
+ dealForChecks()
  hit('C',openWithOuts)
  advance(172)
  clock(7)
@@ -117,7 +120,7 @@ for(const [key,mode] of [['H',19],['G',39],['O',40],['L',7],['S',14]]){
  advance(530)
  assert.equal(panel(),mode,key+' should pause the decision')
  assert.deepEqual(m.screen,previous,key+' should be undisturbed by the clock')
- if(key==='L'){hit('1',10);hit(' ',7)}
+ if(key==='L'){hit('1',10);hit('A',49);advance(520);hit(' ',10);hit(' ',7)}
  if(key==='S')hit('D',14)
  hit(' ',openWithOuts)
  clock(7)
@@ -130,8 +133,8 @@ for(const [key,mode] of [['H',19],['G',39],['O',40],['L',7],['S',14]]){
 }
 console.log('Help, Graph, Outs, Records and Setup pause the current clock and preserve fractions')
 
-boot(timed)
-hit(' ',2);hit('C',openWithOuts)
+dealForChecks()
+hit('C',openWithOuts)
 advance(60)
 clock(9)
 advance(198)
@@ -177,8 +180,7 @@ console.log('All longer limits expire at their own deadline')
 
 // Enter one scan before expiry, then on the deadline itself.
 for(const at of [498,499]){
- boot(timed)
- hit(' ',2)
+ dealForChecks()
  advance(at)
  m.key('C',true);m.frame();m.key('C',false)
  if(at===498){
@@ -200,8 +202,7 @@ assert.deepEqual(balance(),[1990,2010])
 console.log('Last legal input, expiry priority and no time gained by toggling or cancelling passed')
 
 for(const free of [false,true]){
- boot(timed)
- hit(' ',2)
+ dealForChecks()
  if(free)hit('C',openWithOuts)
  hit('R',3)
  hit('A',3)
@@ -224,6 +225,7 @@ console.log('Native Help explains the timer and automatic action')
 // Start from the same deal and change only the next decision's limit.
 function flopSamples(enabled){
  boot(old)
+ replayDeal(m,[114,5,206,127])
  hit(' ',2);hit('S',14)
  if(enabled)hit('D',14)
  hit(' ',2);hit('C',openWithOuts)
