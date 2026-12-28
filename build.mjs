@@ -28,7 +28,8 @@ lines. From that directory, with SDCC 4.5.0 on PATH, build the objects with
 The game uses the standard SDCC Z80 library. See build.sh in the project
 for compiler and linker options. The "Libraries Linked" section of
 build/game.map identifies the objects used in this release.`
-fs.writeFileSync('dist/licenses.txt',
+// The public host serves text/plain without a charset. Signal UTF-8 in the file.
+fs.writeFileSync('dist/licenses.txt','\uFEFF'+
  ['credits.txt','LICENSE'].map(read).concat(notices,library,read('tools/sdcc-4.5.0.txt')).join('\n\n')+'\n')
 
 // Enlarge the approved left chip by four, keeping the edges pixel sharp.

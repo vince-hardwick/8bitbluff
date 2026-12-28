@@ -7,7 +7,9 @@ const files=new Map(fs.readdirSync('dist').map(name=>[name,read('dist/'+name)]))
 const modules=[...read('build/game.map').split('Libraries Linked')[1].matchAll(/\[ (\w+)\.rel \]/g)].map(m=>m[1])
 assert.equal(modules.length,9)
 const verify=copy=>{
- const html=copy.get('index.html'),js=copy.get('emulator.js'),credits=copy.get('licenses.txt')
+ const html=copy.get('index.html'),js=copy.get('emulator.js'),companion=copy.get('licenses.txt')
+ assert(companion.startsWith('\uFEFF'),'UTF-8 marker for plain-text hosting')
+ const credits=companion.slice(1)
  assert(html.includes('Free single-player Texas Hold’em for the ZX Spectrum 128K. Virtual chips only. No deposits, purchases, cash prizes or prizes of real-world value. Intended for adults aged 18 and over.'))
  assert(html.includes('8-Bit Bluff')&&html.includes('Credits &amp; Licences'))
  for(const [,file] of html.matchAll(/(?:href|src)="\.\/([^"?]+)/g))assert(copy.has(file),'missing '+file)
@@ -15,7 +17,7 @@ const verify=copy=>{
  assert.deepEqual([...copy.keys()].sort(),['8BitBluff.tap','chip.png','emulator.js','index.html','licenses.txt','screen.css'],'unexpected file in release')
  assert(!/heads up hold|\.rom\b|jsspeccy/i.test(html+js))
  const version=html.match(/emulator\.js\?v=(\d+)"/)?.[1]
- assert(version&&html.includes('screen.css?v='+version+'"'),'asset version')
+ for(const asset of ['screen.css','licenses.txt'])assert(version&&html.includes(asset+'?v='+version+'"'),'asset version')
  assert.equal(credits.match(/^8-Bit Bluff .* v(\d+)$/m)?.[1],version,'credits version')
  assert.deepEqual([...js.matchAll(/fetch\(([^)]+)\)/g)].map(m=>m[1]),['"./8BitBluff.tap?v='+version+'"'])
  for(const pkg of ['z80-base','z80-emulator']){
