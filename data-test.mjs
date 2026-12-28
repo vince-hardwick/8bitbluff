@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Spectrum,FRAME} from './src/machine.js'
-import {controls} from './tools/spectrum-test.mjs'
+import {controls,stageMatchPoint} from './tools/spectrum-test.mjs'
 
 const tape=readFileSync('dist/HeadsUpHoldEm128K.tap')
 let m=new Spectrum(tape)
@@ -27,6 +27,8 @@ label(16,64,'INSTANT LOAD? ENTER ONLY',1)
 label(16,80,'OTHERWISE START PLAYBACK FIRST',1)
 hit(' ',52)
 console.log('Recorder prompt and safe cancellation passed')
+const headerBytes=Uint8Array.of(3,...Buffer.from('HOLD DATA '),144,0,0,128,0,128)
+
 // Browser requests pass through the same game prompts and staged record.
 const web=new Spectrum(tape)
 const browser=controls(()=>web)
@@ -36,12 +38,10 @@ browser.hit('D',53)
 browser.label(28,128,'EXPORT')
 browser.label(148,128,'IMPORT')
 const download=web.exportTape()
-assert.deepEqual([...download],[19,0,...block(0,Uint8Array.of(3,...Buffer.from('HOLD DATA '),144,0,0,128,0,128)),
- 146,0,...block(255,[1,141,0,...original])])
+assert.deepEqual(download,packaged(original))
 console.log('Browser download matches the Spectrum cassette format')
 
 // Produce a standard-speed EAR signal from an independent TAP fixture.
-const headerBytes=Uint8Array.of(3,...Buffer.from('HOLD DATA '),144,0,0,128,0,128)
 function block(flag,bytes){
  const raw=Uint8Array.of(flag,...bytes)
  return Uint8Array.of(...raw,raw.reduce((a,b)=>a^b))
@@ -70,7 +70,8 @@ other.set(Buffer.from('MORGAN'),22)
 other[71]=4;other[21]=3;other[123]=30;other[138]=6
 other[13]=1;other[14]=0
 other.set([8,2,3,15,32,17,4],124)
-other.set([96,234],29);other[31]=12;other.set([32,78,16,39],41)
+other.set([96,234],29);other.set([16,39],31);other.set([80,195],35);other.set([16,39],67);other[45]=3
+other.set([32,78,16,39],41)
 other[107]=1;other[134]=7;other[137]=1
 for(const key of ['N',' ','Y']){
  web.importTape(packaged(other))
@@ -103,7 +104,7 @@ for(const [i,v] of [[3,0],[4,80],[14,0],[16,1],[24,2],[25,140],[26,1]]){
 }
 for(const [i,v] of [[0,1],[139,1],[2,0],[4,10],[7,255],[11,255],[12,3],[13,2],[14,2],[15,2],[16,7],
  [20,8],[21,5],[22,0],[22,64],[28,65],[71,8],[99,161],[100,1],[123,15],[124,10],[125,4],[126,8],
- [127,1],[138,8],[51,1],[55,75],[53,1],[58,255]]){
+ [127,1],[138,8],[39,1],[35,1],[67,1],[45,1],[51,1],[55,75],[53,1],[58,255]]){
  const invalid=original.slice()
  invalid[i]=v
  reject(packaged(invalid))
@@ -112,6 +113,36 @@ console.log('Wrong tapes, truncation, bad checksums, invalid fields and future v
 browser.hit(' ',1);browser.hit('S',5)
 browser.label(84,16,'MORGAN')
 console.log('Imported player confirmed only with Y and exported unchanged')
+
+// Lifetime counters in v33 are 16-bit. Play hand 65,536 and import
+// the actual export from that hand after rebooting.
+const full=original.slice()
+full.set([255,255],29);full[31]=1;full.set([254,255],35);full[67]=1;full[45]=1
+m=new Spectrum(tape)
+m.saved.set(full);until(1);m.enableFiles()
+hit(' ',2);hit('F',9);hit('S',14);hit('T',8);hit('Y',1)
+hit('D',53)
+const wrapped=m.saved.slice(),backup=m.exportTape()
+assert.equal(wrapped[29]+256*wrapped[30],0)
+m=new Spectrum(tape)
+until(1);m.enableFiles();hit('D',53)
+m.importTape(backup);hit('2',55);hit('Y',53)
+assert.deepEqual(m.saved,wrapped)
+console.log('After hand 65,536 the saved counters still round-trip')
+// A blur or periodic autosave can occur on any frame during a showdown.
+m=new Spectrum(tape)
+until(1);m.enableFiles();hit(' ',2)
+stageMatchPoint(m,JSON.parse(readFileSync('tools/symbols.json')),true)
+const snapshots=[]
+const frame=m.frame.bind(m)
+m.frame=()=>{frame();if(m.readyToSave)snapshots.push(m.saved.slice())}
+hit('C',9)
+assert(snapshots.length&&snapshots.at(-1)[29]===1)
+for(const snapshot of snapshots)
+ assert.deepEqual(snapshot,snapshot[29]?m.saved:original,'partial payout exposed to automatic saving')
+console.log('Every saveable showdown frame has the complete previous or next record')
+m=new Spectrum(tape)
+until(1);hit('D',52)
 
 // Optional real-time cassette test with a local original 128K BASIC ROM.
 // After the game boots, run the ROM and measure edges at MIC and EAR.
@@ -164,7 +195,7 @@ if(process.env.SPECTRUM_ROM){
  m.key('\r',true);m.frame();m.key('\r',false);until(52,650)
  const [header,body]=decode(deck.edges)
  assert.equal(header.reduce((a,b)=>a^b),0)
- assert.deepEqual(header.slice(0,-1),Uint8Array.of(0,3,...Buffer.from('HOLD DATA '),144,0,0,128,0,128))
+ assert.deepEqual(header,block(0,headerBytes))
  assert.equal(body.reduce((a,b)=>a^b),0)
  assert.deepEqual(body.slice(0,-1),Uint8Array.of(255,1,141,0,...original))
  label(16,152,'STOP TAPE')

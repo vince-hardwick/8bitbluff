@@ -20,6 +20,7 @@ static void prepare(void){
 }
 // The 48K BASIC ROM is mapped throughout. Skip the ROM's BASIC error
 // return (Space would otherwise jump into the BASIC interpreter).
+enum { WRITE_HEADER, WRITE_BODY, READ_HEADER, READ_BODY };
 static u8 transfer(u8 action) __naked {
  action;
  __asm
@@ -58,25 +59,38 @@ data_done:
 }
 static u8 saveTape(void){
  prepare();
- if(!transfer(0))return 0;
+ if(!transfer(WRITE_HEADER))return 0;
  for(u8 i=0;i<50;i++){vsync();if(key==' ')return 0;}
- return transfer(1);
+ return transfer(WRITE_BODY);
 }
 static u8 correctHeader(void){
  for(u8 i=0;i<sizeof(header);i++)if(data.header[i]!=header[i])return 0;
  return 1;
 }
 static u8 loadTape(void){
- return transfer(2)&&correctHeader()&&transfer(3);
+ return transfer(READ_HEADER)&&correctHeader()&&transfer(READ_BODY);
 }
 static void summary(u8 x,Record *r){
  put(x,56,WHITE,r->name);
  num(x,88,GOLD,r->played);
  num(x,120,GOLD,r->titles);
 }
+// Check the two sums modulo 65536, as the lifetime counters can wrap.
+// Once the component counts prove rollover, ordering is no longer valid.
+static u8 validTotals(const Record *r){
+ u32 hands=(u32)r->folds+r->stole+r->shown;
+ if((u16)hands!=r->played||(u16)(r->victories+r->stole)!=r->won)return 0;
+ if(hands>65535UL)return 1;
+ if(r->victories>r->shown||r->streak>r->won)return 0;
+ if(r->won>r->played||r->ties>r->played-r->won||r->matches>r->played||
+    r->titles>r->matches||r->expert>r->titles||r->run>r->streak||
+    r->raised>r->played||r->entered>r->played||r->shown>r->played||
+    r->all>r->shown||r->good>r->all||r->chopped>r->all-r->good)return 0;
+ return 1;
+}
 static const char *replacePlayer(void){
  if(!correctHeader()||data.version!=1||data.length!=sizeof(Library)||
-    !validPlayer(&data.player))return "INVALID DATA";
+    !validPlayer(&data.player)||!validTotals(&data.player.record))return "INVALID DATA";
  head("REPLACE DATA?");
  if(!browser)centred(10,"STOP TAPE",SMALL|GOLD);
  put(16,24,CYAN,"CURRENT");put(176,24,GREEN,"INCOMING");

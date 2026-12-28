@@ -215,7 +215,7 @@ An unfinished match, current event run and chip graph stay in memory only. Retur
 
 ### Browser
 
-The browser continues to save your v33 or later record automatically on this site in this browser. Clearing site data removes that copy. If automatic saving fails, a warning appears. Export a backup before closing or reloading the tab.
+The browser continues to save your v33 or later record automatically on this site in this browser. Clearing site data removes that copy. If automatic saving fails, a warning appears. If the stored record cannot be read at startup, automatic saving stays off for that session so the original copy is protected. Export a backup before closing or reloading the tab.
 
 - **1 Export** downloads `HeadsUpHoldEm128K-Data.tap`. Keep this file separately from the game tape. You can rename it and keep several backups.
 - **2 Import** opens a file chooser. Select a player data TAP. The browser reads the file locally. A recording from a physical machine must first be converted to TAP format.
@@ -252,7 +252,7 @@ The browser stores the 141 bytes beginning at 5E00h under `poker128k.player.v1`.
 
 A portable data TAP is 169 bytes. The first block is a standard CODE header named `HOLD DATA` with a declared length of 144 bytes and address 8000h. The second block contains format version 1, the two-byte length 141 and the record above. Each TAP block has a two-byte length, a flag, its payload and a checksum. The loader always reads into temporary storage and never executes the file or uses its address as a destination.
 
-The Z80 prepares both payloads in the idle simulation buffer at 5B80h. The browser supplies the TAP framing and checks both blocks before passing them to the game. On the Spectrum the ROM supplies the checksums and cassette signals. The transfer code bypasses the ROM’s return to BASIC on a break so the player can stop a transfer safely. Both routes check the header, version, size, markers, settings and record fields before showing the preview. Only a confirmed load copies the staged record into the live 141 bytes.
+The Z80 prepares both payloads in the idle simulation buffer at 5B80h. The browser supplies the TAP framing and checks both blocks before passing them to the game. On the Spectrum the ROM supplies the checksums and cassette signals. The transfer code bypasses the ROM’s return to BASIC on a break so the player can stop a transfer safely. Both routes check the header, version, size, markers, settings and record fields before showing the preview. Lifetime statistics use 16-bit counters. The loader checks the totals using the same arithmetic, including a hand count that rolls over at 65,536. Browser saves wait for payout calculations to finish. Only a confirmed load copies the staged record into the live 141 bytes.
 
 **Planned for v35.** The next format will append one optional resumption record after the personal record. It will identify the match, event and round, the active rules, both paid balances, hand number, blinds, dealer, match totals and achievement eligibility. Save at hand boundaries and after a round win so a return starts with the next deal. Restart the graph on resume and ask before replacing an unfinished game. The saved record excludes private cards and the deck.
 
@@ -378,18 +378,18 @@ The tape builder measures free space in bytes. It excludes the stack, display bu
 | --- | ---: | ---: |
 | Bank 0 | 3,585 | 3,585 |
 | Bank 3 | 1,216 | 1,216 |
-| Bank 4 | 4,599 | 1,715 |
-| Fixed program | 317 | 272 |
+| Bank 4 | 4,599 | 1,480 |
+| Fixed program | 317 | 262 |
 | Opponents, match code and effects | 717 | 717 |
 | Events | 103 | 103 |
 | Setup and showdown | 227 | 227 |
 | Space beside banked tables and pictures | 1,046 | 1,028 |
 | Smaller gaps and reserved format padding | 646 | 646 |
-| **Total spare** | **12,456** | **9,509** |
+| **Total spare** | **12,456** | **9,264** |
 
-Portable saves use 2,947 bytes. Temporary transfers reuse existing memory, leaving 371 bytes free beside the player record.
+Portable saves use 3,192 bytes. Temporary transfers reuse existing memory, leaving 371 bytes free beside the player record.
 
-The first eight rows account for 8,863 spare bytes. These are separate spaces. For example, bank 0 has 133 bytes before the drawing resources and 3,452 after them. The Z80 can map one bank into the upper 16 KiB at a time.
+The first eight rows account for 8,618 spare bytes. These are separate spaces. For example, bank 0 has 133 bytes before the drawing resources and 3,452 after them. The Z80 can map one bank into the upper 16 KiB at a time.
 
 The rainbow now follows the text renderer. Banks 0, 3 and 4 stop copying there, leaving the chip tiles, small cup and card backs in bank 6. This saves 412 bytes in each bank and can bring up the first trophy picture one frame sooner.
 

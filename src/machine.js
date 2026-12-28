@@ -1,6 +1,10 @@
 import {Z80} from 'z80-emulator'
 
 export const FRAME=70908
+const recordSize=141,headerSize=17,bodySize=3+recordSize
+const headerStart=0x1b80,bodyStart=headerStart+headerSize
+// Each TAP block adds two length bytes, a flag and a checksum.
+export const playerTapeSize=headerSize+bodySize+8
 const keymap='~ZXCVASDFGQWERT1234509876POIUY\rLKJH ~MNB'
 const delays=[6,5,4,3,2,1,0,0]
 const word=(a,i)=>a[i]+(a[i+1]<<8)
@@ -52,25 +56,26 @@ export class Spectrum{
   r.pc=this.cpu.popWord()
  }
  get screen(){return this.banks[this.ula].subarray(0,6912)}
- get saved(){return this.banks[5].subarray(0x1e00,0x1e00+141)}
+ get saved(){return this.banks[5].subarray(0x1e00,0x1e00+recordSize)}
  // The title prepares the two cassette payloads in idle simulation RAM.
  // Only the emulator supplies the TAP framing and file picker.
  enableFiles(){this.banks[5][0x1b7f]=1}
+ get readyToSave(){return !!this.banks[5][0x1b7f]&&!this.banks[5][0x1b7d]}
  exportTape(){
   const bank=this.banks[5]
-  return Uint8Array.of(...tapBlock(0,bank.subarray(0x1b80,0x1b91)),
-   ...tapBlock(255,bank.subarray(0x1b91,0x1c21)))
+  return Uint8Array.of(...tapBlock(0,bank.subarray(headerStart,bodyStart)),
+   ...tapBlock(255,bank.subarray(bodyStart,bodyStart+bodySize)))
  }
  importTape(tape){
   const bank=this.banks[5]
   bank[0x1b7e]=0
-  if(tape.length!==169)return
+  if(tape.length!==playerTapeSize)return
   let parts
   try{parts=blocks(tape)}catch{return}
   const [header,data]=parts
-  if(parts.length!==2||header.length!==19||header[0]||data.length!==146||data[0]!==255)return
-  bank.set(header.subarray(1,-1),0x1b80)
-  bank.set(data.subarray(1,-1),0x1b91)
+  if(parts.length!==2||header.length!==headerSize+2||header[0]||data.length!==bodySize+2||data[0]!==255)return
+  bank.set(header.subarray(1,-1),headerStart)
+  bank.set(data.subarray(1,-1),bodyStart)
   bank[0x1b7e]=1
  }
  key(k,down){

@@ -931,7 +931,10 @@ void noteBeat(void){
  }
 }
 static __at(PAYOUT_RECORD) Record pendingRecord;
+#define paying byte(0x5b7d)
 void settle(void){
+ // A browser tab can lose focus while the player record is changing.
+ paying=1;
  Record *profile=me;
  // A showdown and the other fixtures can span several browser saves.
  // Keep this payout private until both the record and round are ready.
@@ -979,6 +982,7 @@ void settle(void){
   copy((u8*)profile,(u8*)me,sizeof(Record));
   me=profile;
  }
+ paying=0;
  page(0);recordStats();page(6);
 }
 

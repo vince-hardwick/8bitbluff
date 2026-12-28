@@ -1,4 +1,4 @@
-import {Spectrum,FRAME,display} from './machine.js'
+import {Spectrum,FRAME,display,playerTapeSize} from './machine.js'
 import {keypad} from './keys.js'
 
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false})
@@ -12,7 +12,7 @@ function render(frame){
 // The single player record is independent of the old four-seat save.
 const storage='poker128k.player.v1'
 const warning=document.querySelector('#save-warning')
-let saveFailed=false
+let saveFailed=false,canSave=false
 warning.onclick=()=>{warning.hidden=true}
 function storageError(){
  if(!saveFailed)warning.hidden=false
@@ -49,7 +49,7 @@ function sound(ay){
  })
 }
 function persist(){
- if(!machine)return
+ if(!canSave||!machine.readyToSave)return
  const text=btoa(String.fromCharCode(...machine.saved))
  if(text===last)return
  try{
@@ -64,9 +64,19 @@ async function start(){
  if(!request.ok)throw Error('Could not read tape')
  machine=new Spectrum(new Uint8Array(await request.arrayBuffer()))
  try{
-  const data=atob(localStorage.getItem(storage)||'')
-  if(data.length===machine.saved.length)machine.saved.set(Uint8Array.from(data,c=>c.charCodeAt(0)))
- }catch{storageError()}
+  const stored=localStorage.getItem(storage)
+  if(stored!==null){
+   const data=atob(stored)
+   if(data.length!==machine.saved.length)throw Error('Unreadable player record')
+   machine.saved.set(Uint8Array.from(data,c=>c.charCodeAt(0)))
+   last=stored
+  }
+  canSave=true
+ }catch{
+  // A failed read does not mean this browser has no saved player.
+  warning.firstChild.data='Could not read your save. Automatic saving is off for this session. Retry by reloading, or export new progress from Data first. '
+  storageError()
+ }
  window.addEventListener('pagehide',persist)
  // Hold even a short tap across one ULA interrupt scan.
  const pending=[]
@@ -91,12 +101,11 @@ async function start(){
   const file=picker.files[0]
   let bytes=new Uint8Array()
   try{
-   if(file?.size===169)bytes=new Uint8Array(await file.arrayBuffer())
+   if(file?.size===playerTapeSize)bytes=new Uint8Array(await file.arrayBuffer())
   }catch{}
   choosing=false
   if(!file||group()!==53)return
-  machine.importTape(bytes)
-  queue('2',53)
+  pending.push(['2',true,53,bytes],['2',false])
  }
  function fileAction(k,mode){
   if(choosing)return true
@@ -126,12 +135,13 @@ async function start(){
    tap(String(1+col+(y>=96?4:0)),37)
  })
  function scan(){
-  const [key,down,mode]=pending[0]
+  const [key,down,mode,file]=pending[0]
   if(mode){
    const current=group()
    if(!current||machine.banks[5][0x1b02])return
    if(current!==mode){pending.splice(0,2);return}
   }
+  if(file)machine.importTape(file)
   machine.key(key,down)
   pending.shift()
  }
@@ -162,7 +172,7 @@ async function start(){
    while(elapsed>=ms){
     if(machine.cpu.regs.iff1&&pending.length)scan()
     machine.frame();frame++;elapsed-=ms
-    if(group()===1)machine.enableFiles()
+    if(group()===1&&!machine.readyToSave)machine.enableFiles()
     if(frame%20===0)persist()
    }
    if(machine.cpu.regs.im===2)touchKeys(group())

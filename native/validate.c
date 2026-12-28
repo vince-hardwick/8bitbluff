@@ -18,10 +18,6 @@ static u8 validRecord(const Record *r){
  if(!r->name[0]||r->name[6]||r->face>=8)return 0;
  for(u8 i=0;i<6&&r->name[i];i++)if(r->name[i]<'A'||r->name[i]>'Z')return 0;
  if(r->best>7462||r->big>19998)return 0;
- if(r->won>r->played||r->ties>r->played-r->won||r->matches>r->played||
-    r->titles>r->matches||r->expert>r->titles||r->run>r->streak||
-    r->raised>r->played||r->entered>r->played||r->shown>r->played||
-    r->all>r->shown||r->good>r->all||r->chopped>r->all-r->good)return 0;
  if(r->best){
   u8 n=7;
   while(n>5&&r->bestCards[n-1]==NOT)n--;
