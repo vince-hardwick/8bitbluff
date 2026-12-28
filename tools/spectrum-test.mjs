@@ -5,7 +5,7 @@ import {faces} from './tiles.js'
 import {best} from './kev.js'
 
 // Published single-player save offsets and milestones, independent of the linker.
-export const saveOffsets={opponent:20,theme:21,record:22,reads:99,events:107,timer:123,season:124,earned:134,track:138,end:139}
+export const saveOffsets={opponent:20,theme:21,record:22,reads:99,events:107,timer:123,season:124,earned:134,track:138,game:139,end:177}
 const record=saveOffsets.record
 export const playerFields={
  played:record+7,won:record+9,matches:record+19,matchWins:record+21,streak:record+23,run:record+25,

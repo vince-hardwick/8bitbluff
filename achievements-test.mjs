@@ -15,7 +15,7 @@ const earned=()=>[...m.saved.slice(start,start+4)]
 function boot(save){
  m=new Spectrum(tape)
  if(save)m.saved.set(save)
- until(1)
+ until(save?.[saveOffsets.game]?56:1)
 }
 boot()
 const clean=m.saved.slice()
@@ -163,7 +163,7 @@ hit('A',list)
 checkPage(0,3,2,3)
 hit(' ',9)
 assert.deepEqual(m.saved,saved)
-boot(saved);hit(' ',2)
+boot(saved);hit(' ',57);hit('N',8);hit('Y',2)
 river(win);hit('C',9)
 label(8,169,'A AWARDS',1)
 hit('A',list)

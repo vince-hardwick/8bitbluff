@@ -1,7 +1,7 @@
 import {Z80} from 'z80-emulator'
 
 export const FRAME=70908
-const recordSize=141,headerSize=17,bodySize=3+recordSize
+const recordSize=179,headerSize=17,bodySize=3+recordSize
 const headerStart=0x1b80,bodyStart=headerStart+headerSize
 // Each TAP block adds two length bytes, a flag and a checksum.
 export const playerTapeSize=headerSize+bodySize+8

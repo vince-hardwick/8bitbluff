@@ -18,7 +18,7 @@ enum { BUSY, TITLE, PLAY, SIZE, NUMERIC, SETUP, NAME, RECORDS, CONFIRM, AGAIN, T
        EVENT_PAUSE, EVENT_END, EVENT_NEXT, BLIND_PLAY, BLIND_ALL, BLIND_CHECK, BLIND_OPEN, EVENT_DONE, EVENT_HAND, BLIND_HAND,
        EVENT_PLAY, EVENT_ALL, EVENT_CHECK, EVENT_OPEN, LINEUP, TABLE_STYLE, GRAPH, OUTS_VIEW, OUTS_PAGES,
        LEAGUE_INTRO, LEAGUE_TABLE, LEAGUE_FIXTURES, LEAGUE_PAUSE, LEAGUE_FINAL, LEAGUE_BYE, LEAGUE_DONE,
-       ACHIEVEMENTS, CABINET, TRACKS, DATA_TAPE, DATA_FILE, RECORDER, REPLACE_DATA };
+       ACHIEVEMENTS, CABINET, TRACKS, DATA_TAPE, DATA_FILE, RECORDER, REPLACE_DATA, SAVED_TITLE, SAVED_GAME };
 #define HAS_OUTS 64
 #define music byte(0x5b04)
 #define seed (*(volatile u32*)0x5b06)
@@ -82,6 +82,17 @@ typedef struct {
  u8 hands,milestones,rivals,events;
 } Achievements;
 typedef struct {
+ u16 hands,won[3],shown,big;
+} Totals;
+typedef struct {
+ u8 mode,round; // zero means empty, otherwise event number + 1
+ u16 sb,bb,st[2],period;
+ u8 level,villain;
+ u16 chips,small,big,number;
+ u8 dealer,expert,rival,low;
+ Totals totals;
+} SavedGame;
+typedef struct {
  u16 sig;
  Config cfg;
  u8 felt;
@@ -92,10 +103,11 @@ typedef struct {
  Season league;
  Achievements earned;
  u8 soundtrack;
+ SavedGame game;
  u16 end;
 } Library;
 // The browser persists just this span. The rest of 5E00h..5FFFh is free.
-typedef char SaveSizeCheck[sizeof(Library)==141?1:-1];
+typedef char SaveSizeCheck[sizeof(Library)==179?1:-1];
 enum { CLASSIC, MIDNIGHT, CASINO, ROYAL, MONOCHROME, FELTS };
 void colourTable(u8 theme,u8 dealt);
 void tableOptions(void);
@@ -182,10 +194,26 @@ void sprite(u16 where,u8 w,u8 ht);
 void label(u8 x,u8 y,u8 k,const char *s);
 void section(u8 y,const char *title);
 void beginHand(void);
-void beginMatch(void);
 void scoreMatch(void);
-// Bank 0. Stats share no state with the saved profile.
-void resetStats(void);
+// Bank 0. Graph samples stay in this bank across deals.
+#define savedGame lib.game
+#define paying byte(0x5b7d)
+void initialize(void);
+u8 validGame(const Library *p);
+u8 validImport(const Library *p);
+void saveOpening(void);
+void eventRules(Config *c,u8 id,u8 round);
+void configureEvent(u8 id,u8 round);
+void discardGame(void);
+u8 resumeMenu(void);
+void zero(u8 *p,u16 n);
+u8 timeIndex(void);
+extern const u8 limits[5];
+void savePayout(void);
+void restoreGame(void);
+typedef struct {u16 start,total; Totals counts;u16 base;} Stats;
+typedef char StatsMustFit[sizeof(Stats)<=0x20?1:-1];
+extern __at(0xefe0) Stats stats;
 void recordStats(void);
 void matchStats(void);
 void showStats(void);
@@ -228,6 +256,7 @@ u8 eventMenu(void);
 void eventResult(void);
 void pauseEvent(void);
 u8 confirmTitle(void);
+u8 replaceGame(void);
 void eventSeat(void);
 u8 allInPanel(u8 previous);
 void luckyFlash(void);

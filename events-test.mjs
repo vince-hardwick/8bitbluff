@@ -315,18 +315,25 @@ console.log('Exposed turn, bar animation, exact winning cards, ties, long shots 
 // replaying the tape. Use a profile with victories in every event.
 boot(saved)
 const original=m.screen.slice(),loaded=m.block
+let resumePicture
 function assertTitle(before){
- assert.equal(panel(),1)
+ const pending=!!before[saveOffsets.game]
+ assert.equal(panel(),pending?56:1)
+ if(pending&&!resumePicture){
+  resumePicture=m.screen.slice()
+  assert.notDeepEqual(resumePicture,original)
+ }
+ const expected=pending?resumePicture:original
  assert.equal(m.block,loaded)
- assert.deepEqual(m.screen,original)
- assert.deepEqual(m.banks[5].slice(0,6912),original)
+ assert.deepEqual(m.screen,expected)
+ assert.deepEqual(m.banks[5].slice(0,6912),expected)
  assert.deepEqual(m.saved,before)
  for(const a of [s.playing,s.handDone,s.finished,s.locked,s.eventId,s.roundIndex,s.titlePending])
   assert.equal(read(a),0)
 }
 function returnToTitle(){
  const before=m.saved.slice()
- hit('T',8);hit('Y',1);assertTitle(before)
+ hit('T',8);hit('Y',before[saveOffsets.game]?56:1);assertTitle(before)
 }
 function decline(mode){
  const screen=m.screen.slice(),store=m.saved.slice()
@@ -341,20 +348,24 @@ function decline(mode){
 }
 hit('S',5);hit('5',5);decline(5);returnToTitle()
 const titleSP=m.cpu.regs.sp
+function newFreePlay(){
+ if(panel()===1)hit(' ',2)
+ else{hit(' ',57);hit('N',8);hit('Y',2)}
+}
 for(let i=0;i<5;i++){
- hit(' ',2);assert.equal(word(s.hand),1)
+ newFreePlay();assert.equal(word(s.hand),1)
  hit('S',14);decline(14);hit(enter,2)
  hit('S',14);hit('6',16);hit('1',16);hit(enter,15);decline(15);returnToTitle()
  assert.equal(m.cpu.regs.sp,titleSP)
 }
-hit(' ',2);hit('F',9);hit('S',14);decline(14);hit(enter,9)
+newFreePlay();hit('F',9);hit('S',14);decline(14);hit(enter,9)
 hit('S',14);returnToTitle()
-hit('G',21);hit('1',22);hit(enter,33)
+hit('G',21);hit('1',22);hit(enter,8);hit('Y',33)
 finishMatch(true);hit(' ',25);hit(enter,33)
 assert.equal(read(s.roundIndex),1)
 hit('S',23);decline(23);hit(' ',33);hit('S',23);returnToTitle()
-hit('G',21);hit('6',22);hit(enter,26);hit('F',32)
+hit('G',21);hit('6',22);hit(enter,8);hit('Y',26);hit('F',32)
 hit('S',23);decline(23);hit(' ',32);hit('S',23);returnToTitle()
 hit('G',21);hit(' ',5);returnToTitle()
-hit(' ',2);assert.equal(word(s.hand),1);assert.equal(word(s.pot),30)
+newFreePlay();assert.equal(word(s.hand),1);assert.equal(word(s.pot),30)
 console.log('Title restored from setup and event pause, preserving records, completed hands and cancelled matches')

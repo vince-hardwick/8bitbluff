@@ -55,8 +55,8 @@ static u8 recordScreen(Record *r){
  put(4,184,SMALL|7,"@ EST. YOU V CPU / BOARD");
  put(112,184,SMALL|CYAN,"A AWARDS");
  put(156,184,SMALL|GOLD,"T TROPHIES");
- right(248,184,SMALL|GOLD,playing?"SPACE BACK":"SPACE DEAL");
- viewFlip();return get(playing?RECORDS:TITLE_RECORDS);
+ right(248,184,SMALL|GOLD,(playing||savedGame.mode)?"SPACE BACK":"SPACE DEAL");
+ viewFlip();return get((playing||savedGame.mode)?RECORDS:TITLE_RECORDS);
 }
 void records(void){
  for(;;){
@@ -93,13 +93,13 @@ static void guideTab(u8 tab){
  put(9,184,tab==0?104:WHITE," 1 HANDS ");
  put(73,184,tab==1?104:WHITE," 2 TIES ");
  put(129,184,tab==2?104:WHITE," 3 KEYS ");
- right(247,185,SMALL|GOLD,playing?"SPACE BACK":"SPACE DEAL");
+ right(247,185,SMALL|GOLD,(playing||savedGame.mode)?"SPACE BACK":"SPACE DEAL");
 }
 void guide(void){
  u8 tab=0;
  for(;;){
   guideTab(tab);viewFlip();
-  u8 k=get(playing?HELP:TITLE_HELP);
+  u8 k=get((playing||savedGame.mode)?HELP:TITLE_HELP);
   if(k==' '||k==13)return;
   if(k>='1'&&k<='3')tab=k-'1';
  }

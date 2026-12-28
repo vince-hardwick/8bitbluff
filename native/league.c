@@ -188,14 +188,14 @@ u8 leaguePause(void){
   centred(32,"MATCH PAUSED",GOLD);
   put(56,56,CYAN,"ROUND ");number(roundIndex+1);text("/9   V ");text(name(eventCfg.villain));
   centred(80,levels[eventCfg.level],WHITE);
-  centred(104,"LEAVE NOW TO REPLAY THIS MATCH",SMALL|WHITE);
+  centred(104,"TITLE KEEPS THE LAST PAID STACKS",SMALL|WHITE);
   centred(120,"COMPLETED ROUNDS STAY SAVED",SMALL|CYAN);
   centred(144,"X LEAVE MATCH     T TITLE",WHITE);
   rule(20);centred(176," SPACE RESUME ",96);
   viewFlip();
   u8 k=get(LEAGUE_PAUSE);
   if(k==' '||k==13||k=='T')return k;
-  if(k=='X'&&confirm("LEAVE MATCH?  Y/N"))return k;
+  if(k=='X'&&confirm("ABANDON FIXTURE?  Y/N"))return k;
  }
 }
 static u8 opponent(void){
@@ -264,14 +264,17 @@ u8 league(u8 fromMatch){
   if(k=='F')fixtures(min(season.played,8));
   if(k=='N'){
    for(u8 i=20;i<24;i++)bar(i,BLACK);
-   centred(164,"REPLACE SEASON?  Y/N",GOLD);
+   centred(164,savedGame.mode==LEAGUE+1?"END MATCH AND SEASON? Y/N":"REPLACE SEASON?  Y/N",GOLD);
    put(56,180,SMALL|WHITE,"NEW SEASON AT ");text(levels[choice.level]);
    viewFlip();
-   if(get(CONFIRM)=='Y'){newSeason();schedule();standings();}
+   if(get(CONFIRM)=='Y'){
+    if(savedGame.mode==LEAGUE+1)discardGame();
+    newSeason();schedule();standings();
+   }
   }
   if(k==13&&season.played<9&&id==NOT){proc(0x605b);complete();}
   if(k==13&&id!=NOT){
-   if(playing&&!finished&&!confirm("LEAVE MATCH?  Y/N"))continue;
+   if(savedGame.mode&&!confirm("REPLACE SAVED GAME?  Y/N"))continue;
    play(id);
    return 1;
   }

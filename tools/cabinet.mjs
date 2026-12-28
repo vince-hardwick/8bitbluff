@@ -31,12 +31,20 @@ const gold=70,silver=71,cyan=69,green=68,pink=67,red=66
 const enamel=[cyan,red,green,pink,red,cyan,silver,pink]
 const metal=[gold,silver,cyan,gold,silver,gold,gold,gold]
 const bytes=[],addresses=[]
+// The same pixel patterns recur with different inks on the awards.
+// Keep the shelf and caption tiles ready to draw at their normal speed.
+const patterns=new Map()
+let packing=true
 function sprite(name,w,h,cell){
  if(name)addresses.push('#define '+name+' 0x'+(0xc000+bytes.length).toString(16))
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
   const [attr,...rows]=cell(x,y)
   if(rows.length!==8||rows.some(b=>b<0||b>255))throw Error('Bad tile in '+name)
-  bytes.push(attr,...rows)
+  if(packing){
+   const key=rows.join(',')
+   if(!patterns.has(key))patterns.set(key,patterns.size)
+   bytes.push(attr,patterns.get(key))
+  }else bytes.push(attr,...rows)
  }
 }
 function stamp(label){
@@ -115,6 +123,11 @@ function award(page,index,locked){
 }
 for(let page=0;page<4;page++)for(let i=0;i<8;i++)award(page,i,false)
 for(let page=0;page<4;page++)award(page,0,true)
+
+packing=false
+if(patterns.size>256)throw Error('Too many award tiles')
+addresses.push('#define PATTERNS 0x'+(0xc000+bytes.length).toString(16))
+for(const key of patterns.keys())bytes.push(...key.split(',').map(Number))
 
 // Each 64-pixel bay has one shelf with a brass nameplate. The current
 // selection has turquoise corner brackets, independent of the award ink.

@@ -10,7 +10,7 @@ function render(frame){
  ctx.putImageData(picture,(canvas.width-picture.width)/2,(canvas.height-picture.height)/2)
 }
 // The single player record is independent of the old four-seat save.
-const storage='poker128k.player.v1'
+const storage='poker128k.player.v2'
 const warning=document.querySelector('#save-warning')
 let saveFailed=false,canSave=false
 warning.onclick=()=>{warning.hidden=true}
@@ -60,7 +60,7 @@ function persist(){
  }catch{storageError()}
 }
 async function start(){
- const request=await fetch('./HeadsUpHoldEm128K.tap?v=34')
+ const request=await fetch('./HeadsUpHoldEm128K.tap?v=35')
  if(!request.ok)throw Error('Could not read tape')
  machine=new Spectrum(new Uint8Array(await request.arrayBuffer()))
  try{
@@ -172,7 +172,7 @@ async function start(){
    while(elapsed>=ms){
     if(machine.cpu.regs.iff1&&pending.length)scan()
     machine.frame();frame++;elapsed-=ms
-    if(group()===1&&!machine.readyToSave)machine.enableFiles()
+    if((group()===1||group()===56)&&!machine.readyToSave)machine.enableFiles()
     if(frame%20===0)persist()
    }
    if(machine.cpu.regs.im===2)touchKeys(group())

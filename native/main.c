@@ -737,7 +737,7 @@ static void pauseLeagueMatch(void){
   prepareViews();
   u8 action=leaguePause();
   page(6);
-  if(action=='X'){returnToLeague();return;}
+  if(action=='X'){discardGame();returnToLeague();return;}
   if(action!='T'||confirmTitle())return;
  }
 }
@@ -803,7 +803,7 @@ static u8 chooseMove(u8 timed){
    }
    else if(oddsOn)tips();else vsync();
   }
-  k=get(panel);
+  k=get(group);
   if(k==TIME_UP)return TIME_UP;
   if(k=='O'&&(group&HAS_OUTS)){
    openView(showOuts);continue;
@@ -840,13 +840,24 @@ void newHand(void){
  transition(0,0);key=0;
 }
 u8 sameRival,lowStack;
-void newMatch(void){
- soundtrack(eventId?FINALS:TABLE_MIX);
- sameRival=1;lowStack=0;
- page(0);resetStats();
- page(1);beginMatch();page(6);
- transition(0,0);key=0;
+void configureEvent(u8 id,u8 round){
+ page(0);eventRules(&eventCfg,id,round);page(6);
 }
+u8 validImport(const Library *p){
+ page(0);u8 ok=validGame(p);page(4);
+ return ok;
+}
+void discardGame(void){
+ paying=1;zero((u8*)&savedGame,sizeof(SavedGame));paying=0;
+}
+static void startGame(u8 resume){
+ paying=1;page(0);
+ if(!resume)saveOpening();
+ restoreGame();page(6);paying=0;
+ soundtrack(eventId?FINALS:TABLE_MIX);
+ newHand();
+}
+void newMatch(void){startGame(0);}
 void nextStreet(void){
  current[0]=current[1]=lastMove=acted=raises=0;last=blind;
  actor=!btn;
@@ -931,7 +942,6 @@ void noteBeat(void){
  }
 }
 static __at(PAYOUT_RECORD) Record pendingRecord;
-#define paying byte(0x5b7d)
 void settle(void){
  // A browser tab can lose focus while the player record is changing.
  paying=1;
@@ -982,8 +992,8 @@ void settle(void){
   copy((u8*)profile,(u8*)me,sizeof(Record));
   me=profile;
  }
+ page(0);recordStats();savePayout();page(6);
  paying=0;
- page(0);recordStats();page(6);
 }
 
 // Each bit represents one rank. Expand the two masks in comparison
@@ -1113,7 +1123,7 @@ u8 confirmTitle(void){
  clearPrompt();
  centred(164,"RETURN TO TITLE?  Y/N",GOLD);
  if(playing&&!finished)
-  centred(180,eventId==LEAGUE?"REPLAY THIS FIXTURE LATER":eventId?"THIS ENDS YOUR EVENT":"THIS ENDS YOUR MATCH",SMALL|WHITE);
+  centred(180,handDone?"KEEP GAME FOR LATER":"DISCARD UNFINISHED HAND",SMALL|WHITE);
  swap();
  u8 k;
  do{k=get(CONFIRM);}while(k!='Y'&&k!='N'&&k!=' ');
@@ -1126,10 +1136,15 @@ u8 confirmTitle(void){
 // Setup draws with bank 6 mapped. The fixed-RAM presentation routine
 // always restores that bank before returning to its caller.
 Config choice;
-static const u8 limits[]={0,10,20,30,60};
-static u8 timeIndex(void){
+const u8 limits[5]={0,10,20,30,60};
+u8 timeIndex(void){
  for(u8 i=1;i<sizeof limits;i++)if(lib.seconds==limits[i])return i;
  return 0;
+}
+u8 replaceGame(void){
+ if(!savedGame.mode)return 1;
+ clearPrompt();centred(171,"REPLACE SAVED GAME?  Y/N",GOLD);swap();
+ return get(CONFIRM)=='Y';
 }
 void settings(void){
  page(6);
@@ -1161,6 +1176,7 @@ void settings(void){
    continue;
   }
   if(k==13||k==' '||(mode==RESUME&&k=='N')){
+   if(!active&&!replaceGame())continue;
    if(active&&(changed||k=='N')){
     clearPrompt();
     centred(171,"RESTART MATCH?  Y/N",GOLD);swap();
@@ -1185,7 +1201,9 @@ void settings(void){
   if(!active)copy((u8*)&cfg,(u8*)&choice,sizeof(Config));
   else{
    cfg.musicOn=choice.musicOn;cfg.sfx=choice.sfx;cfg.guide=choice.guide;
-   if(cfg.villain!=choice.villain)sameRival=0;
+   if(cfg.villain!=choice.villain)sameRival=savedGame.rival=0;
+   savedGame.villain=choice.villain;savedGame.level=choice.level;
+   if(choice.level!=2)expert=savedGame.expert=0;
    cfg.level=choice.level;cfg.villain=choice.villain;
    copy(cfg.suit,choice.suit,4);
   }
@@ -1206,45 +1224,19 @@ u8 *helpTab(u8 tab){
  page(4);
  return p;
 }
-void initialize(void){
- u8 i;
- if(lib.sig!=0x33ab||lib.end!=0xa136){
-  zero((u8*)&lib,sizeof(lib));
-  cfg.st[0]=cfg.st[1]=2000;
-  cfg.sb=10;cfg.bb=20;cfg.period=10;
-  cfg.guide=cfg.sfx=cfg.level=1;
-  cfg.suit[1]=cfg.suit[3]=2;
-  copy(lib.record.name,"PLAYER",7);
-  lib.record.face=1;
-  lib.end=0xa136;lib.sig=0x33ab;
+static void readyTitle(void){
+ if(savedGame.mode){
+  erase(8,21,16);
+  centred(168,"  SPACE   RESUME  ",112);
  }
- // An interrupted edit may contain inconsistent blinds. Repair only
- // the affected settings, so completed hand records always survive.
- if(cfg.sb<1||cfg.sb>=cfg.bb||cfg.bb>min(cfg.st[0],cfg.st[1])||cfg.st[0]>9999||cfg.st[1]>9999){
-  cfg.sb=10;cfg.bb=20;cfg.st[0]=cfg.st[1]=2000;
- }
- cfg.villain%=CAST_SIZE;cfg.level%=3;
- if(lib.felt>=FELTS)lib.felt=CLASSIC;
- if(lib.soundtrack>7)lib.soundtrack=0;
- lib.seconds=limits[timeIndex()];
- lib.record.face%=CAST_SIZE;
- me=&lib.record;
- for(i=0;i<52;i++){
-  rankOf[i]=i%13;suitOf[i]=i/13;
-  u8 *slot=(u8*)0xbb00+4*i;
-  // Four rank masks in BBD0..BBD7 follow the 52 four-byte slots.
-  slot[0]=0xd0+2*suitOf[i];
-  word(slot+1)=bits[rankOf[i]];
- }
- seed=0x7fced531UL;
- playing=finished=eventId=roundIndex=0;
+ swap();
 }
 static void titleMenu(void){
- u8 k,phase=0;
+ u8 k,phase=0,group=savedGame.mode?SAVED_TITLE:TITLE;
  soundtrack(LOUNGE);
  music=cfg.musicOn;
  do{
-  panel=TITLE;
+  panel=group;
   page(7);
   while(!key){
    send(0xfb00,phase);
@@ -1252,7 +1244,7 @@ static void titleMenu(void){
    if(!key&&++phase==200)phase=0;
   }
   page(6);
-  k=get(TITLE);
+  k=get(group);
  }while(k!=' '&&k!=13&&k!='S'&&k!='H'&&k!='L'&&k!='G'&&k!='D');
  if(k=='D'){
   openView(playerData);
@@ -1260,18 +1252,25 @@ static void titleMenu(void){
  }else if(k=='G'){
   copy((u8*)&choice,(u8*)&cfg,sizeof(Config));
   if(!eventMenu())settings();
- }else if(k!=' '&&k!=13)special(k);
+ }else if(k!=' '&&k!=13){
+  special(k);
+  if(k!='S'&&savedGame.mode)titlePending=1;
+ }else if(savedGame.mode){
+  do{proc(0x606a);k=resumeMenu();page(6);}while(k=='N'&&!replaceGame());
+  if(k==13)startGame(1);
+  if(k==' ')titlePending=1;
+ }
 }
 void main(void){
- initialize();
- swap();
+ page(0);initialize();page(6);
+ readyTitle();
  titlePending=0;
  titleMenu();
  u8 k;
  for(;;){
   if(titlePending){
    titlePending=0;
-   proc(0x6040);swap();key=0;
+   proc(0x6040);readyTitle();key=0;
    titleMenu();
    continue;
   }

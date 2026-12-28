@@ -6,7 +6,11 @@ Two players compete for a pot of virtual chips. The game treats hidden cards as 
 
 **Player data tape**
 
-A portable copy of one player’s settings and career record, including achievements and completed **League season** rounds. The game tape starts the game. A player data tape restores progress within it.
+A portable copy of one player’s settings and career record, including achievements, completed **League season** rounds and any **Saved game**. The game tape starts the game. A player data tape restores progress within it.
+
+**Saved game**
+
+The position before the next deal in one unfinished **Match** or event. It includes the last paid balances and match totals. An interrupted hand leaves the saved position unchanged.
 
 **Match**
 

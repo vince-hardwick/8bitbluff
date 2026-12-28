@@ -89,10 +89,11 @@ for(let i=0;i<510;i++)m.frame()
 hit('X',8);hit('N',pause);hit(' ',33)
 assert.deepEqual(pocket(),before)
 hit('S',pause);hit('X',8);hit('Y',table)
-assert.deepEqual(m.saved,pending)
+assert.deepEqual(m.saved.slice(0,saveOffsets.game),pending.slice(0,saveOffsets.game))
+assert.equal(m.saved[saveOffsets.game],0)
 hit(enter,33)
 assert.equal(names[read(s.eventCfg+18)],rival(0))
-hit('S',pause);hit('T',8);hit('Y',1)
+hit('S',pause);hit('T',8);hit('Y',56)
 assert.deepEqual(m.saved,pending)
 open(table)
 console.log('Season skill locked, timer paused, abandonment and replay preserved the fixture. Match start frames',matchFrames)
@@ -101,7 +102,8 @@ let deals=0,splits=0
 function resolve(round,win){
  const other=rival(round),hands=[]
  if(other){
-  hit(enter,33)
+  if(m.saved[saveOffsets.game]){hit(enter,8);hit('Y',33)}
+  else hit(enter,33)
   assert.equal(names[read(s.eventCfg+18)],other)
   stageMatchPoint(m,s,win)
  }

@@ -49,23 +49,6 @@ static const char *const goals[]={
 };
 static const u8 order[]={REX,RUBY,DUKE,ACE};
 static const u8 difficulty[]={0,1,2,2};
-typedef struct {u16 you,opp;u8 sb,period,face,skill;} Match;
-static const Match presets[]={
- {2000,2000,10,10,0,0},{2000,2000,10,10,0,2},
- {100,3900,10,10,REX,1},{1000,1000,10,1,RUBY,1},
- {800,3200,10,10,DUKE,2},{2000,2000,10,10,ACE,2},
- {9999,9999,25,20,RUBY,2},{500,500,25,4,0,1}
-};
-void configureEvent(u8 id,u8 round){
- const Match *p=&presets[id-1];
- eventCfg.st[0]=p->you;eventCfg.st[1]=p->opp;
- eventCfg.sb=p->sb;eventCfg.bb=p->sb*2;
- eventCfg.period=p->period;
- eventCfg.level=id==CHAMPIONSHIP?difficulty[round]:p->skill;
- eventCfg.villain=tour(id)?order[round]:p->face;
- // The two Expert rounds have different blind clocks.
- if(id==CHAMPIONSHIP&&round==3)eventCfg.period=5;
-}
 void eventSeat(void){
  if(tour(eventId)){
   put(40,19,SMALL|GOLD,"RD ");number(roundIndex+1);text("/4");
@@ -145,10 +128,7 @@ u8 eventMenu(void){
   primary(" ENTER  START ","SPACE  BACK");swap();
   do{k=get(EVENT_PREVIEW);}while(k!=' '&&k!=13);
   if(k==' ')continue;
-  if(playing&&!finished){
-   clearPrompt();centred(171,"LEAVE MATCH?  Y/N",GOLD);swap();
-   if(get(CONFIRM)!='Y')continue;
-  }
+  if(!replaceGame())continue;
   copy((u8*)&cfg,(u8*)&choice,sizeof(Config));
   music=cfg.musicOn;
   playing=finished=roundIndex=0;eventId=id;
@@ -156,6 +136,7 @@ u8 eventMenu(void){
  }
 }
 static void leaveEvent(void){
+ discardGame();
  playing=finished=eventId=roundIndex=0;
  copy((u8*)&choice,(u8*)&cfg,sizeof(Config));
  if(!eventMenu())settings();
@@ -179,15 +160,17 @@ void eventResult(void){
  if(!winner&&tour(id)&&roundIndex<3){
   roundIndex++;
   configureEvent(id,roundIndex);
-  showEvent(id,roundIndex);
-  primary(" ENTER  NEXT ROUND ","X  QUIT");swap();
   for(;;){
-   u8 k=get(EVENT_NEXT);
-   if(k==13||k==' ')break;
-   if(k!='X')continue;
-   clearPrompt();centred(171,"END RUN?  Y/N",GOLD);swap();
-   if(get(CONFIRM)=='Y'){leaveEvent();return;}
-   showEvent(id,roundIndex);primary(" ENTER  NEXT ROUND ","X  QUIT");swap();
+   showEvent(id,roundIndex);
+   primary(" ENTER  NEXT ROUND ","X  QUIT");centred(176,"T TITLE",CYAN);swap();
+   u8 k;
+   do{k=get(EVENT_NEXT);}while(k!=13&&k!=' '&&k!='X'&&k!='T');
+   if(k=='T'){
+    if(confirmTitle())return;
+   }else if(k=='X'){
+    clearPrompt();centred(171,"END RUN?  Y/N",GOLD);swap();
+    if(get(CONFIRM)=='Y'){leaveEvent();return;}
+   }else break;
   }
  }else{
   u8 k;

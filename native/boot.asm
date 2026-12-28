@@ -19,14 +19,14 @@ brainBytes equ EXPERT_SIZE
         ld a,10h
         ld de,BANK0_SIZE
         call tape
+; Slide the upper program past the space for the shared typefaces.
+        ld hl,0c000h+BANK0_SIZE-1
+        ld de,0e264h+RESUME_SIZE-1
+        ld bc,RESUME_SIZE
+        lddr
         ld a,14h
         ld de,VIEWS_SIZE
-        call tape
-        ld a,14h
-        ld ix,0e400h
-        ld de,PROGRESS_SIZE
-        call tapeAt
-        jp loadCollection
+        jp loadViews
 loaderEnd equ $
 
         org 06040h
@@ -96,7 +96,12 @@ seconds equ 05b1ch
 subtick equ 05b1dh
 timing  equ 05b1eh
 
-loadCollection:
+loadViews:
+        call tape
+        ld a,14h
+        ld ix,0e400h
+        ld de,PROGRESS_SIZE
+        call tapeAt
         ld a,13h
         ld de,PRIZES_SIZE
         call tape
@@ -139,9 +144,9 @@ setup:  xor a
         call ay
         ld de,0800h
         call ay
-        ld de,0900h
+        inc d
         call ay
-        ld de,0a00h
+        inc d
         call ay
         ld de,0738h
         call ay
@@ -183,15 +188,15 @@ copyArt:
 statsFlip:
         call present
         ld a,018h
-        jp mapram
+        jr mapram
 viewsFlip:
         call present
         ld a,01ch
-        jp mapram
+        jr mapram
 collectionFlip:
         call present
         ld a,01bh
-        jp mapram
+        jr mapram
 ; Use shadow page 7 as the stable front buffer during edits to page 5.
 ; At vblank expose 5, mirror it into 7, and switch back at vblank.
 present:

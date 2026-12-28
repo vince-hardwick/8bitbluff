@@ -412,7 +412,9 @@ const stats=start('STATS'),statsEnd=stats+size('STATS')
 if(openings.length!==169*19||stats!==0x2c000+openings.length||
    statsEnd>0x2db00)
  throw Error('Bank 0 code overlaps the opening table or text renderer')
-const bank0=Buffer.concat([openings,image.subarray(stats,statsEnd)])
+const resume=start('CONTINUE'),resumeEnd=resume+size('CONTINUE')
+if(resume!==0x2e264||resumeEnd>0x2efe0)throw Error('Resume code overlaps match statistics')
+const bank0=Buffer.concat([openings,image.subarray(stats,statsEnd),image.subarray(resume,resumeEnd)])
 const viewsEnd=start('VIEWS')+size('VIEWS')
 if(start('VIEWS')!==0x3c000||viewsEnd>0x3db00)
  throw Error('Bank 4 code overlaps text resources')
@@ -430,7 +432,7 @@ if(!prizes.length||prizes.length>0x1b00)throw Error('Invalid lower bank 3 artwor
 function assemble(end){
  execFileSync('pasmo',['--equ','EXPERT_SIZE='+brain,'--equ','DATA_SIZE='+(end-0x1b00),
   '--equ','TRACK_DATA='+(0xc000+trackOffset),
-  '--equ','BANK0_SIZE='+bank0.length,
+  '--equ','BANK0_SIZE='+bank0.length,'--equ','RESUME_SIZE='+size('CONTINUE'),
   '--equ','VIEWS_SIZE='+views.length,
   '--equ','PROGRESS_SIZE='+progress.length,
   '--equ','COLLECTION_SIZE='+collection.length,
@@ -523,12 +525,14 @@ const gaps={
 const slack={
  data:0xbb00-fixedEnd,cardPage:0xbc00-0xbbe0,boot:0x6800-bootEnd,
  loader:0x6040-asm.loaderEnd,music:0xb800-musicEnd+asm.playingScore-asm.selectEnd,help:guideSlack,
- player:512-141 // Library size checked in native/poker.h
+ player:512-179 // Library size checked in native/poker.h
 }
 const sum=obj=>Object.values(obj).reduce((a,b)=>a+b)
 console.log('Free bank and program spans',gaps,sum(gaps))
 console.log('Other gaps and format padding',slack,sum(slack))
-console.log('Total spare across all regions (bytes)',sum(gaps)+sum(slack))
+const free=sum(gaps)+sum(slack)
+console.log('Total spare across all regions (bytes)',free)
+if(free<8192)throw Error('Less than 8 KiB left across all regions')
 bin.fill(0,0xb800,0xb800+size('DATA'))
 const tap=Buffer.concat([file(0,'HEADS UP',basic,10,basic.length),file(3,"HOLD 'EM",loading,16384),
  file(3,'128K',bin.subarray(0x6000),0x6000),blk(255,fast.subarray(0x1b00,end7)),blk(255,gfx),

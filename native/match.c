@@ -4,13 +4,8 @@
 void beginHand(void){
  resetLine();
  u8 i,j,c;
- hand++;
- if(hand>1){
-  btn=!btn;
-  if(rules.period&&(hand-1)%rules.period==0){
-   blind=min(20000,blind*2);small=min(20000,small*2);
-  }
- }
+ hand=savedGame.number;btn=savedGame.dealer;
+ small=savedGame.small;blind=savedGame.big;
  proc(0x605b);
  blip(SHUFFLE);
  for(i=0;i<52;i++)deck[i]=i;
@@ -28,14 +23,6 @@ void beginHand(void){
  pot=current[0]+current[1];
  for(i=0;i<2;i++)stack[i]-=current[i];
 
-}
-void beginMatch(void){
- playing=1;finished=0;expert=rules.level==2;
- hand=btn=0;
- me=&lib.record;
- stack[0]=rules.st[0];stack[1]=rules.st[1];
- blind=rules.bb;small=rules.sb;
- beginHand();
 }
 void scoreMatch(void){
  if(vpip)me->entered++;

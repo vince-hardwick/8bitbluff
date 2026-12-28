@@ -104,7 +104,7 @@ const other=new Spectrum(tape)
 other.saved.set(save)
 for(let i=0;i<60;i++)other.frame()
 assert.deepEqual(other.saved,save)
-for(const [k,panel] of [['H',20],['2',20],['1',20],[' ',2]]){
+for(const [k,panel] of [['H',19],['2',19],['1',19],[' ',56]]){
  other.key(k,true);other.frame();other.key(k,false)
  for(let i=0;i<125;i++)other.frame()
  assert.equal(other.readMemory(0x5b13),panel)
@@ -726,7 +726,7 @@ for(let n=0;n<60;n++)restored.frame()
 assert.deepEqual(restored.saved,progress)
 hit('S',14);hit('N',8);hit('Y',2)
 assert.equal(device.readMemory(pot),51)
-assert.deepEqual(device.saved.slice(saveOffsets.record),progress.slice(saveOffsets.record))
+assert.deepEqual(device.saved.slice(saveOffsets.record,saveOffsets.game),progress.slice(saveOffsets.record,saveOffsets.game))
 console.log('Resume, restart confirmation, cancellation, saved setup and record isolation passed')
 console.log('Touch key groups, native letter and number editors, effects priority across tracks and mute/resume passed')
 // A fully populated player record has five-digit figures beside the

@@ -1,4 +1,5 @@
 // Bank 3. These views read only the player record and the last result.
+#include <string.h>
 #include "poker.h"
 #include "../build/cabinet.h"
 
@@ -20,12 +21,21 @@ static void requirement(u8 tab,u8 i){
  else if(tab==2){text("BEAT ");text(faces[i]);}
  else{text("WIN ");text(eventNames[i]);}
 }
+static void exhibit(const u8 *tiles){
+ u8 picture[16*9],*p=picture;
+ for(u8 i=0;i<16;i++){
+  *p++=*tiles++;
+  memcpy(p,(const u8*)PATTERNS+8u*(*tiles++),8);
+  p+=8;
+ }
+ sprite((u16)picture,4,4);
+}
 static void shelves(u8 tab,u8 bits,u8 slot,u8 highlights){
- const u16 awardBytes=4*4*9;
+ const u16 awardBytes=4*4*2;
  for(u8 i=0;i<8;i++){
   u8 x=(i&3)*8,y=i<4?5:11;
   u16 art=bits&(1<<i)?PRIZES+awardBytes*(8*tab+i):SHADOWS+awardBytes*tab;
-  at(x+2,y);sprite(art,4,4);
+  at(x+2,y);exhibit((const u8*)art);
   at(x,y+4);sprite(slot==i?LIT_SHELF:SHELF,8,1);
   if(highlights&(1<<i))put(x*8+25,y*8+33,SMALL|GREEN,"NEW");
   else{

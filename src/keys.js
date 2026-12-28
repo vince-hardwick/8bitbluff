@@ -29,6 +29,8 @@ const guide=exit=>['Help',[[['1','Hands'],['2','Ties'],['3','How to play']],[exi
 const leagueControls=[['F','Fixtures'],['N','New season'],[space,'Modes']]
 const panels={
  1:['Game keys',[[deal,modes,['D','Data']],[setup,records,help]]],
+ 56:['Game keys',[[[space,'Resume','yellow'],modes,['D','Data']],[setup,records,help]]],
+ 57:['Saved game',[[[enter,'Continue','mint'],['N','New match','rose'],[space,'Title']]]],
  2:play('Call','Raise'),
  3:['Bet size',[
   [['1','⅓ pot'],['2','½ pot'],['3','¾ pot']],
@@ -71,7 +73,7 @@ const panels={
  22:['Event details',[[back,[enter,'Start','mint']]]],
  23:['Event paused',[[[space,'Resume','mint'],title,['X','Quit','rose']]]],
  24:['Event result',[[[space,'Modes'],graph,[enter,'Play again','mint']]]],
- 25:['Round won',[[[enter,'Next round','mint'],['X','Quit','rose']]]],
+ 25:['Round won',[[[enter,'Next round','mint'],title,['X','Quit','rose']]]],
  26:play('Call','Raise',noOdds),
  27:play('Call',null,noOdds),
  28:play('Check','Raise',noOdds),

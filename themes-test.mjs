@@ -65,7 +65,7 @@ for(let t=0;t<5;t++){
  assert.deepEqual(hand(),first)
  check(t)
 }
-hit('S',14);hit('T',8);hit('Y',1);hit('G',21);hit('1',22);hit('\r',33)
+hit('S',14);hit('T',8);hit('Y',56);hit('G',21);hit('1',22);hit('\r',8);hit('Y',33)
 check(4)
 saved[FELT]=255
 assert.deepEqual(boot(saved).saved,before)

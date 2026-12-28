@@ -1,4 +1,4 @@
-// Optional cross-release check. Run from a clone containing v16, v24 and v26 through v33.
+// Optional cross-release check. Run from a clone containing v16, v24 and v26 through v34.
 // Both games execute in the same emulator with the same deterministic inputs.
 import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
@@ -12,22 +12,31 @@ const current=path=>fs.readFileSync(path)
 const tap='dist/HeadsUpHoldEm128K.tap'
 const v32=release('v32')
 const v33=release('v33')
-const single=read=>read===current||read===v33
+const v34=release('v34')
+const single=read=>read===current||read===v33||read===v34
 // Only the test harness handles four-seat tapes. Compare equivalent fields
 // for the first player, excluding the unused seats and format padding.
 class EarlierSpectrum extends Spectrum{
  get saved(){return this.banks[5].subarray(0x1e00,0x2000)}
 }
+class PersonalSpectrum extends Spectrum{
+ get saved(){return super.saved.subarray(0,141)}
+}
 function playerData(a){
+ if(a.length===179)return Uint8Array.of(...a.slice(0,139),...a.slice(177))
  if(a.length===141)return a.slice()
  assert.equal(a.length,512)
  return Uint8Array.of(0xab,0x33,...a.slice(2,20),a[21],a[428],...a.slice(22,99),
   ...a.slice(332,340),...a.slice(364,380),a[429],...a.slice(430,440),...a.slice(470,474),a[486],0x36,0xa1)
 }
-function boot(read,profile,latest=single(read)){
- const Machine=latest?Spectrum:EarlierSpectrum
- const m=new Machine(read(tap)),r=m.cpu.regs
- if(profile)m.saved.set(latest?playerData(profile):profile)
+function boot(read,profile,bytes=read(tap)){
+ const latest=single(read)
+ const Machine=read===current?Spectrum:latest?PersonalSpectrum:EarlierSpectrum
+ const m=new Machine(bytes),r=m.cpu.regs
+ if(profile){
+  const p=latest?playerData(profile):profile
+  m.saved.set(read===current?Uint8Array.of(...p.slice(0,139),...new Uint8Array(38),...p.slice(139)):p)
+ }
  const panel=()=>m.banks[5][0x1b13]
  const frames=[]
  function wait(k,mode){
@@ -104,7 +113,7 @@ for(const [key,mode] of [['S',5],['0',38],[' ',5]]){
 }
 upgraded.wait('G',21)
 upgraded.wait('9',42)
-assert.deepEqual(upgraded.m.saved,playerData(previous))
+assert.deepEqual(playerData(upgraded.m.saved),playerData(previous))
 console.log('v24 title with corrected heart, Setup and table preview match. Opening League preserves the timer and whole save')
 
 // Win a real match on the previous tape, then browse every shelf.
@@ -126,7 +135,7 @@ const latestGame=boot(current)
 latestGame.wait(' ',2)
 stageMatchPoint(latestGame.m,JSON.parse(current('tools/symbols.json')),true)
 latestGame.wait('C',9)
-assert.deepEqual(latestGame.m.saved,playerData(withAwards))
+assert.deepEqual(playerData(latestGame.m.saved),playerData(withAwards))
 for(const game of [previousGame,latestGame])game.wait('A',49)
 const times=[previousGame,latestGame].map(game=>game.frames.at(-1))
 // All rows above the new T prompt should still match the old checklist.
@@ -155,8 +164,21 @@ const gallery=boot(current,withAwards)
 gallery.wait('L',10);gallery.wait('T',50)
 for(let i=0;i<4;i++)gallery.wait('2',50)
 gallery.wait(' ',10)
-assert.deepEqual(gallery.m.saved,playerData(withAwards))
-console.log('All 141 bytes survived cabinet browsing')
+assert.deepEqual(playerData(gallery.m.saved),playerData(withAwards))
+console.log('All 141 personal bytes survived cabinet browsing')
+for(const earned of [0,255]){
+ const games=[v34,current].map(read=>{
+  const g=boot(read)
+  g.m.saved.fill(earned,134,138)
+  g.wait('L',10);g.wait('T',50)
+  return g
+ })
+ for(let i=0;i<4;i++){
+  assert.deepEqual(games[1].m.screen,games[0].m.screen,'v34 cabinet artwork on page '+i)
+  for(const game of games)game.wait('2',50)
+ }
+}
+console.log('All earned and locked cabinet pages match v34 pixel for pixel')
 
 // Replay the final decision on both tapes. Only the new frames just
 // before payout may differ, including on a hand that ends the match.
@@ -164,24 +186,24 @@ const v27=release('v27')
 const v29=release('v29')
 const v30=release('v30')
 const v31=release('v31')
-const savedGame=boot(v33,withAwards)
+const savedGame=boot(v34,withAwards)
 savedGame.wait('S',5);savedGame.wait('Q',5)
 const savedTitle=savedGame.m.saved.slice()
-const titles=[v33,current].map(read=>boot(read,savedTitle))
+const titles=[v34,current].map(read=>boot(read,savedTitle))
 const [oldTitle,newTitle]=titles
 assert(oldTitle.m.saved[13],'title music enabled')
 for(let i=0;i<480;i++){
  assert.deepEqual(newTitle.m.ay,oldTitle.m.ay,'title music at frame '+i)
- assert.deepEqual(sharedTitle(newTitle.m.screen),sharedTitle(oldTitle.m.screen))
+ assert.deepEqual(newTitle.m.screen,oldTitle.m.screen)
  for(const game of titles)game.m.frame()
 }
 for(const game of titles){
  assert.deepEqual(playerData(game.m.saved),playerData(savedTitle))
  game.wait('S',5);game.wait('T',8);game.wait('Y',1)
 }
-assert.deepEqual(sharedTitle(newTitle.m.screen),sharedTitle(oldTitle.m.screen))
-assert.deepEqual(newTitle.m.saved,playerData(oldTitle.m.saved))
-console.log('Title artwork, music, profile and return match v33 outside Data. Startup frames',...titles.map(g=>g.frames[0]))
+assert.deepEqual(newTitle.m.screen,oldTitle.m.screen)
+assert.deepEqual(playerData(newTitle.m.saved),playerData(oldTitle.m.saved))
+console.log('Title artwork, music, profile and return match v34. Startup frames',...titles.map(g=>g.frames[0]))
 // Keep a genuine v30 profile. Start music through Setup on both
 // tapes and compare every sounding register over the three rags.
 const legacy30=boot(v30)
@@ -202,10 +224,10 @@ for(let i=0;i<10368;i++){
  for(let j=0;j<6;j++)if(players[0].ay[8+(j>>1)])assert.equal(players[0].ay[j],players[1].ay[j])
 }
 console.log('v30 profile and 10,368 frames of the original playlist match')
-const releases=[v27,v29,v30,v31,v32,v33,current].map(read=>{
+const releases=[v27,v29,v30,v31,v32,v33,v34,current].map(read=>{
  const bytes=read(tap),s=JSON.parse(read('tools/symbols.json'))
  return (deal,key,theme,stacks)=>{
-  const {m,wait,frames}=boot(()=>bytes,withAwards,single(read))
+  const {m,wait,frames}=boot(read,withAwards,bytes)
   m.saved[single(read)?saveOffsets.theme:428]=theme
   replayDeal(m,[1,2,3,4])
   wait(' ',2)
@@ -242,7 +264,8 @@ for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
  ['royal flush','Ac 2d 9c 6d Tc Jc Qc Kc 3s',5,4,'C',[0,0]]
 ]){
  const deal=parseCards(hand)
- const [result27,result29,result30,result31,result32,result33,now]=releases.map(play=>play(deal,key,theme,stacks))
+ const [result27,result29,result30,result31,result32,result33,result34,now]=releases.map(play=>play(deal,key,theme,stacks))
+ assert.deepEqual(now,result34,name+' v34 deal, payout, pictures, timing and player data')
  assert.deepEqual(now,result33,name+' v33 deal, payout, pictures, timing and player data')
  assert.deepEqual(now,result32,name+' v32 deal, payout, pictures, timing and player data')
  assert.deepEqual(now,result31,name+' v31 deal, payout, pictures, timing and profile')
@@ -264,7 +287,7 @@ for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
 // picture after the presentation must match the original tape exactly.
 const v28=release('v28')
 const priorProfile=boot(v28,withAwards).m.saved.slice()
-const finals=[v28,v29,v30,v31,v32,v33,current].map(read=>{
+const finals=[v28,v29,v30,v31,v32,v33,v34,current].map(read=>{
  const bytes=read(tap),symbols=JSON.parse(read('tools/symbols.json'))
  return (id,win,results)=>{
   const profile=priorProfile.slice()
@@ -274,7 +297,7 @@ const finals=[v28,v29,v30,v31,v32,v33,current].map(read=>{
    // Seed the same completed fixtures and awards on every tape.
    profile.set(boot(v28,profile).m.saved.slice(470,474),470)
   }
-  const {m,wait,frames}=boot(()=>bytes,profile,single(read))
+  const {m,wait,frames}=boot(read,profile,bytes)
   const restored=playerData(m.saved)
   wait('G',21);wait(id,results?43:22)
   replayDeal(m,lastRound.seed)
@@ -293,7 +316,15 @@ for(const [name,id,win,celebrates,results] of [
  ['shared title','9',false,true,lastRound.shared],
  ['CPU title','9',true,false,lastRound.cpuOnly]
 ]){
- const [result28,result29,result30,result31,result32,result33,now]=finals.map(play=>play(id,win,results))
+ const [result28,result29,result30,result31,result32,result33,result34,now]=finals.map(play=>play(id,win,results))
+ if(name==='round one'){
+  // T now leaves the run at the title without forfeiting the next round.
+  const pos=raster(96,176)
+  assert.notDeepEqual(now.result,result34.result)
+  for(let y=0;y<8;y++)now.result.set(result34.result.slice(pos+256*y,pos+256*y+8),pos+256*y)
+  now.result.set(result34.result.slice(6144+22*32+12,6144+22*32+20),6144+22*32+12)
+ }
+ assert.deepEqual(now,result34,name+' v34 presentation and result')
  assert.deepEqual(now,result33,name+' v33 presentation and result')
  assert.deepEqual(now,result32,name+' v32 presentation and result')
  assert.deepEqual(now,result31,name+' v31 presentation and result')
@@ -316,9 +347,18 @@ function run(read,benchmark=false){
  const {m,r,wait,frames}=boot(read)
  const screens=[sharedTitle(read===prior?correctedTitle(m.screen):m.screen)]
  for(const [k,mode] of [['S',5],['T',8],['Y',1],['G',21],['1',22],['\r',33],['S',23],['T',8],['Y',1],[' ',2]]){
-  wait(k,mode)
+  if(read===current&&frames.length===9){
+   wait(k,56)
+  }else if(read===current&&frames.length===10){
+   wait(' ',57);wait('N',8);wait('Y',2)
+   continue
+  }else wait(k,mode)
   if([5,1,21,22].includes(mode)){
    const image=mode===1&&read===prior?correctedTitle(m.screen):m.screen.slice()
+   if(mode===1&&frames.length===10){
+    for(let y=168;y<176;y++)image.fill(0,raster(64,y),raster(192,y))
+    image.fill(0,6144+21*32+8,6144+21*32+24)
+   }
    // Setup now has a line-up arrow and keeps the character names
    // and style in separate colour rows. Table and Timer use row 10.
    // The Modes caption includes 9 League.
@@ -420,16 +460,16 @@ function run(read,benchmark=false){
  }
  return {screens,frames,times,moves,openings}
 }
-const old=run(prior),baseline=run(v33),now=run(current)
+const old=run(prior),baseline=run(v34),now=run(current)
 assert.deepEqual(now.moves,baseline.moves)
 assert.deepEqual(now.openings,baseline.openings)
 assert.deepEqual(now.screens,baseline.screens)
-console.log('v33 and current match for all 48 decisions and shared menu areas')
+console.log('v34 and current match for all 48 decisions and shared menu areas')
 assert.deepEqual(now.screens,old.screens)
 assert.deepEqual(now.moves,old.moves)
 console.log('Matching pictures, menus and 36 postflop decisions and simulations. 12 legal opening decisions.')
 console.log('Frames for boot, S T Y G 1 Enter S T Y Space',old.frames,now.frames)
-assert(now.frames.every((n,i)=>n<=old.frames[i]))
+assert(now.frames.slice(0,9).every((n,i)=>n<=old.frames[i]))
 const mean=a=>Math.round(a.reduce((x,y)=>x+y)/a.length)
 for(const [key,a] of Object.entries(now.times)){
  const b=old.times[key]

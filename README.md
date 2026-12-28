@@ -8,18 +8,18 @@ Heads-up Texas Hold’em for virtual chips on a ZX Spectrum 128K. The web page r
 
 On a Spectrum emulator, select the original ZX Spectrum 128K, mount `dist/HeadsUpHoldEm128K.tap` and choose Tape Loader. Start tape playback if required. On a physical machine, use a TAP player or a standard-speed TAP to audio conversion and the EAR input. The BASIC loader needs paging enabled. The three tape headers read `HEADS UP`, `HOLD 'EM` and `128K` in order.
 
-Wait for **LOADING** to change to **SPACE DEAL**. Each section of the strip turns gold when a block finishes, starting with the main program. Some blocks take longer than others. The browser loads them almost instantly. You can use the title controls as soon as they appear, even while the letters shine and the chips sparkle.
+Wait for **LOADING** to change to **SPACE DEAL** or **SPACE RESUME**. Each section of the strip turns gold when a block finishes, starting with the main program. Some blocks take longer than others. The browser loads them almost instantly. You can use the title controls as soon as they appear, even while the letters shine and the chips sparkle.
 
 On touch devices and narrow tabs, tap the keys below the picture in portrait or alongside it in landscape. The keypad follows the active native prompt, including amounts and player names. Tap R to choose a raise, then N for an exact total. Confirm the typed amount, then confirm the bet. The larger desktop layout retains the keyboard-only view.
 
 | Key | Function |
 | --- | --- |
-| Space | Deal, advance a hand or leave a secondary screen |
+| Space | Deal, review a saved game, advance a hand or leave a secondary screen |
 | D on the title | Open Data to save or load your player record |
 | G on the title or setup screen | Open game modes and see your event wins |
 | G at the table or on the event Results screen | Open Match Stats and the chip graph |
 | S during an event | See the current round, resume or quit |
-| T in Setup or Event pause | Return to the title. Y confirms and N cancels. |
+| T in Setup, Event pause or before the next event round | Return to the title. Y confirms and N cancels. |
 | S in free play | Set your name, portraits, chip stacks, blind levels, doubling interval, difficulty, AY audio, tips and suit colours |
 | 0 in Setup | Preview a table with 1 to 5. Enter applies it and Space cancels. |
 | H | Open the hand rankings, tie-breaks and controls |
@@ -82,13 +82,13 @@ The graph starts before the first blinds and adds a bar after each payout. Above
 | 5 / 0 | First available point / latest result |
 | Space | Return to the game |
 
-Each new match, event round or retry starts a fresh graph. It lasts for the current session. After 2,048 hands, **Last 2048** marks the retained window. The totals still include earlier hands. At 65,535 completed hands the counters and graph stop together and the screen says **Stats full**. Your lifetime records under **L** remain separate.
+Each new match, event round or retry starts a fresh graph. Resuming keeps the match totals and starts the graph again at the restored balances. After 2,048 hands, **Last 2048** marks the retained window. The totals still include earlier hands. At 65,535 completed hands the counters and graph stop together and the screen says **Stats full**. Your lifetime records under **L** remain separate.
 
 ## Game modes
 
 Press **G** at the title or in setup, then pick **1–8** to preview the stacks, blind schedule and opponent. Enter starts the event. Space goes back. Starting an event during a live match requires confirmation. **S** pauses the event to show the rules or progress. Space resumes and X asks to quit to the modes menu.
 
-To return directly to the title screen, press **S** during a match or event, then **T**. Press **Y** to end the match or event, or **N** to stay in the menu. On touch devices, use **Setup** or **Event**, then **Title**. Completed results, settings and your record remain intact. Dealing from the title starts a fresh match.
+To return directly to the title screen, press **S** during a match or event, then **T**. Press **Y** to keep your place and return, or **N** to stay in the menu. On touch devices, use **Setup** or **Event**, then **Title**.
 
 | Key | Event | Target |
 | --- | --- | --- |
@@ -101,7 +101,7 @@ To return directly to the title screen, press **S** during a match or event, the
 | 7 | High Roller | Play Ruby on Expert with 9,999 each and 25/50 blinds. |
 | 8 | Clean Sweep | Beat all four on Regular with 500 per player and blinds doubling every four hands. |
 
-Four-round events start each match with fresh stacks. A loss ends the run. Space after a match shows the next opponent or the final result. Enter advances, retries or replays. The G screen shows your win count for each event. Every match also contributes to the usual statistics. An unfinished run lasts for the current session. In an emulator, use a snapshot to save mid-run.
+Four-round events start each match with fresh stacks. A loss ends the run. Space after a match shows the next opponent or the final result. Enter advances, retries or replays. The G screen shows your win count for each event. Every match also contributes to the usual statistics. An intermediate win saves the next round as soon as the pot is paid. **T** on the next opponent screen lets you leave before dealing. Confirming **X** ends the run.
 
 ### League
 
@@ -120,7 +120,7 @@ You play all eight opponents once in nine rounds. Each match starts with 2,000 c
 
 Computer opponents settle each of their 28 fixtures with a best-of-three series. Each showdown deals two cards per player and five community cards. The first player to win two showdowns wins the fixture. Splits are replayed. These quick results use the normal hand scorer and skip betting. They leave your records and the opponents' memory of your play alone.
 
-After a match, **Space** shows the updated standings. A finished season stays available for review. During a match, **S** pauses play. **Space** resumes, **X** asks to leave for the table and **T** asks to return to the title. If you leave or reload mid-match, you replay that fixture from the beginning. Completed rounds stay saved. Hands already paid out still count in your personal records.
+After a match, **Space** shows the updated standings. A finished season stays available for review. During a match, **S** pauses play. **Space** resumes, **X** asks to leave for the table and **T** asks to return to the title. Use **Space Resume** at the title to continue an unfinished fixture. Confirming **X** abandons the match so that the fixture starts again next time. Completed rounds stay saved. Hands already paid out still count in your personal records.
 
 ## Help at the table
 
@@ -209,13 +209,21 @@ VPIP measures hands where the player voluntarily invested chips before the flop.
 
 ## Saving your progress
 
-Press **D** or tap **Data** on the title screen. **Space** returns to the title without dealing. A player data tape holds your name, portrait, settings, playing record, betting tendencies, event wins, achievements, trophies and League progress through the last completed round.
+The game keeps a place for one unfinished game, whether in free play, one of the eight events or a League fixture. It saves the opening position before the first deal and updates it after each payout. Leaving during a hand discards that hand, including all uncommitted results and bets. You get a fresh deal from the last paid balances. Use an emulator snapshot if you need the exact cards and bets mid-hand.
 
-An unfinished match, current event run and chip graph stay in memory only. Returning to the title ends that match or run. An unfinished League fixture can be played again. Use an emulator snapshot if you need the exact position mid-hand.
+1. Press **S**, then **T** and **Y** to return to the title. On a Spectrum, also save your data to tape before switching off.
+2. Choose **Space Resume** to see the opponent, difficulty, round, stacks, blinds and next hand number. Press **Enter** to play or **Space** to go back. Your match totals and progress towards awards carry over. The graph starts again at the restored balances.
+3. **N** offers a new free-play match. You must confirm before replacing the saved game, including when starting from Setup or Modes. Looking at Help or Records keeps your place.
+
+The saved game restores the opponent, skill, starting stacks, blinds and doubling interval. The current timer, display and sound preferences still apply. A completed match clears the saved game unless you have earned another event round. Completed League rounds stay in your record.
+
+### Player data tapes
+
+Press **D** or tap **Data** on the title screen. **Space** returns to the title without dealing. A player data tape holds your name, portrait, settings, playing record, betting tendencies, event wins, achievements, trophies and League progress through the last completed round. It also holds your saved game if you have one.
 
 ### Browser
 
-The browser continues to save your v33 or later record automatically on this site in this browser. Clearing site data removes that copy. If automatic saving fails, a warning appears. If the stored record cannot be read at startup, automatic saving stays off for that session so the original copy is protected. Export a backup before closing or reloading the tab.
+The browser saves automatically. Version 35 starts with a fresh record and leaves older browser data unused. Earlier player data tapes are incompatible. Clearing site data removes that copy. If automatic saving fails, a warning appears. If the stored record cannot be read at startup, automatic saving stays off for that session so the original copy is protected. Export a backup before closing or reloading the tab.
 
 - **1 Export** downloads `HeadsUpHoldEm128K-Data.tap`. Keep this file separately from the game tape. You can rename it and keep several backups.
 - **2 Import** opens a file chooser. Select a player data TAP. The browser reads the file locally. A recording from a physical machine must first be converted to TAP format.
@@ -230,11 +238,11 @@ Load the game tape first. The game starts with an empty record on a fresh machin
 
 ### Checking a load
 
-Both versions show the current and incoming names, hands played and match wins side by side. **Y** replaces the whole record, including preferences. **N** or **Space** cancels. Back up your current record first if you want to keep both. A failed read or rejected file leaves your current record intact. Use the game tape for startup and the data tape only from Data.
+Both versions show the current and incoming names, hands played, match wins and whether each has a saved game side by side. **Y** replaces the whole record, including preferences and any saved game. **N** or **Space** cancels. Back up your current record first if you want to keep both. A failed read or rejected file leaves your current record intact. Use the game tape for startup and the data tape only from Data.
 
 ### Single-player save format
 
-The browser stores the 141 bytes beginning at 5E00h under `poker128k.player.v1`. The game owns the record. All two-byte values store the low byte first.
+The browser stores the 179 bytes beginning at 5E00h under `poker128k.player.v2`. The game owns the record. All two-byte values store the low byte first.
 
 | Byte offsets | Contents |
 | --- | --- |
@@ -248,13 +256,18 @@ The browser stores the 141 bytes beginning at 5E00h under `poker128k.player.v1`.
 | 124–133 | League season and titles |
 | 134–137 | Achievements |
 | 138 | Soundtrack choice |
-| 139–140 | End marker A136h |
+| 139–140 | Game mode plus one (zero for no game) and round index |
+| 141–152 | Starting blinds, starting stacks, interval, skill and opponent |
+| 153–161 | Player balance, next blinds, hand number and dealer |
+| 162–164 | Expert, same opponent and comeback eligibility |
+| 165–176 | Completed hands, wins by each side, splits, showdowns and biggest pot |
+| 177–178 | End marker A136h |
 
-A portable data TAP is 169 bytes. The first block is a standard CODE header named `HOLD DATA` with a declared length of 144 bytes and address 8000h. The second block contains format version 1, the two-byte length 141 and the record above. Each TAP block has a two-byte length, a flag, its payload and a checksum. The loader always reads into temporary storage and never executes the file or uses its address as a destination.
+A portable data TAP is 207 bytes. The first block is a standard CODE header named `HOLD DATA` with a declared length of 182 bytes and address 8000h. The second block contains format version 2, the two-byte length 179 and the record above. Each TAP block has a two-byte length, a flag, its payload and a checksum. The loader always reads into temporary storage and never executes the file or uses its address as a destination.
 
-The Z80 prepares both payloads in the idle simulation buffer at 5B80h. The browser supplies the TAP framing and checks both blocks before passing them to the game. On the Spectrum the ROM supplies the checksums and cassette signals. The transfer code bypasses the ROM’s return to BASIC on a break so the player can stop a transfer safely. Both routes check the header, version, size, markers, settings and record fields before showing the preview. Lifetime statistics use 16-bit counters. The loader checks the totals using the same arithmetic, including a hand count that rolls over at 65,536. Browser saves wait for payout calculations to finish. Only a confirmed load copies the staged record into the live 141 bytes.
+The Z80 prepares both payloads in the idle simulation buffer at 5B80h. The browser supplies the TAP framing and checks both blocks before passing them to the game. On the Spectrum the ROM supplies the checksums and cassette signals. The transfer code bypasses the ROM’s return to BASIC on a break so the player can stop a transfer safely. Both routes check the header, version, size, markers, settings and record fields before showing the preview. Lifetime statistics use 16-bit counters. The loader checks the totals using the same arithmetic, including a hand count that rolls over at 65,536. Browser saves wait for payout calculations to finish. Only a confirmed load copies the staged record into the live 179 bytes.
 
-**Planned for v35.** The next format will append one optional resumption record after the personal record. It will identify the match, event and round, the active rules, both paid balances, hand number, blinds, dealer, match totals and achievement eligibility. Save at hand boundaries and after a round win so a return starts with the next deal. Restart the graph on resume and ask before replacing an unfinished game. The saved record excludes private cards and the deck.
+The computer’s balance is the combined starting stacks less the player’s balance. The saved game excludes hole cards, the deck, pending bets and graph samples. The loader checks the match totals, blind schedule and dealer before accepting a saved game. It checks competition rules against the event or League fixture. During a payout the browser waits until both the career record and the saved game are ready.
 
 ## Opponents
 
@@ -362,7 +375,7 @@ The season uses ten bytes. One byte each stores the number of completed rounds, 
 
 `native/achievements.c` shares the PROGRESS section in bank 4 with League. The checklist uses four bytes, one per page. Each bit represents one row, starting with the lowest bit. The game sets bits at payout. Comparing the bits before and after payout identifies new awards. The highlights and the two checks for switching rivals and recovering from a low stack stay in session memory.
 
-`native/collection.c` draws both views from the same saved bits and requirements. The cabinet adds no save fields. At build time, `tools/cabinet.mjs` draws each 32 by 32 pixel award in 16 tiles, each with eight picture bytes and one colour byte. Eight awards share one locked silhouette. Two tape blocks carry the artwork and display code. Bank 3 shares memory access with the Spectrum display, so the build prepares the header and footer strips in advance to save time drawing letters. On the first visit, the game copies the fonts, text renderer and rainbow into the space between the two blocks via the hidden screen. It copies directly from bank 6 after a hand or from bank 4 in Records.
+`native/collection.c` draws both views from the same saved bits and requirements. The cabinet adds no save fields. At build time, `tools/cabinet.mjs` draws each 32 by 32 pixel award in 16 tiles. Each tile stores its own colour and an index into 199 shared eight-byte patterns. The game expands one award at a time. Eight awards share one locked silhouette. Two tape blocks carry the artwork and display code. Bank 3 shares memory access with the Spectrum display, so the build prepares the header and footer strips in advance to save time drawing letters. On the first visit, the game copies the fonts, text renderer and rainbow into the space between the two blocks via the hidden screen. It copies directly from bank 6 after a hand or from bank 4 in Records.
 
 ### Trophy animation
 
@@ -370,26 +383,26 @@ The season uses ten bytes. One byte each stores the number of completed rounds, 
 
 The presentation shares the cabinet’s fonts and screen switching in bank 3. The last picture stays visible while the game draws the result. At 50 frames per second the ceremony was visible for 101 frames on event wins and 105 on League titles, including this final redraw.
 
-### RAM budget for v34
+### RAM budget for v35
 
 The tape builder measures free space in bytes. It excludes the stack, display buffers, interrupt vectors and holes inside lookup tables.
 
-| Region | v33 | v34 |
+| Region | v34 | v35 |
 | --- | ---: | ---: |
-| Bank 0 | 3,585 | 3,585 |
-| Bank 3 | 1,216 | 1,216 |
-| Bank 4 | 4,599 | 1,480 |
-| Fixed program | 317 | 262 |
-| Opponents, match code and effects | 717 | 717 |
-| Events | 103 | 103 |
+| Bank 0 | 3,585 | 470 |
+| Bank 3 | 1,216 | 3,556 |
+| Bank 4 | 1,480 | 1,343 |
+| Fixed program | 262 | 388 |
+| Opponents, match code and effects | 717 | 939 |
+| Events | 103 | 356 |
 | Setup and showdown | 227 | 227 |
-| Space beside banked tables and pictures | 1,046 | 1,028 |
-| Smaller gaps and reserved format padding | 646 | 646 |
-| **Total spare** | **12,456** | **9,264** |
+| Space beside banked tables and pictures | 1,028 | 1,028 |
+| Smaller gaps and reserved format padding | 646 | 604 |
+| **Total spare** | **9,264** | **8,911** |
 
-Portable saves use 3,192 bytes. Temporary transfers reuse existing memory, leaving 371 bytes free beside the player record.
+The saved game takes 38 bytes beside the personal record, leaving 333 bytes there. Sharing award patterns recovers 2,340 bytes after accounting for the drawing code. The overall cost of v35 is 353 bytes.
 
-The first eight rows account for 8,618 spare bytes. These are separate spaces. For example, bank 0 has 133 bytes before the drawing resources and 3,452 after them. The Z80 can map one bank into the upper 16 KiB at a time.
+The first eight rows account for 8,307 spare bytes. The Z80 maps one bank into the upper 16 KiB at a time. Bank 0 has 158 bytes free below the drawing resources and 312 bytes above. The loader moves the resume code above those resources before the first deal. It travels in the same block as the graph code so the tape needs no extra block or padding.
 
 The rainbow now follows the text renderer. Banks 0, 3 and 4 stop copying there, leaving the chip tiles, small cup and card backs in bank 6. This saves 412 bytes in each bank and can bring up the first trophy picture one frame sooner.
 
@@ -471,13 +484,15 @@ npm test
 
 Serve `dist/` as static files. The emulator, tape, HTML, stylesheet and emulator licences ship together. The web build uses the same tape as a physical Spectrum. For a new release, update the version query in `dist/index.html` and `src/browser.js` together before rebuilding. The test harness uses symbols produced by the tape build and a reference scorer excluded from the web bundle. Tests cover both fonts at all eight horizontal offsets, both orientations of 10, all 7,462 hand values, seven-card comparisons, exact river totals, hidden information, live draw messages in screen RAM, keyboard play, keypad group transitions, payout frames for wins, folds, all-ins and splits, 10,368 frames of music including track changes, mute, resume and effects priority, saved records, bank flips and writes to the displayed ULA page.
 
-`title-test.mjs` checks the loading strip between blocks, the moving highlight, each chip glint, exact restoration, repetition and immediate keyboard response. The comparison suite checks the ready picture, a saved profile, 480 frames of title music and animation, payouts and competition results against v33, allowing for the new Data label.
+`title-test.mjs` checks the loading strip between blocks, the moving highlight, each chip glint, exact restoration, repetition and immediate keyboard response. The comparison suite checks the ready picture, a saved profile, 480 frames of title music and animation, payouts and competition results against v34. It accounts for the Resume and Title labels and checks all four cabinet pages with every award locked and every award earned.
 
 `sound-test.mjs` checks the AY output against the visible card, chip and celebration frames. It covers variations, match and trophy fanfares, exclusions, return visits, muted effects and uninterrupted melody and bass.
 
 `tracks-test.mjs` checks all six loops, the new lead pitches against the written scores, the free-play rotation, previews, cancellation, saved choices, all eight events and League play. It also checks the memory limit on the shared artwork copies.
 
 The theme suite in `themes-test.mjs` loads the tape in the emulator and checks the colour cells on both dividers, card faces, the saved byte, cancellation, a live hand and event play.
+
+`resume-test.mjs` checks restored stacks, blinds, graph and totals across restarts, replacement prompts, awards, every event and a League fixture.
 
 `data-test.mjs` checks the Data controls, the standard TAP layout, preview, confirmation, cancellation and rejection of damaged or incompatible files. To exercise the cassette routines too, set `SPECTRUM_ROM` to the path of your local 128K machine’s 16 KiB BASIC ROM (128-1) before running `npm test`. The optional test decodes recorded pulses, plays them back, tests interrupted transfers and loads browser data through the ROM.
 
@@ -508,7 +523,7 @@ The event and League suites capture the trophy pictures on the emulated display.
 Two optional release checks run against the actual Z80 tape.
 
 - `npm run test:exhaustive` scores all 2,598,960 five-card combinations and 107,068 six- and seven-card cases against an independent scorer. The latter cover every legal rank multiset with mixed suits, plus a flush variant where possible.
-- `npm run test:compare` uses v16, v24 and v26 through v33 from local Git history. It compares v33 and the current game over 12 controlled payouts, seven competition results and 48 computer decisions. It checks hidden cards on folds, pictures, timings, chip balances and the equivalent fields in both records. Only the tests read four-player records. Earlier releases provide additional checks for the original playlist over 10,368 frames, the title artwork, menus, achievements, celebrations and trophies. The suite also compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
+- `npm run test:compare` uses v16, v24 and v26 through v34 from local Git history. It compares v34 and the current game over 12 controlled payouts, seven competition results and 48 computer decisions. It checks hidden cards on folds, pictures, timings, chip balances and the equivalent fields in both records. Only the tests read four-player records. Earlier releases provide additional checks for the original playlist over 10,368 frames, the title artwork, menus, achievements, celebrations and trophies. The suite also compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
 
 After building the tape, run `npm run test:compare -- --openings` with the v20 tag available. This compares the opening decision routine for one fixed seed per class at each level against the full counts, with no betting history. These are mean absolute errors in percentage points before deliberate judgement errors, and mean emulated times without interrupts. The thinking pose still lasts at least 22 frames (about 440 ms).
 

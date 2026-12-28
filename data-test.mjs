@@ -27,7 +27,7 @@ label(16,64,'INSTANT LOAD? ENTER ONLY',1)
 label(16,80,'OTHERWISE START PLAYBACK FIRST',1)
 hit(' ',52)
 console.log('Recorder prompt and safe cancellation passed')
-const headerBytes=Uint8Array.of(3,...Buffer.from('HOLD DATA '),144,0,0,128,0,128)
+const headerBytes=Uint8Array.of(3,...Buffer.from('HOLD DATA '),182,0,0,128,0,128)
 
 // Browser requests pass through the same game prompts and staged record.
 const web=new Spectrum(tape)
@@ -63,7 +63,7 @@ function pulsesFor(blocks){
 }
 
 function packaged(player){
- return Uint8Array.of(19,0,...block(0,headerBytes),146,0,...block(255,[1,141,0,...player]))
+ return Uint8Array.of(19,0,...block(0,headerBytes),184,0,...block(255,[2,179,0,...player]))
 }
 const other=original.slice()
 other.set(Buffer.from('MORGAN'),22)
@@ -91,18 +91,18 @@ function reject(bytes){
  assert.deepEqual(web.saved,other)
 }
 for(const file of [tape,download.slice(1),Uint8Array.of(...download,0),new Uint8Array(169)])reject(file)
-for(const i of [2,20,23,168]){
+for(const i of [2,20,23,206]){
  const damaged=download.slice()
  damaged[i]^=1
  reject(damaged)
 }
-for(const [i,v] of [[3,0],[4,80],[14,0],[16,1],[24,2],[25,140],[26,1]]){
+for(const [i,v] of [[3,0],[4,80],[14,0],[16,1],[24,1],[25,140],[26,1]]){
  const damaged=download.slice()
- damaged[i<21?20:168]^=damaged[i]^v
+ damaged[i<21?20:206]^=damaged[i]^v
  damaged[i]=v
  reject(damaged)
 }
-for(const [i,v] of [[0,1],[139,1],[2,0],[4,10],[7,255],[11,255],[12,3],[13,2],[14,2],[15,2],[16,7],
+for(const [i,v] of [[0,1],[177,1],[2,0],[4,10],[7,255],[11,255],[12,3],[13,2],[14,2],[15,2],[16,7],
  [20,8],[21,5],[22,0],[22,64],[28,65],[71,8],[99,161],[100,1],[123,15],[124,10],[125,4],[126,8],
  [127,1],[138,8],[39,1],[35,1],[67,1],[45,1],[51,1],[55,75],[53,1],[58,255]]){
  const invalid=original.slice()
@@ -120,29 +120,41 @@ const full=original.slice()
 full.set([255,255],29);full[31]=1;full.set([254,255],35);full[67]=1;full[45]=1
 m=new Spectrum(tape)
 m.saved.set(full);until(1);m.enableFiles()
-hit(' ',2);hit('F',9);hit('S',14);hit('T',8);hit('Y',1)
+hit(' ',2);hit('F',9);hit('S',14);hit('T',8);hit('Y',56)
 hit('D',53)
 const wrapped=m.saved.slice(),backup=m.exportTape()
 assert.equal(wrapped[29]+256*wrapped[30],0)
 m=new Spectrum(tape)
 until(1);m.enableFiles();hit('D',53)
-m.importTape(backup);hit('2',55);hit('Y',53)
+m.importTape(backup);hit('2',55)
+label(16,136,'NO GAME',1);label(176,136,'RESUME',1)
+hit('Y',53)
 assert.deepEqual(m.saved,wrapped)
 console.log('After hand 65,536 the saved counters still round-trip')
+for(const [i,v] of [[139,11],[140,4],[141,0],[143,0],[146,255],[151,3],[152,8],[153,0],[155,11],[157,21],[159,4],[161,0],[162,1],[163,2],[164,2],[165,2],[167,1],[173,2]]){
+ const invalid=wrapped.slice()
+ if(i===153)invalid[154]=0
+ invalid[i]=v
+ m.importTape(packaged(invalid));hit('2',53);label(16,152,'INVALID DATA')
+ assert.deepEqual(m.saved,wrapped)
+}
+console.log('Impossible saved matches rejected without touching the current game')
 // A blur or periodic autosave can occur on any frame during a showdown.
 m=new Spectrum(tape)
 until(1);m.enableFiles();hit(' ',2)
 stageMatchPoint(m,JSON.parse(readFileSync('tools/symbols.json')),true)
-const snapshots=[]
+const snapshots=[],opening=m.saved.slice()
 const frame=m.frame.bind(m)
 m.frame=()=>{frame();if(m.readyToSave)snapshots.push(m.saved.slice())}
 hit('C',9)
 assert(snapshots.length&&snapshots.at(-1)[29]===1)
 for(const snapshot of snapshots)
- assert.deepEqual(snapshot,snapshot[29]?m.saved:original,'partial payout exposed to automatic saving')
+ assert.deepEqual(snapshot,snapshot[29]?m.saved:opening,'partial payout exposed to automatic saving')
 console.log('Every saveable showdown frame has the complete previous or next record')
 m=new Spectrum(tape)
-until(1);hit('D',52)
+until(1);hit(' ',2);hit('F',9);hit('S',14);hit('T',8);hit('Y',56)
+const recorded=m.saved.slice()
+hit('D',52)
 
 // Optional real-time cassette test with a local original 128K BASIC ROM.
 // After the game boots, run the ROM and measure edges at MIC and EAR.
@@ -174,7 +186,7 @@ function recorder(machine,rom){
 function decode(edges){
  const widths=edges.slice(1).map((t,i)=>t-edges[i])
  let pos=0
- return [19,146].map(count=>{
+ return [19,184].map(count=>{
   while(pos<widths.length&&widths[pos]>800)pos++
   assert(pos>=3000&&pos<widths.length,'missing pilot or sync')
   pos+=2
@@ -197,15 +209,15 @@ if(process.env.SPECTRUM_ROM){
  assert.equal(header.reduce((a,b)=>a^b),0)
  assert.deepEqual(header,block(0,headerBytes))
  assert.equal(body.reduce((a,b)=>a^b),0)
- assert.deepEqual(body.slice(0,-1),Uint8Array.of(255,1,141,0,...original))
+ assert.deepEqual(body.slice(0,-1),Uint8Array.of(255,2,179,0,...recorded))
  label(16,152,'STOP TAPE')
  console.log('ROM recording decoded to HOLD DATA and exact player bytes')
  const pulses=deck.edges.map(t=>t-deck.edges[0])
- hit(' ',1);hit('S',5);hit('2',6)
+ hit(' ',56);hit('S',5);hit('2',6)
  for(const k of 'ACE')hit(k,6)
- hit('\r',5);hit('T',8);hit('Y',1)
+ hit('\r',5);hit('T',8);hit('Y',56)
  const prior=m.saved.slice()
- assert.notDeepEqual(prior,original)
+ assert.notDeepEqual(prior,recorded)
  function load(signal,mode){
   hit('2',54)
   deck.play(signal)
@@ -219,20 +231,21 @@ if(process.env.SPECTRUM_ROM){
  assert.deepEqual(m.saved,prior)
  load(pulses,55)
  hit('Y',52)
- assert.deepEqual(m.saved,original)
+ assert.deepEqual(m.saved,recorded)
+ hit(' ',56);hit(' ',57);label(24,88,1990);label(152,120,2);hit(' ',56);hit('D',52)
  console.log('Recorded signal played back through the ROM, preview, cancellation and replacement passed')
- const signal=(save)=>pulsesFor([block(0,headerBytes),block(255,[1,141,0,...save])])
+ const signal=(save)=>pulsesFor([block(0,headerBytes),block(255,[2,179,0,...save])])
  const corrupt=prior.slice()
  corrupt[71]=8 // impossible portrait, but both tape checksums are good
  load(signal(corrupt),52)
  label(16,152,'INVALID DATA')
- assert.deepEqual(m.saved,original)
+ assert.deepEqual(m.saved,recorded)
  console.log('A checksummed tape with invalid fields leaves the record intact')
- const damaged=block(255,[1,141,0,...prior])
+ const damaged=block(255,[2,179,0,...prior])
  damaged[33]^=1
  load(pulsesFor([block(0,headerBytes),damaged]),52)
  label(16,152,'LOAD FAILED')
- assert.deepEqual(m.saved,original)
+ assert.deepEqual(m.saved,recorded)
  // Press Space during the pilot, while the ROM owns the keyboard.
  for(const operation of ['1','2']){
   hit(operation,54)
@@ -243,7 +256,7 @@ if(process.env.SPECTRUM_ROM){
   until(52,410)
   m.key(' ',false)
   label(16,152,operation==='1'?'SAVE STOPPED':'LOAD FAILED')
-  assert.deepEqual(m.saved,original)
+  assert.deepEqual(m.saved,recorded)
   m.frame()
  }
  load(pulsesFor([packaged(other).slice(2,21),packaged(other).slice(23)]),55)

@@ -11,10 +11,10 @@ typedef struct {
  Library player;
 } Transfer;
 static __at(0x5b80) Transfer data;
-static const u8 header[]={3,'H','O','L','D',' ','D','A','T','A',' ',144,0,0,128,0,128};
+static const u8 header[]={3,'H','O','L','D',' ','D','A','T','A',' ',182,0,0,128,0,128};
 static void prepare(void){
  copy(data.header,header,sizeof(header));
- data.version=1;
+ data.version=2;
  data.length=sizeof(Library);
  copy((u8*)&data.player,(const u8*)&lib,sizeof(Library));
 }
@@ -32,7 +32,7 @@ static u8 transfer(u8 action) __naked {
   or a
   jr Z,data_send_ready
   ld ix,#0x5b91
-  ld de,#144
+  ld de,#182
   ld a,#255
 data_send_ready:
   di
@@ -70,7 +70,9 @@ static u8 correctHeader(void){
 static u8 loadTape(void){
  return transfer(READ_HEADER)&&correctHeader()&&transfer(READ_BODY);
 }
-static void summary(u8 x,Record *r){
+static void summary(u8 x,Library *p){
+ Record *r=&p->record;
+ put(x,136,SMALL|CYAN,p->game.mode?"RESUME":"NO GAME");
  put(x,56,WHITE,r->name);
  num(x,88,GOLD,r->played);
  num(x,120,GOLD,r->titles);
@@ -89,27 +91,26 @@ static u8 validTotals(const Record *r){
  return 1;
 }
 static const char *replacePlayer(void){
- if(!correctHeader()||data.version!=1||data.length!=sizeof(Library)||
-    !validPlayer(&data.player)||!validTotals(&data.player.record))return "INVALID DATA";
+ if(!correctHeader()||data.version!=2||data.length!=sizeof(Library)||
+    !validPlayer(&data.player)||!validTotals(&data.player.record)||!validImport(&data.player))return "INVALID DATA";
  head("REPLACE DATA?");
  if(!browser)centred(10,"STOP TAPE",SMALL|GOLD);
  put(16,24,CYAN,"CURRENT");put(176,24,GREEN,"INCOMING");
  rule(5);
- summary(16,&lib.record);
- summary(176,&data.player.record);
+ summary(16,&lib);
+ summary(176,&data.player);
  centred(88,"HANDS",SMALL|CYAN);
  centred(120,"MATCH WINS",SMALL|CYAN);
- rule(17);
- centred(152,"REPLACE RECORD AND SETTINGS?",WHITE);
+ centred(152,"REPLACE ALL PLAYER DATA?",WHITE);
  centred(176,"Y  REPLACE     N  CANCEL",GOLD);
  viewFlip();
  key=0;
  u8 k;
  do{k=get(REPLACE_DATA);}while(k!='Y'&&k!='N'&&k!=' ');
  if(k!='Y')return "CANCELLED";
- vsync();
+ vsync();paying=1;
  copy((u8*)&lib,(const u8*)&data.player,sizeof(Library));
- listen(lib.soundtrack,4);
+ paying=0;listen(lib.soundtrack,4);
  music=cfg.musicOn;
  return "PLAYER DATA LOADED";
 }
@@ -137,7 +138,7 @@ static u8 menu(const char *message){
  rule(5);
  put(16,56,WHITE,"SETTINGS AND CAREER RECORD");
  put(16,72,WHITE,"INCLUDES LEAGUE PROGRESS");
- put(16,96,SMALL|GOLD,"UNFINISHED MATCHES AND EVENTS ARE NOT SAVED");
+ put(16,96,SMALL|GOLD,savedGame.mode?"SAVED GAME INCLUDED":"NO GAME TO RESUME");
  rule(14);
  hotkey(15,16,'1',112);text(browser?"EXPORT":"SAVE");
  hotkey(135,16,'2',112);text(browser?"IMPORT":"LOAD");

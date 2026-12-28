@@ -3,32 +3,22 @@
 #include <string.h>
 #include "poker.h"
 
-typedef struct {
- u16 start,total,hands,won[3],shown,big;
-} Stats;
 #define HISTORY_SIZE 2048u
 #define HISTORY_MASK (HISTORY_SIZE-1)
 #define PAGE_POINTS 30u
 __at(0xefe0) Stats stats;
 __at(0xf000) u16 chipHistory[HISTORY_SIZE];
 
-void resetStats(void){
- stats.start=rules.st[0];
- stats.total=stats.start+rules.st[1];
- stats.hands=stats.shown=stats.big=0;
- stats.won[0]=stats.won[1]=stats.won[2]=0;
-}
-
 void recordStats(void){
- if(stats.hands==65535)return;
- chipHistory[stats.hands++&HISTORY_MASK]=stack[0];
- stats.won[winner]++;
- if(folded==NOT)stats.shown++;
- if(lastPot>stats.big)stats.big=lastPot;
+ if(stats.counts.hands==65535)return;
+ chipHistory[stats.counts.hands++&HISTORY_MASK]=stack[0];
+ stats.counts.won[winner]++;
+ if(folded==NOT)stats.counts.shown++;
+ if(lastPot>stats.counts.big)stats.counts.big=lastPot;
 }
 
 static u16 balance(u16 n){
- return n?chipHistory[(n-1)&HISTORY_MASK]:stats.start;
+ return n!=stats.base?chipHistory[(n-1)&HISTORY_MASK]:stats.start;
 }
 
 static void summary(void){
@@ -39,12 +29,12 @@ static void summary(void){
  put(120,16,SMALL|WHITE,"SPLITS");
  put(152,16,SMALL|WHITE,"SHOWDOWNS");
  put(208,16,SMALL|GOLD,"BIG POT");
- num(8,24,WHITE,stats.hands);
- num(40,24,CYAN,stats.won[0]);
- num(80,24,PINK,stats.won[1]);
- num(120,24,WHITE,stats.won[2]);
- num(152,24,WHITE,stats.shown);
- num(208,24,GOLD,stats.big);
+ num(8,24,WHITE,stats.counts.hands);
+ num(40,24,CYAN,stats.counts.won[0]);
+ num(80,24,PINK,stats.counts.won[1]);
+ num(120,24,WHITE,stats.counts.won[2]);
+ num(152,24,WHITE,stats.counts.shown);
+ num(208,24,GOLD,stats.counts.big);
 }
 
 static u16 margin(u16 you){
@@ -122,9 +112,10 @@ static void detail(u16 index){
 }
 
 void matchStats(void){
- u16 last=stats.hands,index=last;
+ u16 last=stats.counts.hands,index=last;
  u16 oldest=last>HISTORY_SIZE?last-HISTORY_MASK:0;
- u8 count=last<PAGE_POINTS?last+1:PAGE_POINTS;
+ if(oldest<stats.base)oldest=stats.base;
+ u8 count=last-oldest<PAGE_POINTS?last-oldest+1:PAGE_POINTS;
  u16 first=last-(count-1);
  u8 step=count<=10?3:count<=15?2:1;
  u8 leftEdge=(32-(count-1)*step)/2;
@@ -140,7 +131,7 @@ void matchStats(void){
   else{
    put(8,169,SMALL|WHITE,"VIEW ");number(first);glyph('-');number(first+count-1);
   }
-  if(oldest){put(176,169,SMALL|GOLD,"LAST ");number(HISTORY_SIZE);}
+  if(oldest>stats.base){put(176,169,SMALL|GOLD,"LAST ");number(HISTORY_SIZE);}
   put(8,185,SMALL|WHITE,"1/2 HAND");
   put(56,185,SMALL|WHITE,"3/4 PAGE");
   put(104,185,SMALL|WHITE,"5 FIRST");
