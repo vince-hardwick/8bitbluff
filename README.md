@@ -477,7 +477,7 @@ The tape builder finds matching eight-step bars in `native/songs.asm` and stores
 
 Every branch push starts [Regression](https://github.com/vince-hardwick/heads-up-hold-em-128k/actions/workflows/regression.yml). GitHub rebuilds the game on Linux, checks the 8 KiB RAM reserve, runs the game tests and compares earlier releases. The rebuilt TAP, test symbols, browser emulator and licence file must match the commit. Open the failed step in the run log to see what changed.
 
-1. Complete local testing and both independent reviews. Push the candidate commit to `main` without a version tag.
+1. Complete local testing and two independent reviews, one against project standards and one against the agreed specification. Push the candidate commit to `main` without a version tag.
 2. In **Actions → Regression**, choose **Run workflow** on `main`. This extended run includes the standard checks, every five-card hand, six- and seven-card rank patterns and the opening strategy comparisons.
 3. Before tagging or publishing, verify that **Standard regression** and **Extended regression** both passed for the exact commit you intend to release. Check the TAP checksum in **Check generated files against the commit** against the file you will distribute. If the candidate changes, repeat the checks on the new commit.
 
@@ -532,7 +532,7 @@ The event suite in `events-test.mjs` drives all eight events, including victory,
 
 The event and League suites capture the trophy pictures on the emulated display. They check the captions and timing, the moving glint, ribbons and confetti, late input, saved records and returning from Graph or Fixtures. The League tests include a shared title after losing the last match and a shared first place involving only computer players.
 
-Two optional release checks run against the actual Z80 tape.
+The [release checks](#release-checks) require both tests below on GitHub. You can also run them locally against the actual Z80 tape.
 
 - `npm run test:exhaustive` scores all 2,598,960 five-card combinations and 107,068 six- and seven-card cases against an independent scorer. The latter cover every legal rank multiset with mixed suits, plus a flush variant where possible.
 - `npm run test:compare` uses v16, v24 and v26 through v34 from local Git history. It compares v34 and the current game over 12 controlled payouts, seven competition results and 48 computer decisions. It checks hidden cards on folds, pictures, timings, chip balances and the equivalent fields in both records. Only the tests read four-player records. Earlier releases provide additional checks for the original playlist over 10,368 frames, the title artwork, menus, achievements, celebrations and trophies. The suite also compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
