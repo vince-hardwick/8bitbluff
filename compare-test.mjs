@@ -180,6 +180,18 @@ for(const earned of [0,255]){
 }
 console.log('All earned and locked cabinet pages match v34 pixel for pixel')
 
+// Previewing other skill settings without leaving Setup never changed
+// eligibility for winning the entire match on Expert.
+for(const read of [v34,current]){
+ const {m,wait}=boot(read)
+ for(const [k,panel] of [['S',5],['5',5],['\r',2],['S',14],['5',14],['5',14],['5',14],['\r',2]])wait(k,panel)
+ stageMatchPoint(m,JSON.parse(read('tools/symbols.json')),true)
+ wait('C',9)
+ assert.equal(m.saved[69],1)
+ assert(m.saved[saveOffsets.earned+1]&8)
+}
+console.log('Expert eligibility after previewing other skill levels matches v34')
+
 // Replay the final decision on both tapes. Only the new frames just
 // before payout may differ, including on a hand that ends the match.
 const v27=release('v27')

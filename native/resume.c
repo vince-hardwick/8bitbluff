@@ -40,7 +40,7 @@ u8 validGame(const Library *p){
   if(r>(tour(id)?3:0))return 0;
   eventRules(&expected,id,r);
  }
- for(u8 j=0;j<11;j++)if(((const u8*)&expected)[j]!=((const u8*)&g->sb)[j])return 0;
+ for(u8 j=0;j<RULE_BYTES;j++)if(((const u8*)&expected)[j]!=((const u8*)&g->sb)[j])return 0;
  return g->villain==expected.villain&&g->rival&&g->expert==(g->level==2);
 }
 void initialize(void){
@@ -78,8 +78,8 @@ void initialize(void){
  playing=finished=eventId=roundIndex=0;
 }
 
-static const u8 order[]={REX,RUBY,DUKE,ACE};
-static const u8 difficulty[]={0,1,2,2};
+static const u8 order[]=TOUR_OPPONENTS;
+static const u8 difficulty[]=CHAMPIONSHIP_LEVELS;
 typedef struct {u16 you,opp;u8 sb,period,face,skill;} Match;
 static const Match presets[]={
  {2000,2000,10,10,0,0},{2000,2000,10,10,0,2},
@@ -102,7 +102,7 @@ static void openingGame(const Config *c,u8 round){
  SavedGame *g=&savedGame;
  zero((u8*)g,sizeof(SavedGame));
  g->mode=eventId+1;g->round=round;
- copy((u8*)&g->sb,(const u8*)c,11);
+ copy((u8*)&g->sb,(const u8*)c,RULE_BYTES);
  g->villain=c->villain;
  g->chips=c->st[0];
  g->small=c->sb;g->big=c->bb;g->number=1;
@@ -154,7 +154,7 @@ void restoreGame(void){
  const SavedGame *g=&savedGame;
  eventId=g->mode-1;roundIndex=g->round;
  Config *c=&rules;
- copy((u8*)c,(const u8*)&g->sb,11);
+ copy((u8*)c,(const u8*)&g->sb,RULE_BYTES);
  c->villain=g->villain;
  playing=1;finished=0;
  sameRival=g->rival;lowStack=g->low;expert=g->expert;

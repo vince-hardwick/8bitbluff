@@ -126,7 +126,7 @@ After a match, **Space** shows the updated standings. A finished season stays av
 
 Press H at the title, during your turn or after a hand. The guide opens on **1 Hands**, with the strongest hand at the top. Every row has an example in your suit colours. **2 Ties** explains kickers, split pots and the ace-low straight. **3 Keys** shows the controls and odds information. The same choices are on the touch keypad.
 
-Space returns to your hand or result. During play the cards, pot and current odds samples are preserved. When you open Help from the title, Space deals the first hand.
+Space returns to your hand or result. During play the cards, pot and current odds samples are preserved. When you open Help from the title, Space returns to the title if you have a saved game. Otherwise it deals the first hand.
 
 ### Timed poker
 
@@ -203,13 +203,13 @@ In the blinds, stacks and suits menus, select a preset with 1 to 4. Enter applie
 
 Numeric fields accept digits, D to erase and Enter to accept. Player names use up to six letters and 0 to erase. Blind increases double both blinds after the chosen number of completed hands. Set the interval to zero to keep the blinds fixed. A round gold D marks the dealer. The dealer posts the small blind and acts first preflop. Only the shorter stack can be put at risk. Uncalled amounts return to their owner.
 
-Press **L** to see your playing record, including hands played and matches won. From Records, **Space** deals the first hand if you came from the title or returns to play if a match is under way.
+Press **L** to see your playing record, including hands played and matches won. **Space** returns to play during a match. If you came from the title, it returns there when you have a saved game or deals the first hand otherwise.
 
 VPIP measures hands where the player voluntarily invested chips before the flop. PFR measures hands where they raised before the flop. Best hand is the strongest five-card hand reached, including a hand later folded. A lower Kev rank is stronger. Bad beats record the largest outright win chance above 50% that was lost, at the all-in decision or before the river for an ordinary showdown. Lucky wins reverse the two seats.
 
 ## Saving your progress
 
-The game keeps a place for one unfinished game, whether in free play, one of the eight events or a League fixture. It saves the opening position before the first deal and updates it after each payout. Leaving during a hand discards that hand, including all uncommitted results and bets. You get a fresh deal from the last paid balances. Use an emulator snapshot if you need the exact cards and bets mid-hand.
+The game keeps a place for one unfinished game, whether in free play, one of the eight events or a League fixture. It saves the opening position before the first deal and updates it after each payout. Returning to the title or reloading during a hand discards that hand and its bets. You get a fresh deal from the last paid balances. Use an emulator snapshot if you need the exact cards and bets mid-hand.
 
 1. Press **S**, then **T** and **Y** to return to the title. On a Spectrum, also save your data to tape before switching off.
 2. Choose **Space Resume** to see the opponent, difficulty, round, stacks, blinds and next hand number. Press **Enter** to play or **Space** to go back. Your match totals and progress towards awards carry over. The graph starts again at the restored balances.
@@ -373,7 +373,7 @@ The season uses ten bytes. One byte each stores the number of completed rounds, 
 
 ### Achievement storage
 
-`native/achievements.c` shares the PROGRESS section in bank 4 with League. The checklist uses four bytes, one per page. Each bit represents one row, starting with the lowest bit. The game sets bits at payout. Comparing the bits before and after payout identifies new awards. The highlights and the two checks for switching rivals and recovering from a low stack stay in session memory.
+`native/achievements.c` shares the PROGRESS section in bank 4 with League. The checklist uses four bytes, one per page. Each bit represents one row, starting with the lowest bit. The game sets bits at payout. Comparing the bits before and after payout identifies new awards. The highlights last for the current result. The saved game retains eligibility for Expert wins, beating a rival and making a comeback.
 
 `native/collection.c` draws both views from the same saved bits and requirements. The cabinet adds no save fields. At build time, `tools/cabinet.mjs` draws each 32 by 32 pixel award in 16 tiles. Each tile stores its own colour and an index into 199 shared eight-byte patterns. The game expands one award at a time. Eight awards share one locked silhouette. Two tape blocks carry the artwork and display code. Bank 3 shares memory access with the Spectrum display, so the build prepares the header and footer strips in advance to save time drawing letters. On the first visit, the game copies the fonts, text renderer and rainbow into the space between the two blocks via the hidden screen. It copies directly from bank 6 after a hand or from bank 4 in Records.
 
@@ -392,17 +392,17 @@ The tape builder measures free space in bytes. It excludes the stack, display bu
 | Bank 0 | 3,585 | 470 |
 | Bank 3 | 1,216 | 3,556 |
 | Bank 4 | 1,480 | 1,343 |
-| Fixed program | 262 | 388 |
+| Fixed program | 262 | 383 |
 | Opponents, match code and effects | 717 | 939 |
 | Events | 103 | 356 |
 | Setup and showdown | 227 | 227 |
 | Space beside banked tables and pictures | 1,028 | 1,028 |
 | Smaller gaps and reserved format padding | 646 | 604 |
-| **Total spare** | **9,264** | **8,911** |
+| **Total spare** | **9,264** | **8,906** |
 
-The saved game takes 38 bytes beside the personal record, leaving 333 bytes there. Sharing award patterns recovers 2,340 bytes after accounting for the drawing code. The overall cost of v35 is 353 bytes.
+The saved game takes 38 bytes beside the personal record, leaving 333 bytes there. Sharing award patterns recovers 2,340 bytes after accounting for the drawing code. The overall cost of v35 is 358 bytes.
 
-The first eight rows account for 8,307 spare bytes. The Z80 maps one bank into the upper 16 KiB at a time. Bank 0 has 158 bytes free below the drawing resources and 312 bytes above. The loader moves the resume code above those resources before the first deal. It travels in the same block as the graph code so the tape needs no extra block or padding.
+The first eight rows account for 8,302 spare bytes. The Z80 maps one bank into the upper 16 KiB at a time. Bank 0 has 158 bytes free below the drawing resources and 312 bytes above. The loader moves the resume code above those resources before the first deal. It travels in the same block as the graph code so the tape needs no extra block or padding.
 
 The rainbow now follows the text renderer. Banks 0, 3 and 4 stop copying there, leaving the chip tiles, small cup and card backs in bank 6. This saves 412 bytes in each bank and can bring up the first trophy picture one frame sooner.
 

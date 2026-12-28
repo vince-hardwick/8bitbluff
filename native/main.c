@@ -1203,7 +1203,8 @@ void settings(void){
    cfg.musicOn=choice.musicOn;cfg.sfx=choice.sfx;cfg.guide=choice.guide;
    if(cfg.villain!=choice.villain)sameRival=savedGame.rival=0;
    savedGame.villain=choice.villain;savedGame.level=choice.level;
-   if(choice.level!=2)expert=savedGame.expert=0;
+   // Only committing a lower difficulty ends an all-Expert match.
+   savedGame.expert=expert&&choice.level==2;
    cfg.level=choice.level;cfg.villain=choice.villain;
    copy(cfg.suit,choice.suit,4);
   }

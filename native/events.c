@@ -47,8 +47,8 @@ static const char *const goals[]={
  "WIN A DEEP STACK DUEL ON EXPERT",
  "FOUR SHORT MATCHES. FOUR WINS IN A ROW"
 };
-static const u8 order[]={REX,RUBY,DUKE,ACE};
-static const u8 difficulty[]={0,1,2,2};
+static const u8 order[]=TOUR_OPPONENTS;
+static const u8 difficulty[]=CHAMPIONSHIP_LEVELS;
 void eventSeat(void){
  if(tour(eventId)){
   put(40,19,SMALL|GOLD,"RD ");number(roundIndex+1);text("/4");

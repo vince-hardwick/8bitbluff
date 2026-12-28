@@ -128,3 +128,14 @@ reboot();hit(' ',summary);hit('\r',2)
 stageMatchPoint(m,symbols,true);hit('C',9)
 assert.equal(m.saved[awards.rivals],0)
 console.log('Resuming preserves comeback, Expert and rival eligibility')
+
+for(const change of ['preview','play']){
+ m=new Spectrum(tape);until(1);hit('S',5);hit('5',5);hit('\r',2)
+ hit('S',14);hit('5',14)
+ if(change==='play'){hit('\r',2);hit('S',14)}
+ hit('5',14);hit('5',14);hit('\r',2)
+ reboot();hit(' ',summary);hit('\r',2)
+ stageMatchPoint(m,symbols,true);hit('C',9)
+ assert.equal(!!(m.saved[awards.milestones]&8),change==='preview','Expert after '+change)
+}
+console.log('Only playing at a lower skill cancels Expert eligibility')

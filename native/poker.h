@@ -1,4 +1,5 @@
 #pragma once
+#include <stddef.h>
 typedef unsigned char u8;
 typedef unsigned int u16;
 typedef signed int i16;
@@ -92,6 +93,11 @@ typedef struct {
  u8 dealer,expert,rival,low;
  Totals totals;
 } SavedGame;
+// Only the rule prefix belongs to the match. Sound and display settings
+// follow the player. The opponent is copied separately.
+#define RULE_BYTES offsetof(Config,musicOn)
+typedef char MatchPrefixCheck[RULE_BYTES==offsetof(SavedGame,villain)-offsetof(SavedGame,sb)
+ && offsetof(Config,level)==offsetof(SavedGame,level)-offsetof(SavedGame,sb)?1:-1];
 typedef struct {
  u16 sig;
  Config cfg;
@@ -168,6 +174,9 @@ u8 decide(void);
 
 enum { REX, ACE, RUBY, DUKE, PEARL, SPIKE, TESS, IVY, CAST_SIZE };
 enum { FREE_PLAY, CHAMPIONSHIP, EXPERT_CUP, CHIP_CHAIR, SUDDEN_DEATH, COMEBACK, FLYING_BLIND, HIGH_ROLLER, CLEAN_SWEEP, LEAGUE };
+// Both the preview and the dealer need local copies in their own bank.
+#define TOUR_OPPONENTS {REX,RUBY,DUKE,ACE}
+#define CHAMPIONSHIP_LEVELS {0,1,2,2}
 // Match presets live outside the saved settings. Only ordinary play
 // uses the user's stack sizes, blind schedule, CPU and skill.
 extern u8 eventId,roundIndex;
