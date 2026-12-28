@@ -1,18 +1,28 @@
 # Development guide
 
-[Game overview](../README.md) · [Player’s guide](player-guide.md) · [Release checks](#release-checks) · [Native engine](#native-engine) · [Memory budget](#ram-budget-for-v37) · [Save format](#single-player-save-format)
+[Game overview](../README.md) · [Player’s guide](player-guide.md) · [Release checks](#release-checks) · [Native engine](#native-engine) · [Memory budget](#ram-budget-for-v38) · [Save format](#single-player-save-format)
 
 ## Build and test
 
 ### Release checks
 
-Every branch push starts [Regression](https://github.com/vince-hardwick/heads-up-hold-em-128k/actions/workflows/regression.yml). GitHub rebuilds the game on Linux, checks the 8 KiB RAM reserve, runs the game tests and compares earlier releases. The rebuilt distribution and test symbols must match the commit. Open the failed step in the run log to see what changed.
+Every branch push starts [Regression](https://github.com/vince-hardwick/8bitbluff/actions/workflows/regression.yml). GitHub rebuilds the game on Linux, checks the 8 KiB RAM reserve, runs the game tests and compares earlier releases. The rebuilt distribution and test symbols must match the commit. Open the failed step in the run log to see what changed.
 
 1. Complete local testing and two independent reviews, one against project standards and one against the agreed specification. Push the candidate commit to `main` without a version tag.
 2. In **Actions → Regression**, choose **Run workflow** on `main`. This extended run includes the standard checks, every five-card hand, six- and seven-card rank patterns and the opening strategy comparisons.
 3. Before tagging or publishing, verify that **Standard regression** and **Extended regression** both passed for the exact commit you intend to release. Check the TAP checksum in **Check generated files against the commit** against the file you will distribute. If the candidate changes, repeat the checks on the new commit.
 
-The workflow has read-only access. Tagging and publication remain manual. Keep the ROM cassette tests, independent 128K Tape Loader check and local browser checks in the release process. Verify the live game after publication.
+4. Push the game version tag (for example, `v38`) at the tested tip of `main`. Check **Publish game** and download the assets from [Releases](https://github.com/vince-hardwick/8bitbluff/releases). Verify both files against `SHA256SUMS.txt` and the local build. Publish the browser Site separately.
+
+Regression has read-only repository access. The extended run uploads the rebuilt game and companion as a workflow artifact. Only a new version tag starts the publisher, which has permission to create a Release. It checks the tag against the companion version, requires both passing main runs at that commit and compares both downloaded files with the tracked distribution before publishing. If the artifact expires, repeat the extended run and retry the failed publisher after checking the new checksum.
+
+Keep the ROM cassette tests, independent 128K Tape Loader check and local browser checks in the release process. Verify the live game after publication.
+
+### Public checkout
+
+The [freeware terms](../LICENSE) allow source study and private modification. Clone with tags for historical comparisons. Keep the game sources, original art and provenance, build tools, tests, guides and workflows together. The tracked `dist/` files and `tools/symbols.json` let players run the game and let CI check a fresh build against the published files. GitHub also provides automatic source archives, which omit Git history.
+
+Keep player data tapes, emulator snapshots, ROMs, local toolchains, dependencies, temporary builds, credentials and Site configuration out of Git. Check the staged files before pushing. Ignore rules do not protect already tracked files. The only game tape in the checkout is `dist/8BitBluff.tap`.
 
 ### Local build
 
@@ -70,7 +80,7 @@ The event and League suites capture the trophy pictures on the emulated display.
 The [release checks](#release-checks) require both tests below on GitHub. You can also run them locally against the actual Z80 tape.
 
 - `npm run test:exhaustive` scores all 2,598,960 five-card combinations and 107,068 six- and seven-card cases against an independent scorer. The latter cover every legal rank multiset with mixed suits, plus a flush variant where possible.
-- `npm run test:compare` uses v16, v24 and v26 through v34 and v36 from local Git history. It compares v36 and the current game over 12 controlled payouts, seven competition results and 48 computer decisions. It checks hidden cards on folds, pictures, timings, chip balances and the equivalent fields in both records. Only the tests read four-player records. Earlier releases provide additional checks for the original playlist over 10,368 frames, the title artwork, menus, achievements, celebrations and trophies. The suite also compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
+- `npm run test:compare` uses v16, v24 and v26 through v34 and v36–v37 from local Git history. It compares v36 and v37 with the current game over 12 controlled payouts, seven competition results and 48 computer decisions. It checks hidden cards on folds, pictures, timings, chip balances and the equivalent fields in both records. Only the tests read four-player records. Earlier releases provide additional checks for the original playlist over 10,368 frames, the title artwork, menus, achievements, celebrations and trophies. The suite also compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
 
 After building the tape, run `npm run test:compare -- --openings` with the v20 tag available. This compares the opening decision routine for one fixed seed per class at each level against the full counts, with no betting history. These are mean absolute errors in percentage points before deliberate judgement errors, and mean emulated times without interrupts. The thinking pose still lasts at least 22 frames (about 440 ms).
 
@@ -173,11 +183,11 @@ The season uses ten bytes. One byte each stores the number of completed rounds, 
 
 The presentation shares the cabinet’s fonts and screen switching in bank 3. The last picture stays visible while the game draws the result. At 50 frames per second the ceremony was visible for 101 frames on event wins and 105 on League titles, including this final redraw.
 
-### RAM budget for v37
+### RAM budget for v38
 
 The tape builder measures free space in bytes. It excludes the stack, display buffers, interrupt vectors and holes inside lookup tables.
 
-| Region | Spare bytes in v37 |
+| Region | Spare bytes in v38 |
 | --- | ---: |
 | Bank 0 | 470 |
 | Bank 3 | 3,785 |
@@ -186,11 +196,11 @@ The tape builder measures free space in bytes. It excludes the stack, display bu
 | Opponents, match code and effects | 939 |
 | Events | 356 |
 | Setup and showdown | 227 |
-| Space beside banked tables and pictures | 847 |
+| Space beside banked tables and pictures | 837 |
 | Smaller gaps and reserved format padding | 604 |
-| **Total spare** | **8,834** |
+| **Total spare** | **8,824** |
 
-The first eight rows account for 8,230 spare bytes. The Z80 maps one bank into the upper 16 KiB at a time. Bank 0 has 158 bytes free below the drawing resources and 312 bytes above. The loader moves the resume code above those resources before the first deal. It travels in the same block as the graph code so the tape needs no extra block or padding.
+The first eight rows account for 8,220 spare bytes. The Z80 maps one bank into the upper 16 KiB at a time. Bank 0 has 158 bytes free below the drawing resources and 312 bytes above. The loader moves the resume code above those resources before the first deal. It travels in the same block as the graph code so the tape needs no extra block or padding.
 
 The gold header is available in fixed RAM for menus and in the table template for play. The shared drawing area still ends at E263h, keeping the resume code in place. The last 36 bytes of that area stay reserved.
 
@@ -227,7 +237,7 @@ The computer’s balance is the combined starting stacks less the player’s bal
 
 ## Display and host
 
-`native/title.asm` runs a 400-frame loop while the title waits for a key. The shine changes only the colours of the top three rows. Each glint uses four sizes of star and restores the original chip cell. After roughly three seconds the title rests for five seconds. Returning starts the sequence again. Keyboard scans and music continue every frame.
+`native/title.asm` runs a 400-frame loop while the title waits for a key. The shine changes only the colours of the top three rows. Its gold edges surround a white centre on cyan lettering and a cyan centre on white lettering. Each glint uses four sizes of star and restores the original chip cell. After roughly three seconds the title rests for five seconds. Returning starts the sequence again. Keyboard scans and music continue every frame.
 
 Text uses pixel coordinates anywhere in the 256 by 192 bitmap. `tools/tiles.js` defines two original fonts, drawn separately at seven and five pixels high. Each character has eight bytes, starting with the distance to the next letter. A narrow I leaves room for a wider W, while equal-width digits keep the counters aligned. Ten has a separate two-digit design for its card tile and a rotated version for the opposite corner.
 

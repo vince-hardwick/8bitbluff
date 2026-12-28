@@ -5,3 +5,20 @@ build/
 .env
 .env.*
 *.log
+
+# Only the distributable game belongs in Git. Other tapes can hold player data.
+*.[tT][aA][pP]
+!/dist/8BitBluff.tap
+*.[rR][oO][mM]
+*.[sS][nN][aA]
+*.[zZ]80
+*.[tT][zZ][xX]
+.playwright-cli/
+playwright-report/
+test-results/
+*.pem
+*.key
+*.pfx
+*.p12
+Thumbs.db
+.DS_Store

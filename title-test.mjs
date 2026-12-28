@@ -36,6 +36,14 @@ const profile=m.saved.slice()
 guardDisplay(m)
 const step=n=>{while(n--)m.frame()}
 const sweep=[]
+// Each occupied letter cell must show an uninterrupted six-frame sweep.
+// Counting gold edges alone missed the white-on-white gap in BLUFF.
+const letters=new Map()
+for(let i=0;i<96;i++){
+ const x=i%32,y=(i>>5)*8
+ if(x>=3&&x<=28&&Array.from({length:8},(_,dy)=>still[raster(x*8,y+dy)]).some(Boolean))
+  letters.set(i,[])
+}
 for(let t=0;t<80;t++){
  const gold=[]
  assert.deepEqual(m.screen.subarray(0,6144),still.subarray(0,6144))
@@ -43,13 +51,20 @@ for(let t=0;t<80;t++){
  for(let i=0;i<96;i++){
   const colour=m.screen[6144+i]
   if(colour!==still[6144+i]){
-   assert(colour===70||colour===71)
+   assert(colour===70||colour===71||colour===69)
+   letters.get(i)?.push([t,colour])
    if(colour===70)gold.push(i%32)
   }
  }
  assert(gold.length<=9,'keep the shine narrow')
  if(gold.length)sweep.push(...gold)
  step(1)
+}
+for(const [i,frames] of letters){
+ const centre=still[6144+i]===71?69:71
+ const start=frames[0]?.[0]
+ assert.deepEqual(frames,[70,70,centre,centre,70,70].map((ink,j)=>[start+j,ink]),
+  'unbroken six-frame shine at column '+i%32+', row '+(i>>5))
 }
 assert.equal(new Set(sweep).size,26,'gold shine crosses the lettering between the gold chips')
 assert.equal(sweep[0],3);assert.equal(sweep.at(-1),28)

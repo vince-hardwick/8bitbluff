@@ -52,8 +52,14 @@ shine:  ld c,a
         ld b,70
         call tint
         dec a
+; White on cyan and gold, cyan on the white BLUFF columns.
         ld b,71
-        call tint
+        cp 16
+        jr c,centre
+        cp 29
+        jr nc,centre
+        ld b,69
+centre: call tint
         dec a
         ld b,70
         call tint
