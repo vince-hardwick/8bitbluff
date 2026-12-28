@@ -36,5 +36,12 @@ jobs:
       - name: Run the game tests
         run: npm test
 
+      - name: Check generated files against the commit
+        run: |
+          set -- dist/HeadsUpHoldEm128K.tap dist/emulator.js dist/licenses.txt tools/symbols.json
+          git ls-files --error-unmatch -- "$@"
+          git diff --exit-code --stat HEAD -- "$@"
+          sha256sum dist/HeadsUpHoldEm128K.tap
+
       - name: Compare against earlier releases
         run: npm run test:compare
