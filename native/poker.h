@@ -167,6 +167,10 @@ extern __at(0x5b60) Config eventCfg;
 #define rules (*(eventId?&eventCfg:&cfg))
 #define oddsOn (eventId!=FLYING_BLIND && cfg.guide)
 #define tour(id) ((id)==CHAMPIONSHIP||(id)==EXPERT_CUP||(id)==CLEAN_SWEEP)
+// Results and the trophy run in separate banks. Keep a local copy
+// of each caption in both so neither has to switch banks to read it.
+#define eventVictory(id) ((id)==EXPERT_CUP?"UNDEFEATED EXPERT": \
+ tour(id)?"CHAMPION":"CHALLENGE COMPLETE")
 extern u8 playing,finished,handDone,locked,expert,allAt,allHuman,allCpu;
 extern u8 deck[],left,visibleBoard,preRaise,vpip,lastMove,acted;
 extern u16 hand,last,small,lastPot,prize,cpuscore;

@@ -8,6 +8,15 @@ import {best} from './kev.js'
 export const awards={hands:470,milestones:471,rivals:472,events:473}
 export const comeback=16,allRivals=32,allEvents=64,leagueTitle=128
 
+// First profile, eight completed rounds on Regular with no seat rotation.
+// Use the same shuffle for the last match and the three CPU fixtures.
+export const lastRound={
+ sole:[8,2,0,172,232,113,118],
+ shared:[8,2,0,55,149,255,208],
+ cpuOnly:[8,2,0,221,77,192,235],
+ seed:[1,2,3,4]
+}
+
 export function parseCards(hand){
  return hand.split(' ').map(([rank,suit])=>'23456789TJQKA'.indexOf(rank)+13*'shcd'.indexOf(suit))
 }

@@ -35,8 +35,7 @@ void trophyScreen(u8 id,u8 shared){
  head("VICTORY");
  centred(18,id==LEAGUE?"LEAGUE":eventNames[id-1],CYAN);
  at(10,5);sprite((u16)cup,12,12);
- centred(152,shared?"SHARED TITLE":id==EXPERT_CUP?"UNDEFEATED EXPERT":
-   id==LEAGUE||tour(id)?"CHAMPION":"CHALLENGE COMPLETE",GOLD);
+ centred(152,id==LEAGUE?(shared?"SHARED TITLE":"CHAMPION"):eventVictory(id),GOLD);
  centred(168,me->name,WHITE);
  for(u8 step=0;step<16;step++){
   if(!(step&1))glint(12+step/2);

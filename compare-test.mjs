@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {Spectrum,FRAME} from './src/machine.js'
 import {best} from './tools/kev.js'
-import {parseCards,presentation,raster,replayDeal,stageRiverCall,stageMatchPoint,winChipAndChair} from './tools/spectrum-test.mjs'
+import {lastRound,parseCards,presentation,raster,replayDeal,stageRiverCall,stageMatchPoint,winChipAndChair} from './tools/spectrum-test.mjs'
 const baseline='v16'
 const prior=path=>execFileSync('git',['show',baseline+':'+path])
 const current=path=>fs.readFileSync(path)
@@ -223,12 +223,12 @@ const finals=[v28,current].map(read=>{
  const bytes=read(tap),symbols=JSON.parse(read('tools/symbols.json'))
  return (id,win,results)=>{
   const profile=priorProfile.slice()
-  if(results)profile.set([8,2,0,...results],430)
+  if(results)profile.set(results,430)
   const {m,wait,frames}=boot(()=>bytes,profile)
   // Restoring an unfinished season also credits earlier rival wins.
   const restored=m.saved.slice()
   wait('G',21);wait(id,results?43:22)
-  replayDeal(m,[1,2,3,4])
+  replayDeal(m,lastRound.seed)
   wait('\r',id==='6'?26:33)
   stageMatchPoint(m,symbols,win)
   wait('C',results?48:30)
@@ -240,9 +240,9 @@ const finals=[v28,current].map(read=>{
 for(const [name,id,win,celebrates,results] of [
  ['challenge won','6',true,true],['challenge lost','6',false,false],
  ['round one','1',true,false],['elimination','1',false,false],
- ['League title','9',false,true,[172,232,113,118]],
- ['shared title','9',false,true,[55,149,255,208]],
- ['CPU title','9',true,false,[221,77,192,235]]
+ ['League title','9',false,true,lastRound.sole],
+ ['shared title','9',false,true,lastRound.shared],
+ ['CPU title','9',true,false,lastRound.cpuOnly]
 ]){
  const [old,now]=finals.map(play=>play(id,win,results))
  for(const key of ['restored','paid','save','result'])assert.deepEqual(now[key],old[key],name+' '+key)

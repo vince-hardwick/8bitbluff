@@ -195,8 +195,7 @@ void eventResult(void){
   head("RESULTS");
   if(!winner)trophy();else portrait(eventCfg.villain,14,1);
   centred(48,eventNames[id-1],GOLD);
-  centred(64,winner?"MATCH LOST":id==EXPERT_CUP?"UNDEFEATED EXPERT":
-   tour(id)?"CHAMPION":"CHALLENGE COMPLETE",winner?PINK:GREEN);
+  centred(64,winner?"MATCH LOST":eventVictory(id),winner?PINK:GREEN);
   if(tour(id)){
    for(u8 i=0;i<4;i++){
     u8 x=2+8*i,won=i<roundIndex||(!winner&&i==roundIndex);

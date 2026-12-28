@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {controls,stageMatchPoint,awards,allRivals,leagueTitle,presentation,checkTrophy,replayDeal} from './tools/spectrum-test.mjs'
+import {controls,stageMatchPoint,awards,allRivals,leagueTitle,presentation,checkTrophy,replayDeal,lastRound} from './tools/spectrum-test.mjs'
 import {faces} from './tools/tiles.js'
 import {best} from './tools/kev.js'
 
@@ -282,14 +282,14 @@ console.log('Fully tied table shares first place without duplicating titles on l
 // After a loss, Ace and YOU share five wins and two head-to-head wins.
 // After a win in the second season, only Rex, Ace and Ruby share first.
 for(const [results,win,title] of [
- [[55,149,255,208],false,'SHARED TITLE'],
- [[221,77,192,235],true,null],
- [[172,232,113,118],false,'CHAMPION']
+ [lastRound.shared,false,'SHARED TITLE'],
+ [lastRound.cpuOnly,true,null],
+ [lastRound.sole,false,'CHAMPION']
 ]){
  const last=fresh.slice()
- last.set([8,2,0,...results],seasonStart)
+ last.set(results,seasonStart)
  boot(last);open(table)
- replayDeal(m,[1,2,3,4]);hit(enter,33)
+ replayDeal(m,lastRound.seed);hit(enter,33)
  stageMatchPoint(m,s,win);hit('C',matchDone)
  assert.equal(m.saved[resultStart+4],win?10:2)
  assert.equal(m.saved[seasonStart+8],Number(!!title))

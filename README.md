@@ -324,7 +324,7 @@ The tape builder measures free space in bytes. It excludes the stack, display bu
 | Region | v28 | v29 |
 | --- | ---: | ---: |
 | Bank 0 | 3,215 | 3,215 |
-| Bank 3 | 4,977 | 1,435 |
+| Bank 3 | 4,977 | 1,431 |
 | Bank 4 | 2,192 | 2,114 |
 | Fixed program | 1,614 | 1,559 |
 | Opponents, match code and effects | 548 | 548 |
@@ -332,9 +332,9 @@ The tape builder measures free space in bytes. It excludes the stack, display bu
 | Setup and showdown | 53 | 53 |
 | Space beside banked tables and pictures | 2,219 | 2,219 |
 | Smaller gaps and reserved format padding | 375 | 374 |
-| **Total spare** | **15,304** | **11,569** |
+| **Total spare** | **15,304** | **11,565** |
 
-Of the 11,569 spare bytes, 11,195 are in the first eight rows. Bank 0 has 175 bytes before the drawing resources and 3,040 after them. The Z80 can map one bank into the upper 16 KiB at a time. The saved profile area has 26 bytes free.
+Of the 11,565 spare bytes, 11,191 are in the first eight rows. Bank 0 has 175 bytes before the drawing resources and 3,040 after them. The Z80 can map one bank into the upper 16 KiB at a time. The saved profile area has 26 bytes free.
 
 Until the hands are revealed each seat can use only its own two cards and the public board. The physical deck count is 48 minus the board size. The unseen set includes the two unknown hole cards. There are no burns. On the flop and turn the live estimate refines in batches until the player acts or 16,384 deals are sampled. On the river, a shuffled ring of 45 cards with offsets 1 through 22 covers all 990 unordered pairs once, without favouring low ranks in the early samples. With both hands exposed on the turn the 44 possible rivers are enumerated exactly. Other earlier all-in estimates use sampling. Percentages are rounded, and a draw completing need not win.
 
