@@ -18,6 +18,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # Checkout's temporary Git config ends before the tests read the tags.
+      - name: Allow Git to read this mounted checkout
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git rev-parse --verify HEAD
+
       - name: Install the Spectrum toolchain
         run: |
           apt-get update
