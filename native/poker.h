@@ -220,7 +220,7 @@ void endPresentation(void);
 void trophyScreen(u8 id,u8 shared);
 void collection(u8 player,u8 mode);
 void tracks(void);
-void listen(u8 pick,u8 back);
+void listen(u8 pick,u8 returnBank);
 enum { LOUNGE=6, FINALS, TABLE_MIX };
 void soundtrack(u8 scene);
 #define collectionFlip() proc(0x6079)

@@ -396,7 +396,7 @@ New hands, temporary screens and pauses keep the current music going. Muting pre
 
 The interrupt routine in `native/tune.asm` reads one melody byte and one accompaniment byte per eighth note. Channel A plays the syncopated tune. The melody uses six bits for pitch, leaving two bits to add a grace note from above or below, or to strike the note again halfway through the step. This gives the tune sixteenth-note accents without doubling the score size.
 
-Channel B alternates bass notes with the bottom note of a two-note chord. Channel C adds the top note unless a sound effect needs it. That keeps the melody and rhythm audible during play and celebrations. Each tune has a distinct volume curve and a 256-step score. When the eight-bit step counter wraps, the player waits for the final note to finish before loading the next tune.
+Channel B alternates bass notes with the bottom note of a two-note chord. Channel C adds the top note unless a sound effect needs it. That keeps the melody and rhythm audible during play and celebrations. The six tunes share three volume curves. Each tune has a 256-step score. When the eight-bit step counter wraps, the player waits for the final note to finish before loading the next tune.
 
 The first score lives in `native/rags.asm`. In bank 2, `native/playlist.asm` holds the other two rags and the playback tables at B300h through B7FBh. Each of the six tunes has 32 bars.
 

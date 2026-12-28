@@ -694,10 +694,10 @@ void openCollection(u8 player,u8 mode,u8 returnBank){
  page(returnBank);
 }
 static u8 scene;
-void listen(u8 pick,u8 back){
+void listen(u8 pick,u8 returnBank){
  page(7);
  send(0x607c,pick?pick:scene);
- page(back);
+ page(returnBank);
 }
 void soundtrack(u8 context){
  scene=context;
