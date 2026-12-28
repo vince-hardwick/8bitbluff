@@ -22,6 +22,7 @@ On touch devices and narrow tabs, tap the keys below the picture in portrait or 
 | H | Open the hand rankings, tie-breaks and controls |
 | L | See the leaderboard, then use 1 through 4 for a player's records |
 | A in Records or after a hand | Open Achievements. Use 1 and 2 to change pages and Space to return. |
+| T in Records or Achievements | Open the trophy cabinet. Use 1 and 2 for pages, 3 and 4 for awards and Space to return. |
 | C | Check or call |
 | F | Fold when facing a bet |
 | R | Open the bet or raise editor |
@@ -52,6 +53,14 @@ After a hand, **A NEW** means you earned at least one achievement. Press **A** o
 Only outright wins count. A split or loss breaks your streak. A comeback means winning a match after a previous hand left you with 10% or less of all the chips. For example, starting with 100 against 3,900 in Chip and a Chair does not qualify by itself. All modes count, and games simulated between two opponents earn nothing.
 
 Older saves get credit for recorded wins, streaks, completed events, League titles and opponents beaten in the retained season. A Chip and a Chair win proves a comeback because even doubling up on the first hand leaves only 200 of 4,000 chips. A saved Lucky Win can prove a hand rank. Best Hand earns credit if every recorded hand was a showdown win. Otherwise that hand could have lost or split. Other feats without a saved record must be earned in play.
+
+## Trophy cabinet
+
+Press **L** then **T** or tap **Records** then **Trophies** to see your collection. Choose a player on the leaderboard before pressing **T** to see that profile instead. From an achievement checklist, **T** opens the matching shelf. **Space** restores the page you left, and a paused decision clock stays paused throughout.
+
+Use **1** and **2** to browse medals for hands, winged badges for milestones, rival shields and event cups. **3** and **4** move the turquoise brackets between awards. The caption explains how to earn the selected award. Blue silhouettes with padlocks mark the ones still to collect.
+
+After a hand, press **A** then **T** to find your first new award. Each new prize has a **NEW** plate for that result. You keep the award when the plate returns to its usual number.
 
 ## Match Stats
 
@@ -226,8 +235,8 @@ Pasmo assembles the bootstrap, keyboard, AY interrupt service, paging, random ge
 | RAM bank | Purpose |
 | --- | --- |
 | 0 | Starting hand tables at C000h–CC8Ah, Match Stats code from CC8Bh, drawing resources at DB00h–E3FFh, match counters in EFE0h–EFFFh and stack history at F000h–FFFFh |
-| 3 | Entirely free. The tape loader and game leave this bank untouched. |
-| 4 | Outs, Help, leaderboard and records from C000h, shared drawing resources at DB00h–E3FFh and League and Achievements from E400h |
+| 3 | Trophy artwork from C000h, shared drawing resources at DB00h–E3FFh, achievement checklist and cabinet from E400h |
+| 4 | Outs, Help, leaderboard and records from C000h, shared drawing resources at DB00h–E3FFh, League and achievement scoring from E400h |
 | 1 | Dealing, match scoring, opponents, likelihood tables, table effects and Expert scratch space and three board grids at FC00h–FFFFh |
 | 2 | Fixed upper program code, playlist and two additional scores, state, card masks, IM 2 vectors and stack |
 | 5 | Standard ULA picture, scratch and saved records, bootstrap and lower program code |
@@ -284,24 +293,26 @@ Each profile uses ten bytes from offset 430 onwards. One byte each stores the nu
 
 `native/achievements.c` shares the PROGRESS section in bank 4 with League. Each profile uses four bytes, one per checklist page, starting at offset 470 in the existing 512-byte save. Each bit represents one row, starting with the lowest bit. The game sets bits at payout and on loading earlier records. Comparing the bits before and after payout identifies new awards. The highlights and the two checks for switching rivals and recovering from a low stack stay in session memory.
 
-### RAM budget for v26
+`native/collection.c` draws both views from the same saved bits and requirements. The cabinet adds no save fields. At build time, `tools/cabinet.mjs` draws each 32 by 32 pixel award in 16 tiles, each with eight picture bytes and one colour byte. Eight awards share one locked silhouette. Two tape blocks carry the artwork and display code. On the first visit, fixed code copies the drawing resources between them from bank 4 via the hidden screen.
+
+### RAM budget for v27
 
 The tape builder measures free space in bytes. It excludes the stack, display buffers, interrupt vectors and holes inside lookup tables.
 
-| Region | v25 | v26 |
+| Region | v26 | v27 |
 | --- | ---: | ---: |
 | Bank 0 | 4,021 | 4,021 |
-| Bank 3 | 16,384 | 16,384 |
-| Bank 4 | 3,808 | 709 |
-| Fixed program | 1,935 | 1,694 |
+| Bank 3 | 16,384 | 5,983 |
+| Bank 4 | 709 | 2,173 |
+| Fixed program | 1,694 | 1,655 |
 | Opponents, match code and effects | 548 | 548 |
-| Events | 5 | 111 |
+| Events | 111 | 111 |
 | Setup and showdown | 53 | 53 |
 | Space beside banked tables and pictures | 2,217 | 2,217 |
-| Smaller gaps and reserved format padding | 438 | 415 |
-| **Total spare** | **29,409** | **26,152** |
+| Smaller gaps and reserved format padding | 415 | 375 |
+| **Total spare** | **26,152** | **17,136** |
 
-Of the 26,152 spare bytes, 25,737 are in the first eight rows. Bank 3 provides an uninterrupted 16 KiB span at C000h–FFFFh. The Z80 can map one bank into that window at a time. The saved profile area has 26 bytes free.
+Of the 17,136 spare bytes, 16,761 are in the first eight rows. Bank 3 has space on either side of its shared drawing resources. The Z80 can map one bank into the upper 16 KiB at a time. The saved profile area has 26 bytes free.
 
 Until the hands are revealed each seat can use only its own two cards and the public board. The physical deck count is 48 minus the board size. The unseen set includes the two unknown hole cards. There are no burns. On the flop and turn the live estimate refines in batches until the player acts or 16,384 deals are sampled. On the river, a shuffled ring of 45 cards with offsets 1 through 22 covers all 990 unordered pairs once, without favouring low ranks in the early samples. With both hands exposed on the turn the 44 possible rivers are enumerated exactly. Other earlier all-in estimates use sampling. Percentages are rounded, and a draw completing need not win.
 
@@ -376,12 +387,14 @@ The event suite in `events-test.mjs` drives all eight events, including victory,
 
 `achievements-test.mjs` checks wins against an independent hand scorer, the exact comeback threshold, changes of opponent, streaks, four independent profiles and the checklist on the Spectrum screen. The event and League suites also check their own awards.
 
+`cabinet-test.mjs` reads the Spectrum picture for all 32 unlocks, checks the selected profile, new awards and navigation, and guards against reading private cards while browsing.
+
 `league-test.mjs` reads the fixtures from the Spectrum picture, checks all 36 pairings and verifies every table against a separate list of defeated opponents. It sets up the last call in each match, independently scores both hands in every simulated showdown and checks byes, shared places, titles, restarts, profile isolation and return to play.
 
 Two optional release checks run against the actual Z80 tape.
 
 - `npm run test:exhaustive` scores all 2,598,960 five-card combinations and 107,068 six- and seven-card cases against an independent scorer. The latter cover every legal rank multiset with mixed suits, plus a flush variant where possible.
-- `npm run test:compare` needs v16, v24 and v25 in local Git history. It checks achievement credit and record preservation for a v25 event and League win, a v16 save, a v24 save with the timer on, v24 title, Setup and theme screens, unchanged areas of menu screens, both pictures, 36 unchanged postflop decisions and their simulation results, 12 legal opening decisions and timing in the same emulator. Opening decisions can differ because they now use the tables and consume fewer random numbers. It compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
+- `npm run test:compare` needs v16, v24, v25 and v26 in local Git history. It checks the full v26 save after browsing the cabinet, achievement credit and record preservation for a v25 event and League win, a v16 save, a v24 save with the timer on, v24 title, Setup and theme screens, unchanged areas of menu screens, both pictures, 36 unchanged postflop decisions and their simulation results, 12 legal opening decisions and timing in the same emulator. Opening decisions can differ because they now use the tables and consume fewer random numbers. It compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
 
 After building the tape, run `npm run test:compare -- --openings` with the v20 tag available. This compares the opening decision routine for one fixed seed per class at each level against the full counts, with no betting history. These are mean absolute errors in percentage points before deliberate judgement errors, and mean emulated times without interrupts. The thinking pose still lasts at least 22 frames (about 440 ms).
 

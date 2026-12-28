@@ -1,4 +1,4 @@
-// Optional cross-release check. Run from a clone containing v16, v24 and v25.
+// Optional cross-release check. Run from a clone containing v16, v24, v25 and v26.
 // Both games execute in the same emulator with the same deterministic inputs.
 import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
@@ -86,6 +86,21 @@ assert.equal(chair.m.saved[368],1)
 const restored=boot(current,chair.m.saved).m.saved
 assert.deepEqual([...restored.slice(470,474)],[7,23,1,4])
 console.log('v25 Chip and a Chair win also proves a comeback')
+
+// Win a real match on the previous tape, then browse every shelf.
+const v26=path=>execFileSync('git',['show','v26:'+path])
+const previousGame=boot(v26)
+previousGame.wait(' ',2)
+stageMatchPoint(previousGame.m,JSON.parse(v26('tools/symbols.json')),true)
+previousGame.wait('C',9)
+const withAwards=previousGame.m.saved.slice()
+assert.deepEqual([...withAwards.slice(470,474)],[7,4,1,0])
+const gallery=boot(current,withAwards)
+gallery.wait('L',7);gallery.wait('T',50)
+for(let i=0;i<4;i++)gallery.wait('2',50)
+gallery.wait(' ',7)
+assert.deepEqual(gallery.m.saved,withAwards)
+console.log('All 512 bytes of the v26 save survived cabinet browsing')
 function run(read,benchmark=false){
  const s=JSON.parse(read('tools/symbols.json'))
  const {m,r,wait,frames}=boot(read)

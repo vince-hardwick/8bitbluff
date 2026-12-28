@@ -18,7 +18,7 @@ enum { BUSY, TITLE, PLAY, SIZE, NUMERIC, SETUP, NAME, BOARD, CONFIRM, AGAIN, BAC
        EVENT_PAUSE, EVENT_END, EVENT_NEXT, BLIND_PLAY, BLIND_ALL, BLIND_CHECK, BLIND_OPEN, EVENT_DONE, EVENT_HAND, BLIND_HAND,
        EVENT_PLAY, EVENT_ALL, EVENT_CHECK, EVENT_OPEN, LINEUP, TABLE_STYLE, GRAPH, OUTS_VIEW, OUTS_PAGES,
        LEAGUE_INTRO, LEAGUE_TABLE, LEAGUE_FIXTURES, LEAGUE_PAUSE, LEAGUE_FINAL, LEAGUE_BYE, LEAGUE_DONE,
-       ACHIEVEMENTS };
+       ACHIEVEMENTS, CABINET };
 #define HAS_OUTS 64
 #define music byte(0x5b04)
 #define fx byte(0x5b05)
@@ -208,7 +208,11 @@ void leagueResult(void);
 u8 defeatedLeagueRivals(u8 player);
 void restoreAchievements(void);
 void earnAchievements(void);
-void checklist(u8 player);
+// Bank 3. Share the same catalogue and status in both display modes.
+extern u8 fresh[4];
+void openCollection(u8 player,u8 mode);
+void collection(u8 player,u8 mode);
+#define collectionFlip() proc(0x6079)
 extern u8 sameRival,lowStack,firstNewPage;
 u8 casual(u8 power);
 u8 eventMenu(void);

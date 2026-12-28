@@ -23,18 +23,18 @@ for(const i of [0,2,4]){
  assert.equal(m.tape[i].readUInt16LE(12),m.tape[i+1].length-2)
 }
 // Start with dirty memory so a dependency on blank banks cannot hide.
-const unused=[3]
-for(const i of unused)m.banks[i].fill(0xa5)
-const writePort=m.writePort.bind(m)
-m.writePort=(port,v)=>{
- writePort(port,v)
- if(!(port&0x8002))assert(!unused.includes(m.page),'Unexpected paging of bank '+m.page)
-}
+const collection=m.banks[3]
+collection.fill(0xa5)
 const original=m.screen.slice()
 run(50)
 assert.equal(m.block,m.tape.length)
-assert.equal(m.block,12)
-for(const i of unused)assert(m.banks[i].every(b=>b===0xa5))
+assert.equal(m.block,14)
+// Only the artwork and code should load. The drawing resources are
+// copied on first use, and the unused bytes must remain untouched.
+const expected=new Uint8Array(16384).fill(0xa5)
+expected.set(m.tape[12].subarray(1,-1))
+expected.set(m.tape[13].subarray(1,-1),0x2400)
+assert.deepEqual(collection,expected)
 assert.equal(r.im,2)
 assert.equal(m.ula,7)
 assert.equal(word(0x5e00),0x58ab)

@@ -120,7 +120,11 @@ for(const [key,mode] of [['H',19],['G',39],['O',40],['L',7],['S',14]]){
  advance(530)
  assert.equal(panel(),mode,key+' should pause the decision')
  assert.deepEqual(m.screen,previous,key+' should be undisturbed by the clock')
- if(key==='L'){hit('1',10);hit('A',49);advance(520);hit(' ',10);hit(' ',7)}
+ if(key==='L'){
+  hit('1',10);hit('A',49);hit('T',50)
+  advance(520)
+  hit('4',50);hit(' ',49);hit(' ',10);hit(' ',7)
+ }
  if(key==='S')hit('D',14)
  hit(' ',openWithOuts)
  clock(7)

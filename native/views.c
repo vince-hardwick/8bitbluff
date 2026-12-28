@@ -50,8 +50,9 @@ static u8 records(Record *r){
  else text("--");
  showRecord(15,r->bad,r->badAt,"BAD BEAT",r->badCards);
  showRecord(19,r->lucky,r->luckyAt,"LUCKY WIN",r->luckyCards);
- put(8,184,SMALL|7,"@ ESTIMATE  YOU V CPU / BOARD");
- put(144,184,SMALL|CYAN,"A AWARDS");
+ put(4,184,SMALL|7,"@ EST. YOU V CPU / BOARD");
+ put(112,184,SMALL|CYAN,"A AWARDS");
+ put(156,184,SMALL|GOLD,"T TROPHIES");
  right(248,184,SMALL|GOLD,"SPACE BACK");viewFlip();return get(BACK);
 }
 void leaderboard(void){
@@ -77,13 +78,18 @@ void leaderboard(void){
    num(122,base,GOLD,r->titles);num(168,base,GREEN,r->won);num(212,base,WHITE,r->played);
   }
   centred(162,"1 - 4   PLAYER RECORDS",GOLD);
-  put(16,180,SMALL|CYAN,"A ACHIEVEMENTS");
+  put(12,180,SMALL|CYAN,"A ACHIEVEMENTS");
+  put(96,180,SMALL|GOLD,"T TROPHIES");
   right(240,180,SMALL|WHITE,"SPACE RETURN");
   viewFlip();k=get(BOARD);
-  if(k=='A'){checklist(cfg.player);continue;}
+  if(k=='A'||k=='T'){openCollection(cfg.player,k=='A'?ACHIEVEMENTS:CABINET);continue;}
   if(k<'1'||k>'4')return;
   u8 player=idx[k-'1'];
-  while(records(&lib.tab[player])=='A')checklist(player);
+  for(;;){
+   k=records(&lib.tab[player]);
+   if(k!='A'&&k!='T')break;
+   openCollection(player,k=='A'?ACHIEVEMENTS:CABINET);
+  }
  }
 }
 static void guideTab(u8 tab){

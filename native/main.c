@@ -686,6 +686,15 @@ static void prepareViews(void){
  if(!viewsReady){proc(0x6070);viewsReady=1;}
  else page(4);
 }
+// Called with bank 4's drawing resources ready. The first call copies
+// those resources into bank 3 through the hidden display.
+void openCollection(u8 player,u8 mode){
+ static u8 ready;
+ if(!ready){proc(0x6076);ready=1;}
+ else page(3);
+ collection(player,mode);
+ page(4);
+}
 u8 leagueMenu(void){
  prepareViews();
  u8 play=league();
@@ -1060,7 +1069,7 @@ void result(void){
  if(finished&&eventId)group=eventId==LEAGUE?LEAGUE_DONE:EVENT_DONE;
  else if(eventId)group=eventId==FLYING_BLIND?BLIND_HAND:EVENT_HAND;
  u8 k=get(group);
- if(k=='A'){prepareViews();checklist(cfg.player);page(6);return;}
+ if(k=='A'){prepareViews();openCollection(cfg.player,ACHIEVEMENTS);page(6);return;}
  if(finished&&eventId&&(k==' '||k==13||k=='S')){
   if(eventId==LEAGUE)returnToLeague();else eventResult();
   return;

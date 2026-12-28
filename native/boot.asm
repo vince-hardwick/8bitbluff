@@ -4,7 +4,7 @@
         di
         ld sp,0bff0h
 ; The visible loading screen is still in bank 5. Load just the space
-; above the shadow screen. Bank 3 stays completely untouched.
+; above the shadow screen.
         ld a,17h
         ld ix,0db00h
         ld de,DATA_SIZE
@@ -26,7 +26,7 @@ brainBytes equ EXPERT_SIZE
         ld ix,0e400h
         ld de,PROGRESS_SIZE
         call tapeAt
-        jr setup
+        jp loadCollection
 loaderEnd equ $
 
         org 06040h
@@ -48,6 +48,8 @@ loaderEnd equ $
         jp statsFlip
         jp viewsPage
         jp viewsFlip
+        jp collectionPage
+        jp collectionFlip
 
 tape:   ld ix,0c000h
 tapeAt: ld bc,07ffdh
@@ -83,6 +85,14 @@ seconds equ 05b1ch
 subtick equ 05b1dh
 timing  equ 05b1eh
 
+loadCollection:
+        ld a,13h
+        ld de,PRIZES_SIZE
+        call tape
+        ld a,13h
+        ld ix,0e400h
+        ld de,COLLECTION_SIZE
+        call tapeAt
 setup:  xor a
         out (0feh),a
         ld hl,05b00h
@@ -131,6 +141,9 @@ statsPage:
         jr copyArt
 viewsPage:
         ld a,01ch
+        jr copyArt
+collectionPage:
+        ld a,01bh
 copyArt:
         push af
         ld hl,0db00h
@@ -151,6 +164,10 @@ statsFlip:
 viewsFlip:
         call present
         ld a,01ch
+        jp mapram
+collectionFlip:
+        call present
+        ld a,01bh
         jp mapram
 ; Use shadow page 7 as the stable front buffer during edits to page 5.
 ; At vblank expose 5, mirror it into 7, and switch back at vblank.

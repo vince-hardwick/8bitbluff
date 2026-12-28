@@ -28,6 +28,10 @@ The difference between the two stacks at the start of a match or after a hand ha
 
 A goal earned once per profile. It stays earned across matches, events and **League seasons**.
 
+**Trophy cabinet**
+
+A profile’s collection of awards. Each **Achievement** has one place in the cabinet, shown as a silhouette until earned.
+
 **Comeback**
 
 Winning a **match** after holding at most one tenth of the chips following an earlier payout in that match.

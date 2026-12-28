@@ -58,7 +58,7 @@ void restoreAchievements(void){
 }
 
 // Keep highlights for this result only. They never enter the save.
-static u8 fresh[4];
+u8 fresh[4];
 u8 firstNewPage;
 void earnAchievements(void){
  Achievements *a=&lib.earned[cfg.player];
@@ -87,52 +87,5 @@ void earnAchievements(void){
  for(u8 i=0;i<4;i++){
   fresh[i]^=((const u8*)a)[i];
   if(fresh[i]&&firstNewPage==4)firstNewPage=i;
- }
-}
-
-static const char *const pages[]={"HANDS","MILESTONES","RIVALS","EVENTS"};
-static const char *const goals[]={
- "WIN A POT","WIN A SHOWDOWN","WIN AN ALL-IN","FLUSH OR BETTER",
- "FULL HOUSE OR BETTER","FOUR OF A KIND OR BETTER","STRAIGHT FLUSH OR BETTER","ROYAL FLUSH",
- "WIN 3 HANDS IN A ROW","WIN 5 HANDS IN A ROW","WIN A MATCH","WIN A MATCH ON EXPERT",
- "WIN A MATCH FROM 10% OR LESS","BEAT ALL 8 RIVALS","WIN ALL 8 EVENTS","WIN A LEAGUE TITLE"
-};
-static const char *const hints[]={
- "HAND RANKS REQUIRE A SHOWDOWN WIN",
- "COMEBACK   10% OR LESS AFTER A HAND",
- "WIN A MATCH WITHOUT SWITCHING RIVAL",
- "COMPLETE EVERY ROUND OF THE EVENT"
-};
-void checklist(u8 player){
- const u8 *flags=(const u8*)&lib.earned[player];
- u8 recent=playing&&handDone&&player==cfg.player&&firstNewPage<4;
- u8 count=0,tab=recent?firstNewPage:0;
- for(u8 i=0;i<4;i++)for(u8 n=flags[i];n;n>>=1)count+=n&1;
- for(;;){
-  head("ACHIEVEMENTS");
-  put(12,12,CYAN,lib.tab[player].name);
-  put(80,12,GOLD,pages[tab]);
-  num(160,12,WHITE,tab+1);text("/4");
-  num(204,12,GREEN,count);text("/32");
-  at(0,3);
-  for(u8 i=0;i<32;i++){ink=i<count?96:72;paint(156);}
-  for(u8 i=0;i<8;i++){
-   u8 y=36+16*i,won=flags[tab]&(1<<i);
-   num(12,y,won?GOLD:7,i+1);
-   px(32,y);ink=won?WHITE:7;
-   if(tab<2)text(goals[tab*8+i]);
-   else if(tab==2){text("BEAT ");text(faces[i]);}
-   else{text("WIN ");text(eventNames[i]);}
-   if(recent&&(fresh[tab]&won))put(208,y,GOLD,"NEW");
-   else put(208,y,won?GREEN:7,won?"YES":"-");
-  }
-  centred(162,hints[tab],SMALL|CYAN);
-  put(12,178,WHITE,"1 PREV   2 NEXT");
-  right(244,178,GOLD,"SPACE BACK");
-  viewFlip();
-  u8 k=get(ACHIEVEMENTS);
-  if(k==' ')return;
-  if(k=='1')tab=(tab+3)&3;
-  if(k=='2')tab=(tab+1)&3;
  }
 }

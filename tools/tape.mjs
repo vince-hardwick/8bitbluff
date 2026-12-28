@@ -419,15 +419,23 @@ const bank0=Buffer.concat([openings,image.subarray(stats,statsEnd)])
 const viewsEnd=start('VIEWS')+size('VIEWS')
 if(start('VIEWS')!==0x3c000||viewsEnd>0x3db00)
  throw Error('Bank 4 code overlaps text resources')
-if(start('PROGRESS')!==0x3e400||start('PROGRESS')+size('PROGRESS')!==image.length||image.length>0x40000)
+const progressEnd=start('PROGRESS')+size('PROGRESS')
+if(start('PROGRESS')!==0x3e400||progressEnd>0x40000)
  throw Error('Progress outside upper bank 4')
-const views=image.subarray(start('VIEWS'),viewsEnd),progress=image.subarray(start('PROGRESS'))
+if(start('COLLECTION')!==0x4e400||start('COLLECTION')+size('COLLECTION')!==image.length||image.length>0x50000)
+ throw Error('Collection outside upper bank 3')
+const views=image.subarray(start('VIEWS'),viewsEnd),progress=image.subarray(start('PROGRESS'),progressEnd)
+const collection=image.subarray(start('COLLECTION'))
+const prizes=fs.readFileSync('build/cabinet.bin')
+if(!prizes.length||prizes.length>0x1b00)throw Error('Invalid lower bank 3 artwork')
 // Give the loader exactly the occupied bank spans. The first tape file
 // stays the standard Spectrum BASIC auto-loader.
 execFileSync('pasmo',['--equ','EXPERT_SIZE='+brain,'--equ','DATA_SIZE='+(end7-0x1b00),
  '--equ','BANK0_SIZE='+bank0.length,
  '--equ','VIEWS_SIZE='+views.length,
  '--equ','PROGRESS_SIZE='+progress.length,
+ '--equ','COLLECTION_SIZE='+collection.length,
+ '--equ','PRIZES_SIZE='+prizes.length,
  '--equ','TITLE_DATA='+(0xc000+titleOffset),'native/boot.asm','build/boot.bin','build/boot.sym'])
 const boot=fs.readFileSync('build/boot.bin')
 // Pasmo emits zero padding between its two ORGs. Leave the SDCC code in
@@ -455,7 +463,8 @@ boot.copy(bin,extraMusic,extraMusic-0x6000)
 // Count each independently usable span once. Keep format-specific
 // padding separate. Do not count stack, vectors or gaps inside tables.
 const gaps={
- bank0:0x1b00-bank0.length+0xefe0-0xe400,bank3:16384,bank4:16384-views.length-0x900-progress.length,
+ bank0:0x1b00-bank0.length+0xefe0-0xe400,bank3:16384-prizes.length-0x900-collection.length,
+ bank4:16384-views.length-0x900-progress.length,
  fixed:extraMusic-0x6800-size('CODE'),opponents:brainLimit-brain,
  events:lobbyLimit-size('LOBBY'),menus:dealer-menu-size('MENU'),
  bank7:16384-end7
@@ -472,7 +481,8 @@ console.log('Total spare across all regions (bytes)',sum(gaps)+sum(slack))
 bin.fill(0,0xb800,0xb800+size('DATA'))
 const tap=Buffer.concat([file(0,'HEADS UP',basic,10,basic.length),file(3,"HOLD 'EM",title,16384),
  file(3,'128K',bin.subarray(0x6000),0x6000),blk(255,fast.subarray(0x1b00,end7)),blk(255,gfx),
- blk(255,image.subarray(brainBase,brainBase+brain)),blk(255,bank0),blk(255,views),blk(255,progress)])
+ blk(255,image.subarray(brainBase,brainBase+brain)),blk(255,bank0),blk(255,views),blk(255,progress),
+ blk(255,prizes),blk(255,collection)])
 fs.writeFileSync('dist/HeadsUpHoldEm128K.tap',tap)
 console.log(tap.length+' byte tape')
 // Test-only symbols. The web runtime has no access to the game's state.
