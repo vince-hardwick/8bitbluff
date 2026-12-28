@@ -3,9 +3,6 @@
 import {writeFileSync} from 'node:fs'
 import {faces,addr,write} from './tiles.js'
 
-import {header as brand} from './branding.mjs'
-writeFileSync('build/brand.h','static const u8 header[]={'+brand.flat(2).join(',')+'};\n')
-
 const symbols={
  chips:[124,130,198,186,254,198,186,254,124],
  cards:[120,72,79,121,89,89,105,15,0],

@@ -14,7 +14,10 @@ const verify=copy=>{
  assert(html.includes('chip.png')&&html.includes('licenses.txt'))
  assert.deepEqual([...copy.keys()].sort(),['8BitBluff.tap','chip.png','emulator.js','index.html','licenses.txt','screen.css'],'unexpected file in release')
  assert(!/heads up hold|\.rom\b|jsspeccy/i.test(html+js))
- assert.deepEqual([...js.matchAll(/fetch\(([^)]+)\)/g)].map(m=>m[1]),['"./8BitBluff.tap?v=37"'])
+ const version=html.match(/emulator\.js\?v=(\d+)"/)?.[1]
+ assert(version&&html.includes('screen.css?v='+version+'"'),'asset version')
+ assert.equal(credits.match(/^8-Bit Bluff .* v(\d+)$/m)?.[1],version,'credits version')
+ assert.deepEqual([...js.matchAll(/fetch\(([^)]+)\)/g)].map(m=>m[1]),['"./8BitBluff.tap?v='+version+'"'])
  for(const pkg of ['z80-base','z80-emulator']){
   const path='node_modules/'+pkg+'/'
   const notice=pkg+' '+JSON.parse(read(path+'package.json')).version+'\n'+read(path+'LICENSE').trim()
@@ -33,10 +36,11 @@ for(const [name,from,to,reason] of [
  ['emulator.js','z80-base 2.0.1','',/missing MIT notice/],
  ['licenses.txt','z80-emulator 2.3.0','',/missing MIT notice/],
  ['licenses.txt','=== lib/src/z80/mul.s ===','',/missing SDCC file/],
+ ['licenses.txt','8-Bit Bluff  •  Texas Hold’em  •  v','8-Bit Bluff  •  Texas Hold’em  •  v0',/credits version/],
  ['fixture.rom','','harmless fixture',/unexpected file/]
 ]){
  const copy=new Map(files)
  copy.set(name,(copy.get(name)||'').replace(from,to))
  assert.throws(()=>verify(copy),reason)
 }
-console.log('Distribution, runtime requests, licences, linked sources and four controlled failures passed')
+console.log('Distribution, runtime requests, licences, linked sources and five controlled failures passed')

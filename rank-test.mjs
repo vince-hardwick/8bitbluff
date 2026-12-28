@@ -1,3 +1,4 @@
+import {gameTape} from './tools/spectrum-test.mjs'
 // Slow release check. Run on the shipped Z80 image, with no ROM calls
 // after boot. The independent reference scorer is test-only.
 import fs from 'node:fs'
@@ -6,7 +7,7 @@ import {Spectrum} from './src/machine.js'
 import {five,best} from './tools/kev.js'
 
 const s=JSON.parse(fs.readFileSync('tools/symbols.json'))
-const m=new Spectrum(fs.readFileSync('dist/8BitBluff.tap'))
+const m=new Spectrum(fs.readFileSync(gameTape))
 for(let i=0;i<50;i++)m.frame()
 const cpu=m.cpu,r=cpu.regs
 r.iff1=r.iff2=r.halted=0

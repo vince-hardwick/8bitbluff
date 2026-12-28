@@ -2,10 +2,10 @@ import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {Spectrum} from './src/machine.js'
 import {rankTiles} from './tools/tiles.js'
-import {checkedFlop,controls,raster,replayDeal} from './tools/spectrum-test.mjs'
+import {gameTape,checkedFlop,controls,raster,replayDeal} from './tools/spectrum-test.mjs'
 import {best,groups} from './tools/kev.js'
 
-const tape=readFileSync('dist/8BitBluff.tap')
+const tape=readFileSync(gameTape)
 const s=JSON.parse(readFileSync('tools/symbols.json'))
 let m=new Spectrum(tape)
 const read=a=>m.readMemory(a)

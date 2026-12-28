@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {controls,replayDeal,stageMatchPoint,stageRiverCall,parseCards,awards,comeback} from './tools/spectrum-test.mjs'
+import {gameTape,controls,replayDeal,stageMatchPoint,stageRiverCall,parseCards,awards,comeback} from './tools/spectrum-test.mjs'
 
-const tape=readFileSync('dist/8BitBluff.tap')
+const tape=readFileSync(gameTape)
 let m=new Spectrum(tape)
 const {hit,until,label}=controls(()=>m)
 const resumeTitle=56,summary=57

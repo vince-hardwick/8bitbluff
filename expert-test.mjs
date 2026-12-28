@@ -1,11 +1,11 @@
-import {playerFields,saveOffsets} from './tools/spectrum-test.mjs'
+import {gameTape,playerFields,saveOffsets} from './tools/spectrum-test.mjs'
 // Native regression tests. No strategy or reference model is bundled
 // into the web host. Drive the same code and bank switching as the TAP.
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import fs from 'node:fs'
 import {Spectrum,FRAME} from './src/machine.js'
-const tape=fs.readFileSync('dist/8BitBluff.tap')
+const tape=fs.readFileSync(gameTape)
 const s=JSON.parse(fs.readFileSync('tools/symbols.json'))
 const m=new Spectrum(tape),r=m.cpu.regs
 for(let i=0;i<65;i++)m.frame()

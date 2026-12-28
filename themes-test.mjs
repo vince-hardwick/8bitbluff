@@ -1,9 +1,9 @@
-import {saveOffsets,checkTrim} from './tools/spectrum-test.mjs'
+import {gameTape,saveOffsets,checkTrim} from './tools/spectrum-test.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Spectrum} from './src/machine.js'
 
-const tape=readFileSync('dist/8BitBluff.tap')
+const tape=readFileSync(gameTape)
 const symbols=JSON.parse(readFileSync('tools/symbols.json'))
 const FELT=saveOffsets.theme
 function boot(save){

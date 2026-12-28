@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {saveOffsets,controls,replayDeal} from './tools/spectrum-test.mjs'
+import {gameTape,saveOffsets,controls,replayDeal} from './tools/spectrum-test.mjs'
 
-const tape=readFileSync('dist/8BitBluff.tap')
+const tape=readFileSync(gameTape)
 const symbols=JSON.parse(readFileSync('tools/symbols.json'))
 const setting=saveOffsets.timer
 let m

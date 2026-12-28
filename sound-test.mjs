@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {saveOffsets,controls,lastRound,parseCards,replayDeal,stageRiverCall} from './tools/spectrum-test.mjs'
+import {gameTape,saveOffsets,controls,lastRound,parseCards,replayDeal,stageRiverCall} from './tools/spectrum-test.mjs'
 
-const tape=fs.readFileSync('dist/8BitBluff.tap')
+const tape=fs.readFileSync(gameTape)
 const symbols=JSON.parse(fs.readFileSync('tools/symbols.json'))
 let m=new Spectrum(tape)
 const {hit,until}=controls(()=>m)

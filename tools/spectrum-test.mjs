@@ -5,6 +5,8 @@ import {faces} from './tiles.js'
 import {best} from './kev.js'
 import {createHash} from 'node:crypto'
 
+export const gameTape='dist/8BitBluff.tap'
+
 // Approved gold chip crop B from Issue #1, independent of the artwork file.
 export function checkTrim(screen){
  assert.equal(screenHash(screen,136,8),'ed09de6dad069b0220b84632f0853c48c2f82f9942ebbb8289ee1607398fcc7d')

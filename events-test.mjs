@@ -4,10 +4,10 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {Spectrum} from './src/machine.js'
 import {best} from './tools/kev.js'
-import {saveOffsets,awards,allEvents,comeback,winChipAndChair,presentation,checkTrophy,raster,controls} from './tools/spectrum-test.mjs'
+import {gameTape,saveOffsets,awards,allEvents,comeback,winChipAndChair,presentation,checkTrophy,raster,controls} from './tools/spectrum-test.mjs'
 
 const s=JSON.parse(fs.readFileSync('tools/symbols.json'))
-const tape=fs.readFileSync('dist/8BitBluff.tap')
+const tape=fs.readFileSync(gameTape)
 const cards=str=>str.split(' ').map(([a,b])=>'23456789TJQKA'.indexOf(a)+13*'shcd'.indexOf(b))
 let m
 const read=a=>m.readMemory(a)

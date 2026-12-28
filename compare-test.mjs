@@ -5,11 +5,10 @@ import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {Spectrum,FRAME} from './src/machine.js'
 import {best} from './tools/kev.js'
-import {lastRound,parseCards,presentation,raster,replayDeal,stageRiverCall,stageMatchPoint,saveOffsets} from './tools/spectrum-test.mjs'
-const release=ref=>path=>execFileSync('git',['show',ref+':'+(path===tap?'dist/HeadsUpHoldEm128K.tap':path)])
+import {gameTape,lastRound,parseCards,presentation,raster,replayDeal,stageRiverCall,stageMatchPoint,saveOffsets} from './tools/spectrum-test.mjs'
+const release=ref=>path=>execFileSync('git',['show',ref+':'+(path===gameTape?'dist/HeadsUpHoldEm128K.tap':path)])
 const prior=release('v16')
 const current=path=>fs.readFileSync(path)
-const tap='dist/8BitBluff.tap'
 const v32=release('v32')
 const v33=release('v33')
 const v34=release('v34')
@@ -50,7 +49,7 @@ function playerData(a){
  return Uint8Array.of(0xab,0x33,...a.slice(2,20),a[21],a[428],...a.slice(22,99),
   ...a.slice(332,340),...a.slice(364,380),a[429],...a.slice(430,440),...a.slice(470,474),a[486],0x36,0xa1)
 }
-function boot(read,profile,bytes=read(tap)){
+function boot(read,profile,bytes=read(gameTape)){
  const latest=single(read)
  const Machine=modern(read)?Comparison:latest?PersonalSpectrum:EarlierSpectrum
  const m=new Machine(bytes),r=m.cpu.regs
@@ -257,8 +256,11 @@ for(let i=0;i<10368;i++){
  for(let j=0;j<6;j++)if(players[0].ay[8+(j>>1)])assert.equal(players[0].ay[j],players[1].ay[j])
 }
 console.log('v30 profile and 10,368 frames of the original playlist match')
+// v36 and v37 share all 179 bytes, including the 38-byte Saved game.
+// Only reduce to shared personal fields when comparing older tapes.
+const comparisonSave=(read,m)=>modern(read)?m.saved.slice():playerData(m.saved)
 const releases=[v27,v29,v30,v31,v32,v33,v34,v36,current].map(read=>{
- const bytes=read(tap),s=JSON.parse(read('tools/symbols.json'))
+ const bytes=read(gameTape),s=JSON.parse(read('tools/symbols.json'))
  return (deal,key,theme,stacks)=>{
   const {m,wait,frames}=boot(read,withAwards,bytes)
   m.saved[single(read)?saveOffsets.theme:428]=theme
@@ -279,7 +281,7 @@ const releases=[v27,v29,v30,v31,v32,v33,v34,v36,current].map(read=>{
   }
   wait(key,9)
   const chips=[0,2].map(n=>memory(s.stack+n)+256*memory(s.stack+n+1))
-  return {opening,ticks:frames.at(-1),images,chips,profile:playerData(m.saved)}
+  return {opening,ticks:frames.at(-1),images,chips,profile:comparisonSave(read,m)}
  }
 })
 for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
@@ -299,6 +301,8 @@ for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
  const deal=parseCards(hand)
  const [result27,result29,result30,result31,result32,result33,result34,result36,now]=releases.map(play=>play(deal,key,theme,stacks))
  assert.deepEqual(now,result36,name+' v36 deal, payout, pictures, timing and player data')
+ assert.equal(now.profile.length,179)
+ now.profile=playerData(now.profile)
  assert.deepEqual(now,result34,name+' v34 deal, payout, pictures, timing and player data')
  assert.deepEqual(now,result33,name+' v33 deal, payout, pictures, timing and player data')
  assert.deepEqual(now,result32,name+' v32 deal, payout, pictures, timing and player data')
@@ -322,7 +326,7 @@ for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
 const v28=release('v28')
 const priorProfile=boot(v28,withAwards).m.saved.slice()
 const finals=[v28,v29,v30,v31,v32,v33,v34,v36,current].map(read=>{
- const bytes=read(tap),symbols=JSON.parse(read('tools/symbols.json'))
+ const bytes=read(gameTape),symbols=JSON.parse(read('tools/symbols.json'))
  return (id,win,results)=>{
   const profile=priorProfile.slice()
   if(results){
@@ -332,7 +336,7 @@ const finals=[v28,v29,v30,v31,v32,v33,v34,v36,current].map(read=>{
    profile.set(boot(v28,profile).m.saved.slice(470,474),470)
   }
   const {m,wait,frames}=boot(read,profile,bytes)
-  const restored=playerData(m.saved)
+  const restored=comparisonSave(read,m)
   wait('G',21);wait(id,results?43:22)
   replayDeal(m,lastRound.seed)
   wait('\r',id==='6'?26:33)
@@ -340,7 +344,7 @@ const finals=[v28,v29,v30,v31,v32,v33,v34,v36,current].map(read=>{
   wait('C',results?48:30)
   const paid=m.screen.slice()
   const images=presentation(m,()=>wait(' ',results?46:id==='1'&&win?25:24))
-  return {restored,paid,save:playerData(m.saved),result:m.screen.slice(),images,ticks:frames.at(-1)}
+  return {restored,paid,save:comparisonSave(read,m),result:m.screen.slice(),images,ticks:frames.at(-1)}
  }
 })
 for(const [name,id,win,celebrates,results] of [
@@ -358,6 +362,9 @@ for(const [name,id,win,celebrates,results] of [
  assert(saved>=0&&saved<=1)
  now.ticks+=saved
  assert.deepEqual(now,result36,name+' v36 presentation and result')
+ assert.equal(now.save.length,179)
+ now.save=playerData(now.save)
+ now.restored=playerData(now.restored)
  if(name==='round one'){
   // T now leaves the run at the title without forfeiting the next round.
   const pos=raster(96,176)

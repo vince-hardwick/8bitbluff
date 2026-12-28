@@ -1,11 +1,11 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {Spectrum,display} from './src/machine.js'
-import {controls,guardDisplay,saveOffsets} from './tools/spectrum-test.mjs'
+import {gameTape,controls,guardDisplay,saveOffsets} from './tools/spectrum-test.mjs'
 import {faces as fonts,rankTiles} from './tools/tiles.js'
 import {best,five,subsets} from './tools/kev.js'
 
-const tape=fs.readFileSync('dist/8BitBluff.tap')
+const tape=fs.readFileSync(gameTape)
 const symbols=JSON.parse(fs.readFileSync('tools/symbols.json','utf8'))
 const {score,street,board,h,compare,trial,stack,pot,handDone,deck,tries,successful,split,simStart,sample}=symbols
 const m=new Spectrum(tape),cpu=m.cpu,r=cpu.regs

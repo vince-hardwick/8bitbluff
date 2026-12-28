@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {saveOffsets,controls,stageMatchPoint,lastRound,replayDeal} from './tools/spectrum-test.mjs'
+import {gameTape,saveOffsets,controls,stageMatchPoint,lastRound,replayDeal} from './tools/spectrum-test.mjs'
 
-const tape=fs.readFileSync('dist/8BitBluff.tap')
+const tape=fs.readFileSync(gameTape)
 let m
 const {until,hit,label}=controls(()=>m)
 function boot(save){

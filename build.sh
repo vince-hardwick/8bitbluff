@@ -5,6 +5,7 @@ node tools/preflop.mjs
 node tools/check-preflop.mjs
 node tools/ranges.mjs
 node tools/turn.mjs >build/turn.h
+node tools/header.mjs >build/brand.h
 node tools/cabinet.mjs
 node tools/trophy.mjs >build/trophy.h
 pasmo native/rank.asm build/rank.bin build/rank.sym

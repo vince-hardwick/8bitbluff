@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {checkTrim,controls,guardDisplay,raster,screenHash} from './tools/spectrum-test.mjs'
+import {gameTape,checkTrim,controls,guardDisplay,raster,screenHash} from './tools/spectrum-test.mjs'
 import {faces} from './tools/tiles.js'
 
-const tape=fs.readFileSync('dist/8BitBluff.tap')
+const tape=fs.readFileSync(gameTape)
 let m=new Spectrum(tape)
 const {label,until,hit}=controls(()=>m)
 const width=text=>[...text].reduce((w,c)=>w+faces[0][(c.charCodeAt(0)-32)*8],0)

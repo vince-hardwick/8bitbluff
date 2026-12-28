@@ -3,9 +3,9 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {checkTrim,controls,screenHash,playerFields,saveOffsets} from './tools/spectrum-test.mjs'
+import {gameTape,checkTrim,controls,screenHash,playerFields,saveOffsets} from './tools/spectrum-test.mjs'
 import {best} from './tools/kev.js'
-const m=new Spectrum(fs.readFileSync('dist/8BitBluff.tap'))
+const m=new Spectrum(fs.readFileSync(gameTape))
 const s=JSON.parse(fs.readFileSync('tools/symbols.json'))
 const r=m.cpu.regs
 function run(n){while(n--)m.frame()}

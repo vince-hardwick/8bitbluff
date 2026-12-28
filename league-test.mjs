@@ -3,11 +3,11 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {playerFields,saveOffsets,controls,stageMatchPoint,awards,allRivals,leagueTitle,presentation,checkTrophy,replayDeal,lastRound} from './tools/spectrum-test.mjs'
+import {gameTape,playerFields,saveOffsets,controls,stageMatchPoint,awards,allRivals,leagueTitle,presentation,checkTrophy,replayDeal,lastRound} from './tools/spectrum-test.mjs'
 import {faces} from './tools/tiles.js'
 import {best} from './tools/kev.js'
 
-const tape=readFileSync('dist/8BitBluff.tap')
+const tape=readFileSync(gameTape)
 const names=['REX','ACE','RUBY','DUKE','PEARL','SPIKE','TESS','IVY','YOU']
 const enter='\r',intro=42,table=43,fixtures=44
 const seasonStart=saveOffsets.season,seasonBytes=10,resultStart=seasonStart+3
