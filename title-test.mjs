@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {controls,raster} from './tools/spectrum-test.mjs'
+import {controls,guardDisplay,raster} from './tools/spectrum-test.mjs'
 import {faces} from './tools/tiles.js'
 
 const tape=fs.readFileSync('dist/HeadsUpHoldEm128K.tap')
@@ -30,12 +30,7 @@ console.log('Loading strip follows CODE and eight bank blocks, then controls app
 
 const still=m.screen.slice()
 const profile=m.saved.slice()
-const write=m.writeMemory.bind(m)
-m.writeMemory=(a,v)=>{
- if((a&16383)<6912&&((a>=16384&&a<32768&&m.ula===5)||(a>=49152&&m.page===m.ula)))
-  assert.fail('writing to the visible title')
- write(a,v)
-}
+guardDisplay(m)
 const step=n=>{while(n--)m.frame()}
 const sweep=[]
 for(let t=0;t<80;t++){
@@ -109,3 +104,13 @@ for(const [time,k,panel] of [[15,'S',5],[32,'L',7],[88,'H',20],[111,'G',21],[132
  until(panel)
 }
 console.log('All six title keys respond immediately, returning restarts the shine')
+
+// Unrelated keys on successive scans must not skip the chip restoration.
+m=new Spectrum(tape)
+until(1);step(96)
+for(const k of 'ABC'){
+ m.key(k,true);step(1);m.key(k,false)
+}
+step(66)
+assert.deepEqual(m.screen,still,'ignored keys left a chip glint visible')
+console.log('Interrupted chip restoration passed')

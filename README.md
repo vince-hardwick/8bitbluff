@@ -331,15 +331,15 @@ The tape builder measures free space in bytes. It excludes the stack, display bu
 | Bank 0 | 3,585 | 3,585 |
 | Bank 3 | 1,165 | 1,165 |
 | Bank 4 | 2,526 | 2,526 |
-| Fixed program | 168 | 123 |
+| Fixed program | 168 | 102 |
 | Opponents, match code and effects | 543 | 543 |
 | Events | 41 | 41 |
 | Setup and showdown | 53 | 53 |
 | Space beside banked tables and pictures | 1,371 | 1,046 |
 | Smaller gaps and reserved format padding | 337 | 299 |
-| **Total spare** | **9,789** | **9,381** |
+| **Total spare** | **9,789** | **9,360** |
 
-Of the 9,381 spare bytes, 9,082 are in the first eight rows. Bank 0 has 133 bytes before the drawing resources and 3,452 after them. The Z80 can map one bank into the upper 16 KiB at a time. The saved profile area has 25 bytes free.
+Of the 9,360 spare bytes, 9,061 are in the first eight rows. Bank 0 has 133 bytes before the drawing resources and 3,452 after them. The Z80 can map one bank into the upper 16 KiB at a time. The saved profile area has 25 bytes free.
 
 The rainbow now follows the text renderer. Banks 0, 3 and 4 stop copying there, leaving the chip tiles, small cup and card backs in bank 6. This saves 412 bytes in each bank and can bring up the first trophy picture one frame sooner.
 

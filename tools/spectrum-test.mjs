@@ -79,6 +79,17 @@ export function replayDeal(m,seed){
 
 export const raster=(x,y)=>((y&192)<<5)|((y&7)<<8)|((y&56)<<2)|(x>>3)
 
+// Guard the active display while the Spectrum draws on the hidden page.
+export function guardDisplay(m){
+ const write=m.writeMemory.bind(m)
+ m.writeMemory=(a,v)=>{
+  const visible=a>=0x4000&&a<0x8000&&m.ula===5||a>=0xc000&&m.page===m.ula
+  if(visible&&(a&16383)<6912)assert.fail('Visible bitmap/attribute write at '+a.toString(16))
+  write(a,v)
+ }
+ return ()=>{m.writeMemory=write}
+}
+
 // Capture complete pictures as they become visible, including the
 // frames spent drawing the next one behind the displayed screen.
 export function presentation(m,advance){

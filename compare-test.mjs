@@ -255,21 +255,21 @@ for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
  ['royal flush','Ac 2d 9c 6d Tc Jc Qc Kc 3s',5,4,'C',[0,0]]
 ]){
  const deal=parseCards(hand)
- const [old,previous,last,baseline,now]=releases.map(play=>play(deal,key,theme,stacks))
- assert.deepEqual(now,baseline,name+' v31 deal, payout, pictures, timing and profile')
- assert.deepEqual(now,last,name+' v30 deal, payout, pictures, timing and profile')
- assert.deepEqual(now,previous,name+' v29 deal, payout, pictures, timing and profile')
- const added=now.ticks-old.ticks
- console.log(name,'frames v27 and current',old.ticks,now.ticks,'added',added)
- assert.deepEqual(now.chips,old.chips,name)
- assert.deepEqual(now.profile,old.profile,name)
- assert.equal(now.images.length,old.images.length+extra,name)
+ const [result27,result29,result30,result31,now]=releases.map(play=>play(deal,key,theme,stacks))
+ assert.deepEqual(now,result31,name+' v31 deal, payout, pictures, timing and profile')
+ assert.deepEqual(now,result30,name+' v30 deal, payout, pictures, timing and profile')
+ assert.deepEqual(now,result29,name+' v29 deal, payout, pictures, timing and profile')
+ const added=now.ticks-result27.ticks
+ console.log(name,'frames v27 and current',result27.ticks,now.ticks,'added',added)
+ assert.deepEqual(now.chips,result27.chips,name)
+ assert.deepEqual(now.profile,result27.profile,name)
+ assert.equal(now.images.length,result27.images.length+extra,name)
  if(extra){
   assert(added>=40&&added<=80,name)
   // The last nine swaps show the pot, seven chip positions and the prompt.
-  now.images.splice(old.images.length-9,extra)
+  now.images.splice(result27.images.length-9,extra)
  }else assert.equal(added,0,name)
- for(const [i,image] of old.images.entries())assert(image.every((b,j)=>now.images[i][j]===b),name+' frame '+i)
+ for(const [i,image] of result27.images.entries())assert(image.every((b,j)=>now.images[i][j]===b),name+' frame '+i)
 }
 // Start from the same v28 profile. The winning hand, saved result and
 // picture after the presentation must match the original tape exactly.
@@ -300,9 +300,9 @@ for(const [name,id,win,celebrates,results] of [
  ['shared title','9',false,true,lastRound.shared],
  ['CPU title','9',true,false,lastRound.cpuOnly]
 ]){
- const [old,previous,last,baseline,now]=finals.map(play=>play(id,win,results))
- assert.deepEqual(now,baseline,name+' v31 presentation and result')
- for(const before of [previous,last]){
+ const [result28,result29,result30,result31,now]=finals.map(play=>play(id,win,results))
+ assert.deepEqual(now,result31,name+' v31 presentation and result')
+ for(const before of [result29,result30]){
   // The shorter first copy can reveal the cup one frame earlier.
   // Every picture and all intervals from that point must still match.
   const gain=before.ticks-now.ticks
@@ -310,11 +310,11 @@ for(const [name,id,win,celebrates,results] of [
   assert(gain===0||celebrates&&gain===1,name)
   assert.deepEqual({...now,ticks:now.ticks+gain,images:now.images.map(({ticks,screen})=>({ticks:ticks+gain,screen}))},before,name)
  }
- for(const key of ['restored','paid','save','result'])assert.deepEqual(now[key],old[key],name+' '+key)
- assert.equal(old.images.length,0)
+ for(const key of ['restored','paid','save','result'])assert.deepEqual(now[key],result28[key],name+' '+key)
+ assert.equal(result28.images.length,0)
  assert.equal(now.images.length>0,celebrates,name)
- console.log(name,'frames v28 and current',old.ticks,now.ticks)
- if(!celebrates)assert.equal(now.ticks,old.ticks,name)
+ console.log(name,'frames v28 and current',result28.ticks,now.ticks)
+ if(!celebrates)assert.equal(now.ticks,result28.ticks,name)
 }
 function run(read,benchmark=false){
  const s=JSON.parse(read('tools/symbols.json'))

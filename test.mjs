@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {Spectrum,display} from './src/machine.js'
+import {controls,guardDisplay} from './tools/spectrum-test.mjs'
 import {faces as fonts,rankTiles} from './tools/tiles.js'
 import {best,five,subsets} from './tools/kev.js'
 
@@ -26,8 +27,7 @@ for(const i of [0,2,4]){
 const collection=m.banks[3]
 collection.fill(0xa5)
 const loading=m.screen.slice()
-for(let i=0;i<50&&byte(0x5b13)!==1;i++)m.frame()
-assert.equal(byte(0x5b13),1)
+controls(()=>m).until(1,50)
 const original=m.screen.slice()
 assert.notDeepEqual(original,loading)
 assert.equal(m.block,m.tape.length)
@@ -49,13 +49,7 @@ assert.equal(pixels[3],255)
 assert(pixels.some((x,i)=>x>0&&i%4!==3))
 console.log('Tape checksums, paging, IM2 and loading screen passed')
 let countFlips=0
-const mmWrite=m.writeMemory.bind(m),io=m.writePort.bind(m)
-m.writeMemory=(addr,value)=>{
- if((addr&16383)<6912&&(addr>=16384&&addr<32768&&m.ula===5||addr>=49152&&m.page===m.ula)){
-  throw Error('Visible bitmap/attribute write at '+addr.toString(16))
- }
- mmWrite(addr,value)
-}
+const stopGuard=guardDisplay(m),io=m.writePort.bind(m)
 m.writePort=(port,v)=>{
  const prev=m.ula
  io(port,v)
@@ -133,7 +127,7 @@ for(let i=0;i<6;i++){
 console.log('Six additional hands passed, including maximum raises and chip conservation')
 assert(countFlips>100)
 console.log(countFlips+' screen changes before the active picture and no writes to visible cells')
-m.writeMemory=mmWrite;m.writePort=io
+stopGuard();m.writePort=io
 // Direct calls are confined to the test process. The browser never calls
 // these functions or reads symbols. Use the normal SDCC register ABI.
 function call(pc,a=0){

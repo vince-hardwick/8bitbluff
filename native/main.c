@@ -1252,7 +1252,8 @@ static void titleMenu(void){
   page(7);
   while(!key){
    send(0xfb00,phase);
-   if(++phase==200)phase=0;
+   // A key can interrupt the screen copy. Retry that step if ignored.
+   if(!key&&++phase==200)phase=0;
   }
   page(6);
   k=get(TITLE);
