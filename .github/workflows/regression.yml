@@ -3,14 +3,16 @@ name: Regression
 on:
   push:
     branches: ['**']
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   regression:
+    name: ${{ github.event_name == 'workflow_dispatch' && 'Extended regression' || 'Standard regression' }}
     runs-on: ubuntu-24.04
-    container: node:22-trixie
+    container: node:22-trixie@sha256:797b650165d4bcb42a5b09cf1322cd75269a46d9aa4c7dcfae4442f30b0380ea
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -27,7 +29,7 @@ jobs:
       - name: Install the Spectrum toolchain
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends pasmo sdcc sdcc-libraries
+          apt-get install -y --no-install-recommends 'pasmo=0.5.3-*' 'sdcc=4.5.0+dfsg-*' sdcc-libraries
           dpkg-query -W pasmo sdcc sdcc-libraries
           node --version
 
@@ -39,7 +41,7 @@ jobs:
       - name: Build the browser emulator
         run: npm run build
 
-      - name: Run the game tests
+      - name: Run the game tests without a Spectrum ROM
         run: npm test
 
       - name: Check generated files against the commit
@@ -50,4 +52,14 @@ jobs:
           sha256sum dist/HeadsUpHoldEm128K.tap
 
       - name: Compare against earlier releases
+        if: github.event_name == 'push'
         run: npm run test:compare
+
+      # --openings includes the standard comparison.
+      - name: Compare releases and benchmark all starting hands
+        if: github.event_name == 'workflow_dispatch'
+        run: npm run test:compare -- --openings
+
+      - name: Check every five-card hand and six- and seven-card rank patterns
+        if: github.event_name == 'workflow_dispatch'
+        run: npm run test:exhaustive

@@ -473,6 +473,18 @@ The tape builder finds matching eight-step bars in `native/songs.asm` and stores
 
 ## Build and test
 
+### Release checks
+
+Every branch push starts [Regression](https://github.com/vince-hardwick/heads-up-hold-em-128k/actions/workflows/regression.yml). GitHub rebuilds the game on Linux, checks the 8 KiB RAM reserve, runs the game tests and compares earlier releases. The rebuilt TAP, test symbols, browser emulator and licence file must match the commit. Open the failed step in the run log to see what changed.
+
+1. Complete local testing and both independent reviews. Push the candidate commit to `main` without a version tag.
+2. In **Actions → Regression**, choose **Run workflow** on `main`. This extended run includes the standard checks, every five-card hand, six- and seven-card rank patterns and the opening strategy comparisons.
+3. Before tagging or publishing, verify that **Standard regression** and **Extended regression** both passed for the exact commit you intend to release. Check the TAP checksum in **Check generated files against the commit** against the file you will distribute. If the candidate changes, repeat the checks on the new commit.
+
+The workflow has read-only access. Tagging and publication remain manual. Keep the ROM cassette tests, independent 128K Tape Loader check and local browser checks in the release process. Verify the live game after publication.
+
+### Local build
+
 Use Node.js 22 or later and `npm ci`. On Windows, use WSL or another POSIX shell for the native build. Use `npm start` to play locally from the checked-in files without installing any dependencies. The checked-in tape can be played without a compiler. Rebuilding the native binary also requires Pasmo 0.5.3, SDCC 4.5.0 and makebin on PATH.
 
 ```sh
