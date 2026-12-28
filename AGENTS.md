@@ -2,6 +2,12 @@
 
 End every turn by stating your recommended next action.
 
+## Local project notes
+
+Keep local working notes, draft handoffs and private review evidence in `private/` at the repository root. Git ignores this folder. Never force-add its contents or include them in a release or Site upload. Keep credentials in a password manager.
+
+Before committing or publishing, check the [public checkout guidance](docs/development.md#public-checkout) and review the files being shared.
+
 ## Releases
 
 Before tagging a game version or publishing it, follow the [release checks](docs/development.md#release-checks).
