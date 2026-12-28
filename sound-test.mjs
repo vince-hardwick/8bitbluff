@@ -11,10 +11,11 @@ until(1)
 
 // Observe channel C at 50 Hz alongside the visible screen changes.
 function hear(play){
- const frames=[],flips=[],frame=m.frame,io=m.writePort
+ const frames=[],flips=[],rhythm=[],frame=m.frame,io=m.writePort
  m.frame=()=>{
   frame.call(m)
   const a=m.ay
+  rhythm.push([a[0],a[1],a[2],a[3],a[8],a[9]])
   frames.push(a[10]&&!(a[7]&4)?a[4]+256*a[5]:0)
  }
  m.writePort=(p,v)=>{
@@ -23,7 +24,7 @@ function hear(play){
   if(before!==m.ula&&m.ula===5)flips.push(frames.length)
  }
  try{play()}finally{m.frame=frame;m.writePort=io}
- return {frames,flips}
+ return {frames,flips,rhythm}
 }
 function deal(){
  replayDeal(m,[1,2,3,4])
@@ -133,15 +134,7 @@ function mix(effects){
  hit('S',5);hit(effects?'Z':'W',5);hit('Q',5)
  hit('G',21);hit('6',22);hit('\r',26)
  settle(royal,[0,0],30)
- const rhythm=[],frame=m.frame
- m.frame=()=>{
-  frame.call(m)
-  const a=m.ay
-  rhythm.push([a[0],a[1],a[2],a[3],a[8],a[9]])
- }
- const {frames}=hear(()=>hit(' ',24))
- m.frame=frame
- return {frames,rhythm}
+ return hear(()=>hit(' ',24))
 }
 const on=mix(true),off=mix(false)
 assert(on.rhythm.some(notes=>notes[4]&&notes[5]))

@@ -6,8 +6,8 @@ import assert from 'node:assert/strict'
 import {Spectrum,FRAME} from './src/machine.js'
 import {best} from './tools/kev.js'
 import {lastRound,parseCards,presentation,raster,replayDeal,stageRiverCall,stageMatchPoint,winChipAndChair} from './tools/spectrum-test.mjs'
-const baseline='v16'
-const prior=path=>execFileSync('git',['show',baseline+':'+path])
+const release=ref=>path=>execFileSync('git',['show',ref+':'+path])
+const prior=release('v16')
 const current=path=>fs.readFileSync(path)
 const tap='dist/HeadsUpHoldEm128K.tap'
 function boot(read,profile){
@@ -62,7 +62,7 @@ assert.equal(save[12],2)
 assert.equal(save[22+7],1)
 assert.deepEqual(boot(current,save).m.saved,save)
 console.log('v16 setup and completed hand survived reload in all 512 profile bytes')
-const v24=path=>execFileSync('git',['show','v24:'+path])
+const v24=release('v24')
 const timed=boot(v24)
 for(const [key,mode] of [['S',5],['D',5],['5',5],['\r',2],['F',9]])timed.wait(key,mode)
 const previous=timed.m.saved.slice()
@@ -82,7 +82,7 @@ console.log('v24 title with corrected heart, Setup and table preview match. Open
 
 // Build a genuine old save. Set up only the final river call, leaving
 // the v25 tape to pay out, update the profile and settle the fixtures.
-const v25=path=>execFileSync('git',['show','v25:'+path])
+const v25=release('v25')
 const legacy=boot(v25),oldSymbols=JSON.parse(v25('tools/symbols.json'))
 function winOnRiver(mode){
  stageMatchPoint(legacy.m,oldSymbols,true)
@@ -113,7 +113,7 @@ assert.deepEqual([...restored.slice(470,474)],[7,23,1,4])
 console.log('v25 Chip and a Chair win also proves a comeback')
 
 // Win a real match on the previous tape, then browse every shelf.
-const v26=path=>execFileSync('git',['show','v26:'+path])
+const v26=release('v26')
 const previousGame=boot(v26)
 const expectedTitle=correctedTitle(previousGame.m.screen)
 assert.deepEqual(upgraded.m.tape[3].subarray(1,-1),Buffer.from(expectedTitle))
@@ -162,8 +162,8 @@ console.log('All 512 bytes of the v26 save survived cabinet browsing')
 
 // Replay the final decision on both tapes. Only the new frames just
 // before payout may differ, including on a hand that ends the match.
-const v27=path=>execFileSync('git',['show','v27:'+path])
-const v29=path=>execFileSync('git',['show','v29:'+path])
+const v27=release('v27')
+const v29=release('v29')
 const releases=[v27,v29,current].map(read=>{
  const bytes=read(tap),s=JSON.parse(read('tools/symbols.json'))
  return (deal,key,theme,stacks)=>{
@@ -220,7 +220,7 @@ for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
 }
 // Start from the same v28 profile. The winning hand, saved result and
 // picture after the presentation must match the original tape exactly.
-const v28=path=>execFileSync('git',['show','v28:'+path])
+const v28=release('v28')
 const priorProfile=boot(v28,withAwards).m.saved.slice()
 const finals=[v28,v29,current].map(read=>{
  const bytes=read(tap),symbols=JSON.parse(read('tools/symbols.json'))
@@ -376,7 +376,7 @@ for(const [key,a] of Object.entries(now.times)){
  assert(a.every((n,i)=>n<=b[i]),key+' slowdown')
 }
 if(process.argv[2]==='--openings'){
- const v20=run(path=>execFileSync('git',['show','v20:'+path]),true)
+ const v20=run(release('v20'),true)
  const v21=run(current,true)
  console.log('v20',v20,'v21',v21)
  for(const x of v21){
