@@ -13,6 +13,7 @@ function attempt(change={}){
   if(cmd==='api'){
    const path=args[0]
    if(path.endsWith('/branches/main'))return JSON.stringify({commit:{sha:change.main??sha}})
+   if(path.endsWith('/commits/refs/tags/'+version))return JSON.stringify({sha:change.tagCommit??sha})
    const event=new URL('https://github.com/'+path).searchParams.get('event')
    assert(['push','workflow_dispatch'].includes(event))
    const run={id:event==='push'?21:22,head_sha:sha,head_branch:'main',event,conclusion:'success',...change[event]}
@@ -39,6 +40,7 @@ for(const event of ['push','workflow_dispatch']){
  assert.throws(()=>attempt({missing:event}),/regression/)
 }
 assert.throws(()=>attempt({main:'b'.repeat(40)}),/main/)
+assert.throws(()=>attempt({tagCommit:'b'.repeat(40)}),/Tag moved/)
 for(const tag of ['v99999','v1-rc','main'])assert.throws(()=>attempt({tag}),/version/)
 for(const tamper of files)assert.throws(()=>attempt({tamper}),/differs/)
 attempt()

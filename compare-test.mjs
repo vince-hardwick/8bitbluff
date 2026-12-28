@@ -272,7 +272,13 @@ console.log('v30 profile and 10,368 frames of the original playlist match')
 // v36 onwards share all 179 bytes, including the 38-byte Saved game.
 // Only reduce to shared personal fields when comparing older tapes.
 const comparisonSave=(read,m)=>modern(read)?m.saved.slice():playerData(m.saved)
-const releases=[v27,v29,v30,v31,v32,v33,v34,v36,v37,current].map(read=>{
+// The two comparisons start with different tapes but share the later releases.
+const sharedReleases={result29:v29,result30:v30,result31:v31,result32:v32,result33:v33,result34:v34,result36:v36,result37:v37,now:current}
+function comparisonPlayers(first,prepare){
+ const players=Object.entries({...first,...sharedReleases}).map(([name,read])=>[name,prepare(read)])
+ return (...args)=>Object.fromEntries(players.map(([name,play])=>[name,play(...args)]))
+}
+const releases=comparisonPlayers({result27:v27},read=>{
  const bytes=read(gameTape),s=JSON.parse(read('tools/symbols.json'))
  return (deal,key,theme,stacks)=>{
   const {m,wait,frames}=boot(read,withAwards,bytes)
@@ -312,7 +318,7 @@ for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
  ['royal flush','Ac 2d 9c 6d Tc Jc Qc Kc 3s',5,4,'C',[0,0]]
 ]){
  const deal=parseCards(hand)
- const [result27,result29,result30,result31,result32,result33,result34,result36,result37,now]=releases.map(play=>play(deal,key,theme,stacks))
+ const {result27,result29,result30,result31,result32,result33,result34,result36,result37,now}=releases(deal,key,theme,stacks)
  assert.deepEqual(now,result37,name+' v37 deal, payout, pictures, timing and player data')
  assert.deepEqual(now,result36,name+' v36 deal, payout, pictures, timing and player data')
  assert.equal(now.profile.length,179)
@@ -339,7 +345,7 @@ for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
 // picture after the presentation must match the original tape exactly.
 const v28=release('v28')
 const priorProfile=boot(v28,withAwards).m.saved.slice()
-const finals=[v28,v29,v30,v31,v32,v33,v34,v36,v37,current].map(read=>{
+const finals=comparisonPlayers({result28:v28},read=>{
  const bytes=read(gameTape),symbols=JSON.parse(read('tools/symbols.json'))
  return (id,win,results)=>{
   const profile=priorProfile.slice()
@@ -368,7 +374,7 @@ for(const [name,id,win,celebrates,results] of [
  ['shared title','9',false,true,lastRound.shared],
  ['CPU title','9',true,false,lastRound.cpuOnly]
 ]){
- const [result28,result29,result30,result31,result32,result33,result34,result36,result37,now]=finals.map(play=>play(id,win,results))
+ const {result28,result29,result30,result31,result32,result33,result34,result36,result37,now}=finals(id,win,results)
  assert.deepEqual(now,result37,name+' v37 presentation and result')
  // A pre-rendered heading can expose the final menu one frame sooner.
  // Compare all animation timestamps and the complete result separately.
