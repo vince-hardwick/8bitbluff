@@ -47,13 +47,14 @@ assert(new Set(swishes.map(String)).size>=2,'vary the swishes')
 assert.notDeepEqual(flight(0,7),flight(7,7),'vary the chip clinks')
 assert(flight(0,7).some((n,i,notes)=>i&&Math.abs(n-notes[i-1])>20),'distinct chip strikes')
 
+const frequencyHz=period=>1773400/(16*period)
 // Listen to channel C during the first 140 ms of each chip movement.
 function checkChips(play,flip){
  const start=play.flips.at(flip)
  const tones=play.frames.slice(start,start+7)
  const levels=play.levels.slice(start,start+7)
  assert.equal(tones.length,7)
- assert(tones.every(period=>period&&1773400/(16*period)<950),'chip pitches below 950 Hz')
+ assert(tones.every(period=>period&&frequencyHz(period)<950),'chip pitches below 950 Hz')
  assert(Math.max(...levels)<=10,'quiet chip impacts')
  const second=levels.findIndex((v,i)=>i>0&&v>levels[i-1])
  assert(second>0&&levels[second]<levels[0]&&levels.at(-1)<=2,'softer second tap and quick fade')
@@ -131,7 +132,7 @@ for(const [hand,key] of [[ordinary],['7h 2h 9d 8s Tc Jc Qc Kc Ac'],[royal,'F'],[
  if(hand===ordinary){
   checkChips(paid,-8)
   const win=result(paid).filter(Boolean)
-  assert(win.length&&win.every(period=>1773400/(16*period)<850),'lower ordinary win tone')
+  assert(win.length&&win.every(period=>frequencyHz(period)<850),'lower ordinary win tone')
   assert(Math.max(...paid.levels.slice(paid.flips.at(-1)-1))<=8,'gentle win after payout')
  }
  // At most a call, a payout and the ordinary result sound.
