@@ -15,6 +15,7 @@ On touch devices and narrow tabs, tap the keys below the picture in portrait or 
 | Key | Function |
 | --- | --- |
 | Space | Deal, advance a hand or leave a secondary screen |
+| D on the title | Open Data to save or load your player record |
 | G on the title or setup screen | Open game modes and see your event wins |
 | G at the table or on the event Results screen | Open Match Stats and the chip graph |
 | S during an event | See the current round, resume or quit |
@@ -206,7 +207,30 @@ Press **L** to see your playing record, including hands played and matches won. 
 
 VPIP measures hands where the player voluntarily invested chips before the flop. PFR measures hands where they raised before the flop. Best hand is the strongest five-card hand reached, including a hand later folded. A lower Kev rank is stronger. Bad beats record the largest outright win chance above 50% that was lost, at the all-in decision or before the river for an ordinary showdown. Lucky wins reverse the two seats.
 
-The browser saves one player automatically on this site in this browser. Clearing site data removes the record. The original game tape starts fresh. An emulator snapshot can preserve the whole running game. The single-player edition starts with an empty record and leaves any older four-player browser data untouched.
+## Saving your progress
+
+Press **D** or tap **Data** on the title screen. **Space** returns to the title without dealing. A player data tape holds your name, portrait, settings, playing record, betting tendencies, event wins, achievements, trophies and League progress through the last completed round.
+
+An unfinished match, current event run and chip graph stay in memory only. Returning to the title ends that match or run. An unfinished League fixture can be played again. Use an emulator snapshot if you need the exact position mid-hand.
+
+### Browser
+
+The browser continues to save your v33 or later record automatically on this site in this browser. Clearing site data removes that copy. If automatic saving fails, a warning appears. Export a backup before closing or reloading the tab.
+
+- **1 Export** downloads `HeadsUpHoldEm128K-Data.tap`. Keep this file separately from the game tape. You can rename it and keep several backups.
+- **2 Import** opens a file chooser. Select a player data TAP. The browser reads the file locally. A recording from a physical machine must first be converted to TAP format.
+
+### Spectrum and emulators
+
+Load the game tape first. The game starts with an empty record on a fresh machine.
+
+- **1 Save** asks you to start recording on a separate tape. Press **Enter**, wait for **Stop tape**, then stop the recorder. You can check the recording by loading it to the preview and pressing **N**.
+- **2 Load** asks for the data tape. Position it at the start of your recording, start playback and press **Enter**. Stop playback when the preview appears. In an emulator, turn off automatic game startup before mounting a data tape. If instant loading is enabled, mount the data tape and press **Enter** without starting playback manually.
+- **Space** cancels a recorder prompt. During a transfer, hold **Space** until the game responds. The ROM may finish the opening tone first. Music pauses while the cassette routines run.
+
+### Checking a load
+
+Both versions show the current and incoming names, hands played and match wins side by side. **Y** replaces the whole record, including preferences. **N** or **Space** cancels. Back up your current record first if you want to keep both. A failed read or rejected file leaves your current record intact. Use the game tape for startup and the data tape only from Data.
 
 ### Single-player save format
 
@@ -226,10 +250,11 @@ The browser stores the 141 bytes beginning at 5E00h under `poker128k.player.v1`.
 | 138 | Soundtrack choice |
 | 139–140 | End marker A136h |
 
-**Planned extensions.** The following features are reserved for later releases. They do not occupy extra save space in v33.
+A portable data TAP is 169 bytes. The first block is a standard CODE header named `HOLD DATA` with a declared length of 144 bytes and address 8000h. The second block contains format version 1, the two-byte length 141 and the record above. Each TAP block has a two-byte length, a flag, its payload and a checksum. The loader always reads into temporary storage and never executes the file or uses its address as a destination.
 
-- v34 will wrap this record in a separate Spectrum data tape for manual Save and Load and browser Export and Import. A standard CODE header identifies the file as `HOLD DATA`. The data block carries a one-byte format version, a two-byte record length and the record. Check the block checksums, version, length, markers and field values before asking to replace the current data. Cancellation or an invalid load must leave it intact.
-- v35 will append one optional resumption record after the personal record. It will identify the match, event and round, the active rules, both paid balances, hand number, blinds, dealer, match totals and achievement eligibility. Save at hand boundaries and after a round win so a return starts with the next deal. Restart the graph on resume and ask before replacing an unfinished game. The saved record excludes private cards and the deck.
+The Z80 prepares both payloads in the idle simulation buffer at 5B80h. The browser supplies the TAP framing and checks both blocks before passing them to the game. On the Spectrum the ROM supplies the checksums and cassette signals. The transfer code bypasses the ROM’s return to BASIC on a break so the player can stop a transfer safely. Both routes check the header, version, size, markers, settings and record fields before showing the preview. Only a confirmed load copies the staged record into the live 141 bytes.
+
+**Planned for v35.** The next format will append one optional resumption record after the personal record. It will identify the match, event and round, the active rules, both paid balances, hand number, blinds, dealer, match totals and achievement eligibility. Save at hand boundaries and after a round win so a return starts with the next deal. Restart the graph on resume and ask before replacing an unfinished game. The saved record excludes private cards and the deck.
 
 ## Opponents
 
@@ -278,7 +303,7 @@ Pasmo assembles the bootstrap, keyboard, AY interrupt service, paging, random ge
 | --- | --- |
 | 0 | Starting hand tables at C000h–CC8Ah, Match Stats and celebration code from CC8Bh, drawing resources at DB00h–E263h, match counters in EFE0h–EFFFh and stack history at F000h–FFFFh |
 | 3 | Trophy artwork from C000h, shared drawing resources at DB00h–E263h, achievement checklist, cabinet, trophy presentation and Tracks from E400h |
-| 4 | Outs, Help and records from C000h, shared drawing resources at DB00h–E263h, League and achievement scoring from E400h |
+| 4 | Outs, Help, records and data validation from C000h, shared drawing resources at DB00h–E263h, League and achievement scoring and player data transfers from E400h |
 | 1 | Dealing, match scoring, opponents, likelihood tables, table effects and Expert scratch space and three board grids at FC00h–FFFFh |
 | 2 | Fixed upper program code, playlist, two additional scores and the current unpacked tune, state, card masks, IM 2 vectors and stack |
 | 5 | Standard ULA picture, scratch and saved records, bootstrap and lower program code |
@@ -345,26 +370,26 @@ The season uses ten bytes. One byte each stores the number of completed rounds, 
 
 The presentation shares the cabinet’s fonts and screen switching in bank 3. The last picture stays visible while the game draws the result. At 50 frames per second the ceremony was visible for 101 frames on event wins and 105 on League titles, including this final redraw.
 
-### RAM budget for v33
+### RAM budget for v34
 
 The tape builder measures free space in bytes. It excludes the stack, display buffers, interrupt vectors and holes inside lookup tables.
 
-| Region | v32 | v33 |
+| Region | v33 | v34 |
 | --- | ---: | ---: |
 | Bank 0 | 3,585 | 3,585 |
-| Bank 3 | 1,165 | 1,216 |
-| Bank 4 | 2,526 | 4,599 |
-| Fixed program | 102 | 317 |
-| Opponents, match code and effects | 543 | 717 |
-| Events | 41 | 103 |
-| Setup and showdown | 53 | 227 |
-| Space beside banked tables and pictures | 1,046 | 1,046 |
-| Smaller gaps and reserved format padding | 299 | 646 |
-| **Total spare** | **9,360** | **12,456** |
+| Bank 3 | 1,216 | 1,216 |
+| Bank 4 | 4,599 | 1,715 |
+| Fixed program | 317 | 272 |
+| Opponents, match code and effects | 717 | 717 |
+| Events | 103 | 103 |
+| Setup and showdown | 227 | 227 |
+| Space beside banked tables and pictures | 1,046 | 1,028 |
+| Smaller gaps and reserved format padding | 646 | 646 |
+| **Total spare** | **12,456** | **9,509** |
 
-The single-player change frees 3,096 bytes. Of these, 346 come from reducing the player data from 487 bytes to 141. Most of the rest comes from removing the leaderboard and code for crediting awards from older saves. The area at 5E00h now has 371 bytes free.
+Portable saves use 2,947 bytes. Temporary transfers reuse existing memory, leaving 371 bytes free beside the player record.
 
-The first eight rows account for 11,810 spare bytes. These are separate spaces. For example, bank 0 has 133 bytes before the drawing resources and 3,452 after them. The Z80 can map one bank into the upper 16 KiB at a time.
+The first eight rows account for 8,863 spare bytes. These are separate spaces. For example, bank 0 has 133 bytes before the drawing resources and 3,452 after them. The Z80 can map one bank into the upper 16 KiB at a time.
 
 The rainbow now follows the text renderer. Banks 0, 3 and 4 stop copying there, leaving the chip tiles, small cup and card backs in bank 6. This saves 412 bytes in each bank and can bring up the first trophy picture one frame sooner.
 
@@ -446,13 +471,15 @@ npm test
 
 Serve `dist/` as static files. The emulator, tape, HTML, stylesheet and emulator licences ship together. The web build uses the same tape as a physical Spectrum. For a new release, update the version query in `dist/index.html` and `src/browser.js` together before rebuilding. The test harness uses symbols produced by the tape build and a reference scorer excluded from the web bundle. Tests cover both fonts at all eight horizontal offsets, both orientations of 10, all 7,462 hand values, seven-card comparisons, exact river totals, hidden information, live draw messages in screen RAM, keyboard play, keypad group transitions, payout frames for wins, folds, all-ins and splits, 10,368 frames of music including track changes, mute, resume and effects priority, saved records, bank flips and writes to the displayed ULA page.
 
-`title-test.mjs` checks the loading strip between blocks, the moving highlight, each chip glint, exact restoration, repetition and immediate keyboard response. The comparison suite checks the ready picture, a saved profile, 480 frames of title music and animation, payouts and competition results against v32.
+`title-test.mjs` checks the loading strip between blocks, the moving highlight, each chip glint, exact restoration, repetition and immediate keyboard response. The comparison suite checks the ready picture, a saved profile, 480 frames of title music and animation, payouts and competition results against v33, allowing for the new Data label.
 
 `sound-test.mjs` checks the AY output against the visible card, chip and celebration frames. It covers variations, match and trophy fanfares, exclusions, return visits, muted effects and uninterrupted melody and bass.
 
 `tracks-test.mjs` checks all six loops, the new lead pitches against the written scores, the free-play rotation, previews, cancellation, saved choices, all eight events and League play. It also checks the memory limit on the shared artwork copies.
 
 The theme suite in `themes-test.mjs` loads the tape in the emulator and checks the colour cells on both dividers, card faces, the saved byte, cancellation, a live hand and event play.
+
+`data-test.mjs` checks the Data controls, the standard TAP layout, preview, confirmation, cancellation and rejection of damaged or incompatible files. To exercise the cassette routines too, set `SPECTRUM_ROM` to the path of your local 128K machine’s 16 KiB BASIC ROM (128-1) before running `npm test`. The optional test decodes recorded pulses, plays them back, tests interrupted transfers and loads browser data through the ROM.
 
 `player-test.mjs` checks the default name, renaming, portrait changes, reloading, lifetime totals, access to achievements and trophies, and that a paid hand leaves the spare space after the record alone.
 
@@ -481,7 +508,7 @@ The event and League suites capture the trophy pictures on the emulated display.
 Two optional release checks run against the actual Z80 tape.
 
 - `npm run test:exhaustive` scores all 2,598,960 five-card combinations and 107,068 six- and seven-card cases against an independent scorer. The latter cover every legal rank multiset with mixed suits, plus a flush variant where possible.
-- `npm run test:compare` uses v16, v24 and v26 through v32 from local Git history. It compares v32 and the current game over 12 controlled payouts, seven competition results and 48 computer decisions. It checks hidden cards on folds, pictures, timings, chip balances and the equivalent fields in both records. Only the tests read four-player records. Earlier releases provide additional checks for the original playlist over 10,368 frames, the title artwork, menus, achievements, celebrations and trophies. The suite also compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
+- `npm run test:compare` uses v16, v24 and v26 through v33 from local Git history. It compares v33 and the current game over 12 controlled payouts, seven competition results and 48 computer decisions. It checks hidden cards on folds, pictures, timings, chip balances and the equivalent fields in both records. Only the tests read four-player records. Earlier releases provide additional checks for the original playlist over 10,368 frames, the title artwork, menus, achievements, celebrations and trophies. The suite also compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
 
 After building the tape, run `npm run test:compare -- --openings` with the v20 tag available. This compares the opening decision routine for one fixed seed per class at each level against the full counts, with no betting history. These are mean absolute errors in percentage points before deliberate judgement errors, and mean emulated times without interrupts. The thinking pose still lasts at least 22 frames (about 440 ms).
 

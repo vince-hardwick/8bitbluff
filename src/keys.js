@@ -28,7 +28,7 @@ const presets=labels=>labels.map((label,i)=>[String(i+1),label])
 const guide=exit=>['Help',[[['1','Hands'],['2','Ties'],['3','How to play']],[exit]]]
 const leagueControls=[['F','Fixtures'],['N','New season'],[space,'Modes']]
 const panels={
- 1:['Game keys',[[deal,modes],[setup,records,help]]],
+ 1:['Game keys',[[deal,modes,['D','Data']],[setup,records,help]]],
  2:play('Call','Raise'),
  3:['Bet size',[
   [['1','⅓ pot'],['2','½ pot'],['3','¾ pot']],
@@ -111,6 +111,8 @@ const panels={
   [['1','Previous page'],['2','Next page']],
   [['3','Previous award'],['4','Next award']],[back]
  ]],
+ 53:['Player data',[[['1','Export','mint'],['2','Import','yellow']],[[space,'Title']]]],
+ 55:['Replace player data?',[[['N','Cancel'],['Y','Replace','rose']]]],
  51:['Music tracks',[
   presets(['Auto','Original rags']),
   [['3','Cut Card Rag'],['4','Double or Nothing'],['5','Velvet Table']],

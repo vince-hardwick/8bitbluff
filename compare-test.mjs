@@ -1,4 +1,4 @@
-// Optional cross-release check. Run from a clone containing v16, v24 and v26 through v32.
+// Optional cross-release check. Run from a clone containing v16, v24 and v26 through v33.
 // Both games execute in the same emulator with the same deterministic inputs.
 import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
@@ -11,6 +11,8 @@ const prior=release('v16')
 const current=path=>fs.readFileSync(path)
 const tap='dist/HeadsUpHoldEm128K.tap'
 const v32=release('v32')
+const v33=release('v33')
+const single=read=>read===current||read===v33
 // Only the test harness handles four-seat tapes. Compare equivalent fields
 // for the first player, excluding the unused seats and format padding.
 class EarlierSpectrum extends Spectrum{
@@ -22,7 +24,7 @@ function playerData(a){
  return Uint8Array.of(0xab,0x33,...a.slice(2,20),a[21],a[428],...a.slice(22,99),
   ...a.slice(332,340),...a.slice(364,380),a[429],...a.slice(430,440),...a.slice(470,474),a[486],0x36,0xa1)
 }
-function boot(read,profile,latest=read===current){
+function boot(read,profile,latest=single(read)){
  const Machine=latest?Spectrum:EarlierSpectrum
  const m=new Machine(read(tap)),r=m.cpu.regs
  if(profile)m.saved.set(latest?playerData(profile):profile)
@@ -68,6 +70,13 @@ function correctedTitle(original){
  }
  return result
 }
+// Only the four cells containing D DATA change on the title screen.
+function sharedTitle(source){
+ const screen=source.slice()
+ for(let y=184;y<192;y++)screen.fill(0,raster(176,y),raster(208,y))
+ screen.fill(0,6144+23*32+22,6144+23*32+26)
+ return screen
+}
 const v24=release('v24')
 const timed=boot(v24)
 for(const [key,mode] of [['S',5],['D',5],['5',5],['\r',2],['F',9]])timed.wait(key,mode)
@@ -75,7 +84,7 @@ const previous=timed.m.saved.slice()
 assert.equal(previous[429],10)
 const reference=boot(v24,previous)
 const upgraded=boot(current,previous)
-assert.deepEqual(upgraded.m.screen,correctedTitle(reference.m.screen))
+assert.deepEqual(sharedTitle(upgraded.m.screen),sharedTitle(correctedTitle(reference.m.screen)))
 // Only the new Name label, removed seat number and A Tracks shortcut is allowed to differ in Setup.
 function sharedSetup(screen){
  const image=screen.slice()
@@ -106,7 +115,7 @@ const loading=upgraded.m.tape[3].subarray(1,-1)
 for(let y=0;y<168;y++)for(let x=0;x<256;x+=8)
  assert.equal(loading[raster(x,y)],expectedTitle[raster(x,y)])
 assert.deepEqual(loading.subarray(6144,6144+21*32),Buffer.from(expectedTitle.slice(6144,6144+21*32)))
-assert.deepEqual(boot(current).m.screen,expectedTitle)
+assert.deepEqual(sharedTitle(boot(current).m.screen),sharedTitle(expectedTitle))
 console.log('Title matches v26 with the corrected heart. Loading retains that artwork above its footer')
 previousGame.wait(' ',2)
 stageMatchPoint(previousGame.m,JSON.parse(v26('tools/symbols.json')),true)
@@ -155,24 +164,24 @@ const v27=release('v27')
 const v29=release('v29')
 const v30=release('v30')
 const v31=release('v31')
-const savedGame=boot(v32,withAwards)
+const savedGame=boot(v33,withAwards)
 savedGame.wait('S',5);savedGame.wait('Q',5)
 const savedTitle=savedGame.m.saved.slice()
-const titles=[v32,current].map(read=>boot(read,savedTitle))
+const titles=[v33,current].map(read=>boot(read,savedTitle))
 const [oldTitle,newTitle]=titles
 assert(oldTitle.m.saved[13],'title music enabled')
 for(let i=0;i<480;i++){
  assert.deepEqual(newTitle.m.ay,oldTitle.m.ay,'title music at frame '+i)
- assert.deepEqual(newTitle.m.screen,oldTitle.m.screen)
+ assert.deepEqual(sharedTitle(newTitle.m.screen),sharedTitle(oldTitle.m.screen))
  for(const game of titles)game.m.frame()
 }
 for(const game of titles){
  assert.deepEqual(playerData(game.m.saved),playerData(savedTitle))
  game.wait('S',5);game.wait('T',8);game.wait('Y',1)
 }
-assert.deepEqual(newTitle.m.screen,oldTitle.m.screen)
+assert.deepEqual(sharedTitle(newTitle.m.screen),sharedTitle(oldTitle.m.screen))
 assert.deepEqual(newTitle.m.saved,playerData(oldTitle.m.saved))
-console.log('Title artwork, music, profile and return match v32. Startup frames',...titles.map(g=>g.frames[0]))
+console.log('Title artwork, music, profile and return match v33 outside Data. Startup frames',...titles.map(g=>g.frames[0]))
 // Keep a genuine v30 profile. Start music through Setup on both
 // tapes and compare every sounding register over the three rags.
 const legacy30=boot(v30)
@@ -193,11 +202,11 @@ for(let i=0;i<10368;i++){
  for(let j=0;j<6;j++)if(players[0].ay[8+(j>>1)])assert.equal(players[0].ay[j],players[1].ay[j])
 }
 console.log('v30 profile and 10,368 frames of the original playlist match')
-const releases=[v27,v29,v30,v31,v32,current].map(read=>{
+const releases=[v27,v29,v30,v31,v32,v33,current].map(read=>{
  const bytes=read(tap),s=JSON.parse(read('tools/symbols.json'))
  return (deal,key,theme,stacks)=>{
-  const {m,wait,frames}=boot(()=>bytes,withAwards,read===current)
-  m.saved[read===current?saveOffsets.theme:428]=theme
+  const {m,wait,frames}=boot(()=>bytes,withAwards,single(read))
+  m.saved[single(read)?saveOffsets.theme:428]=theme
   replayDeal(m,[1,2,3,4])
   wait(' ',2)
   const opening=m.screen.slice()
@@ -233,7 +242,8 @@ for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
  ['royal flush','Ac 2d 9c 6d Tc Jc Qc Kc 3s',5,4,'C',[0,0]]
 ]){
  const deal=parseCards(hand)
- const [result27,result29,result30,result31,result32,now]=releases.map(play=>play(deal,key,theme,stacks))
+ const [result27,result29,result30,result31,result32,result33,now]=releases.map(play=>play(deal,key,theme,stacks))
+ assert.deepEqual(now,result33,name+' v33 deal, payout, pictures, timing and player data')
  assert.deepEqual(now,result32,name+' v32 deal, payout, pictures, timing and player data')
  assert.deepEqual(now,result31,name+' v31 deal, payout, pictures, timing and profile')
  assert.deepEqual(now,result30,name+' v30 deal, payout, pictures, timing and profile')
@@ -254,7 +264,7 @@ for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
 // picture after the presentation must match the original tape exactly.
 const v28=release('v28')
 const priorProfile=boot(v28,withAwards).m.saved.slice()
-const finals=[v28,v29,v30,v31,v32,current].map(read=>{
+const finals=[v28,v29,v30,v31,v32,v33,current].map(read=>{
  const bytes=read(tap),symbols=JSON.parse(read('tools/symbols.json'))
  return (id,win,results)=>{
   const profile=priorProfile.slice()
@@ -264,7 +274,7 @@ const finals=[v28,v29,v30,v31,v32,current].map(read=>{
    // Seed the same completed fixtures and awards on every tape.
    profile.set(boot(v28,profile).m.saved.slice(470,474),470)
   }
-  const {m,wait,frames}=boot(()=>bytes,profile,read===current)
+  const {m,wait,frames}=boot(()=>bytes,profile,single(read))
   const restored=playerData(m.saved)
   wait('G',21);wait(id,results?43:22)
   replayDeal(m,lastRound.seed)
@@ -283,7 +293,8 @@ for(const [name,id,win,celebrates,results] of [
  ['shared title','9',false,true,lastRound.shared],
  ['CPU title','9',true,false,lastRound.cpuOnly]
 ]){
- const [result28,result29,result30,result31,result32,now]=finals.map(play=>play(id,win,results))
+ const [result28,result29,result30,result31,result32,result33,now]=finals.map(play=>play(id,win,results))
+ assert.deepEqual(now,result33,name+' v33 presentation and result')
  assert.deepEqual(now,result32,name+' v32 presentation and result')
  assert.deepEqual(now,result31,name+' v31 presentation and result')
  for(const before of [result29,result30]){
@@ -303,7 +314,7 @@ for(const [name,id,win,celebrates,results] of [
 function run(read,benchmark=false){
  const s=JSON.parse(read('tools/symbols.json'))
  const {m,r,wait,frames}=boot(read)
- const screens=[read===prior?correctedTitle(m.screen):m.screen.slice()]
+ const screens=[sharedTitle(read===prior?correctedTitle(m.screen):m.screen)]
  for(const [k,mode] of [['S',5],['T',8],['Y',1],['G',21],['1',22],['\r',33],['S',23],['T',8],['Y',1],[' ',2]]){
   wait(k,mode)
   if([5,1,21,22].includes(mode)){
@@ -318,7 +329,7 @@ function run(read,benchmark=false){
      image.fill(0,6144+y*32+x,6144+y*32+x+w)
     }
    }
-   screens.push(mode===5?sharedSetup(image):image)
+   screens.push(mode===5?sharedSetup(image):mode===1?sharedTitle(image):image)
   }
  }
  const times={},moves=[],openings=[]
@@ -342,7 +353,7 @@ function run(read,benchmark=false){
  function record(key,cycles){(times[key]??=[]).push(cycles)}
  function decision(i,skill,opponent,stage,button,a,b,bets){
   call(s.resetLine,1)
-  put(s.lib+12,skill);put(s.lib+(read===current?saveOffsets.opponent:21),opponent)
+  put(s.lib+12,skill);put(s.lib+(single(read)?saveOffsets.opponent:21),opponent)
   put(s.h+2,a,b);put(s.street,stage?stage+2:0)
   put(s.stage,stage);put(s.actor,1);put(s.btn,button)
   for(const [key,value] of Object.entries({blind:20,ceiling:2000,...bets})){
@@ -409,11 +420,11 @@ function run(read,benchmark=false){
  }
  return {screens,frames,times,moves,openings}
 }
-const old=run(prior),baseline=run(v32),now=run(current)
+const old=run(prior),baseline=run(v33),now=run(current)
 assert.deepEqual(now.moves,baseline.moves)
 assert.deepEqual(now.openings,baseline.openings)
 assert.deepEqual(now.screens,baseline.screens)
-console.log('v32 and current match for all 48 decisions and shared menu areas')
+console.log('v33 and current match for all 48 decisions and shared menu areas')
 assert.deepEqual(now.screens,old.screens)
 assert.deepEqual(now.moves,old.moves)
 console.log('Matching pictures, menus and 36 postflop decisions and simulations. 12 legal opening decisions.')

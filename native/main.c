@@ -1249,8 +1249,11 @@ static void titleMenu(void){
   }
   page(6);
   k=get(TITLE);
- }while(k!=' '&&k!=13&&k!='S'&&k!='H'&&k!='L'&&k!='G');
- if(k=='G'){
+ }while(k!=' '&&k!=13&&k!='S'&&k!='H'&&k!='L'&&k!='G'&&k!='D');
+ if(k=='D'){
+  openView(playerData);
+  titlePending=1;
+ }else if(k=='G'){
   copy((u8*)&choice,(u8*)&cfg,sizeof(Config));
   if(!eventMenu())settings();
  }else if(k!=' '&&k!=13)special(k);

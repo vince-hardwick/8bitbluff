@@ -236,6 +236,7 @@ write(title,null,168,112,'  SPACE   DEAL  ')
 write(title,9,185,69,'S SETUP',1)
 write(title,65,185,70,'G MODES',1)
 write(title,126,185,71,'L RECORDS',1)
+write(title,176,185,68,'D DATA',1)
 write(title,210,185,69,'H HELP',1)
 // The approved screen is already in Spectrum format. Read each cell's
 // attribute and eight interleaved scanlines directly, without resampling.

@@ -27,6 +27,8 @@ compile STATS stats
 compile STATS celebrate
 compile VIEWS outs
 compile VIEWS views
+compile VIEWS validate
+compile PROGRESS data
 compile PROGRESS league
 compile PROGRESS achievements
 compile COLLECTION collection
@@ -41,7 +43,7 @@ sdcc -mz80 --no-std-crt0 --code-loc 0x6800 --data-loc 0xb800 \
  -Wl-b_VIEWS=0x3c000 -Wl-b_PROGRESS=0x3e400 -Wl-b_COLLECTION=0x4e400 \
  build/main.rel build/sound.rel build/setup.rel build/showdown.rel build/chips.rel \
  build/events.rel build/reveal.rel build/expert.rel build/match.rel build/effects.rel build/stats.rel build/celebrate.rel \
- build/outs.rel build/views.rel build/league.rel build/achievements.rel build/collection.rel build/trophy.rel build/tracks.rel -o build/game.ihx
+ build/outs.rel build/views.rel build/validate.rel build/data.rel build/league.rel build/achievements.rel build/collection.rel build/trophy.rel build/tracks.rel -o build/game.ihx
 grep -E '^(_BRAIN|_STATS|_VIEWS|_PROGRESS|_COLLECTION|_CODE|_MENU|_LOBBY|_DATA|_INITIALIZED|_HOME)|_entry | _lib ' build/game.map | head -20
 makebin -s 327680 -p build/game.ihx build/game.bin
 node tools/tape.mjs

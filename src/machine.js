@@ -4,6 +4,10 @@ export const FRAME=70908
 const keymap='~ZXCVASDFGQWERT1234509876POIUY\rLKJH ~MNB'
 const delays=[6,5,4,3,2,1,0,0]
 const word=(a,i)=>a[i]+(a[i+1]<<8)
+function tapBlock(flag,bytes){
+ const n=bytes.length+2
+ return [n&255,n>>8,flag,...bytes,bytes.reduce((a,b)=>a^b,flag)]
+}
 function blocks(tape){
  const result=[]
  for(let i=0;i<tape.length;){
@@ -49,6 +53,26 @@ export class Spectrum{
  }
  get screen(){return this.banks[this.ula].subarray(0,6912)}
  get saved(){return this.banks[5].subarray(0x1e00,0x1e00+141)}
+ // The title prepares the two cassette payloads in idle simulation RAM.
+ // Only the emulator supplies the TAP framing and file picker.
+ enableFiles(){this.banks[5][0x1b7f]=1}
+ exportTape(){
+  const bank=this.banks[5]
+  return Uint8Array.of(...tapBlock(0,bank.subarray(0x1b80,0x1b91)),
+   ...tapBlock(255,bank.subarray(0x1b91,0x1c21)))
+ }
+ importTape(tape){
+  const bank=this.banks[5]
+  bank[0x1b7e]=0
+  if(tape.length!==169)return
+  let parts
+  try{parts=blocks(tape)}catch{return}
+  const [header,data]=parts
+  if(parts.length!==2||header.length!==19||header[0]||data.length!==146||data[0]!==255)return
+  bank.set(header.subarray(1,-1),0x1b80)
+  bank.set(data.subarray(1,-1),0x1b91)
+  bank[0x1b7e]=1
+ }
  key(k,down){
   const i=keymap.indexOf(k)
   if(i<0)return

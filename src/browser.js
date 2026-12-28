@@ -11,6 +11,13 @@ function render(frame){
 }
 // The single player record is independent of the old four-seat save.
 const storage='poker128k.player.v1'
+const warning=document.querySelector('#save-warning')
+let saveFailed=false
+warning.onclick=()=>{warning.hidden=true}
+function storageError(){
+ if(!saveFailed)warning.hidden=false
+ saveFailed=true
+}
 let audio,channels,last='',machine
 // The program uses AY tone mode on A, B and C, with software-controlled
 // volumes. No audio samples or note sequences reside in the host.
@@ -45,27 +52,70 @@ function persist(){
  if(!machine)return
  const text=btoa(String.fromCharCode(...machine.saved))
  if(text===last)return
- try{localStorage.setItem(storage,text);last=text}catch{}
+ try{
+  localStorage.setItem(storage,text)
+  last=text
+  warning.hidden=true
+  saveFailed=false
+ }catch{storageError()}
 }
 async function start(){
- const request=await fetch('./HeadsUpHoldEm128K.tap?v=33')
+ const request=await fetch('./HeadsUpHoldEm128K.tap?v=34')
  if(!request.ok)throw Error('Could not read tape')
  machine=new Spectrum(new Uint8Array(await request.arrayBuffer()))
  try{
   const data=atob(localStorage.getItem(storage)||'')
   if(data.length===machine.saved.length)machine.saved.set(Uint8Array.from(data,c=>c.charCodeAt(0)))
- }catch{}
+ }catch{storageError()}
  window.addEventListener('pagehide',persist)
  // Hold even a short tap across one ULA interrupt scan.
  const pending=[]
+ function queue(key,mode){
+  pending.push([key,true,mode],[key,false])
+ }
  function tap(key,mode){
   enableSound()
-  pending.push([key,true,mode],[key,false])
+  if(!fileAction(key,mode))queue(key,mode)
  }
  const touchKeys=keypad(tap)
  // The keyboard group is display metadata only. A tap enters the same
  // matrix as a physical key and must survive one complete interrupt scan.
  const group=()=>machine.cpu.regs.im===2?machine.banks[5][0x1b13]:0
+ // Browser file pickers need a direct user gesture. Only the Data menu
+ // can request one. Pass the resulting bytes to the game for approval.
+ const picker=document.createElement('input')
+ picker.type='file';picker.accept='.tap'
+ let choosing=false
+ picker.oncancel=()=>{choosing=false}
+ picker.onchange=async()=>{
+  const file=picker.files[0]
+  let bytes=new Uint8Array()
+  try{
+   if(file?.size===169)bytes=new Uint8Array(await file.arrayBuffer())
+  }catch{}
+  choosing=false
+  if(!file||group()!==53)return
+  machine.importTape(bytes)
+  queue('2',53)
+ }
+ function fileAction(k,mode){
+  if(choosing)return true
+  if(mode!==53||k!=='1'&&k!=='2')return false
+  if(group()!==53||pending.length||machine.banks[5][0x1b02])return true
+  if(k==='2'){
+   picker.value=''
+   choosing=true
+   picker.click()
+  }else{
+   const a=document.createElement('a')
+   a.download='HeadsUpHoldEm128K-Data.tap'
+   a.href=URL.createObjectURL(new Blob([machine.exportTape()],{type:'application/octet-stream'}))
+   a.click()
+   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+   queue('1',53)
+  }
+  return true
+ }
  // Portrait taps are shortcuts for the same eight Spectrum number keys.
  canvas.addEventListener('click',e=>{
   if(group()!==37)return
@@ -92,7 +142,10 @@ async function start(){
   if(!/^[A-Z0-9 \r]$/.test(k))return
   e.preventDefault()
   if(e.repeat)return
-  if(e.type==='keydown')enableSound()
+  if(e.type==='keydown'){
+   enableSound()
+   if(fileAction(k,group()))return
+  }
   pending.push([k,e.type==='keydown'])
  }
  window.addEventListener('keydown',keyboard)
@@ -109,6 +162,7 @@ async function start(){
    while(elapsed>=ms){
     if(machine.cpu.regs.iff1&&pending.length)scan()
     machine.frame();frame++;elapsed-=ms
+    if(group()===1)machine.enableFiles()
     if(frame%20===0)persist()
    }
    if(machine.cpu.regs.im===2)touchKeys(group())

@@ -18,7 +18,7 @@ enum { BUSY, TITLE, PLAY, SIZE, NUMERIC, SETUP, NAME, RECORDS, CONFIRM, AGAIN, T
        EVENT_PAUSE, EVENT_END, EVENT_NEXT, BLIND_PLAY, BLIND_ALL, BLIND_CHECK, BLIND_OPEN, EVENT_DONE, EVENT_HAND, BLIND_HAND,
        EVENT_PLAY, EVENT_ALL, EVENT_CHECK, EVENT_OPEN, LINEUP, TABLE_STYLE, GRAPH, OUTS_VIEW, OUTS_PAGES,
        LEAGUE_INTRO, LEAGUE_TABLE, LEAGUE_FIXTURES, LEAGUE_PAUSE, LEAGUE_FINAL, LEAGUE_BYE, LEAGUE_DONE,
-       ACHIEVEMENTS, CABINET, TRACKS };
+       ACHIEVEMENTS, CABINET, TRACKS, DATA_TAPE, DATA_FILE, RECORDER, REPLACE_DATA };
 #define HAS_OUTS 64
 #define music byte(0x5b04)
 #define seed (*(volatile u32*)0x5b06)
@@ -195,6 +195,8 @@ void celebrate(void);
 // containing the guide text or scorer (7).
 #define viewFlip() proc(0x6073)
 void records(void);
+void playerData(void);
+u8 validPlayer(const Library *p);
 void guide(void);
 u8 *helpTab(u8 tab);
 extern u8 qbuf[8];

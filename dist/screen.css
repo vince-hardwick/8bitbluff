@@ -11,6 +11,13 @@ canvas {
  image-rendering:pixelated;
 }
 #pad {display:none}
+#save-warning {
+ position:fixed;top:env(safe-area-inset-top,0px);left:50%;transform:translateX(-50%);
+ width:min(100%,560px);padding:10px 14px;border:2px solid #ffe143;border-radius:6px;
+ color:#fff;background:#291c09;font:600 15px/1.4 system-ui,sans-serif;
+}
+#save-warning b {color:#ffe143;font:inherit;text-decoration:underline}
+#save-warning[hidden] {display:none}
 @media (pointer:coarse), (max-width:760px), (hover:none) and (max-width:1080px) {
  body {padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
  main {

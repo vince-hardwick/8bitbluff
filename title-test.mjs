@@ -96,14 +96,14 @@ assert.deepEqual(m.screen,still)
 step(32)
 assert.deepEqual(m.screen,highlight,'the sweep restarts on return')
 assert.deepEqual(m.saved,profile)
-for(const [time,k,panel] of [[15,'S',5],[32,'L',10],[88,'H',20],[111,'G',21],[132,' ',2],[320,'\r',2]]){
+for(const [time,k,panel] of [[15,'S',5],[32,'L',10],[49,'D',52],[88,'H',20],[111,'G',21],[132,' ',2],[320,'\r',2]]){
  m=new Spectrum(tape)
  until(1);step(time)
  m.key(k,true);m.frame();m.key(k,false)
  assert.equal(m.banks[5][0x1b13],0,'immediate response to '+k)
  until(panel)
 }
-console.log('All six title keys respond immediately, returning restarts the shine')
+console.log('All seven title keys respond immediately, returning restarts the shine')
 
 // Unrelated keys on successive scans must not skip the chip restoration.
 m=new Spectrum(tape)

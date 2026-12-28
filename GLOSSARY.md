@@ -4,6 +4,10 @@ Two players compete for a pot of virtual chips. The game treats hidden cards as 
 
 ## Language
 
+**Player data tape**
+
+A portable copy of one player’s settings and career record, including achievements and completed **League season** rounds. The game tape starts the game. A player data tape restores progress within it.
+
 **Match**
 
 Play between two seats from their starting stacks until one wins all the chips or the match is abandoned. Each round of a multi-round event is a separate match.
