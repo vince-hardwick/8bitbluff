@@ -1,10 +1,11 @@
+import {saveOffsets} from './tools/spectrum-test.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Spectrum} from './src/machine.js'
 
 const tape=readFileSync('dist/HeadsUpHoldEm128K.tap')
 const symbols=JSON.parse(readFileSync('tools/symbols.json'))
-const FELT=428
+const FELT=saveOffsets.theme
 function boot(save){
  const m=new Spectrum(tape)
  if(save)m.saved.set(save)

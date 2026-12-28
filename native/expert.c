@@ -51,7 +51,7 @@ static void note(u8 *total,u8 *hits,u8 yes){
  if(yes)(*hits)++;
 }
 void learn(void){
- Reads *r=&lib.reads[cfg.player];
+ Reads *r=&lib.reads;
  for(u8 i=0;i<=stage;i++){
   u8 f=history[i],raised=lineTaken[i]>=OPENED;
   if(i&&(lineTaken[i]||(f&MUCKED)))note(&r->opportunities,&r->aggression,raised);
@@ -76,7 +76,7 @@ static u8 sticky,foldy,attacks,loose,careful,splash,passive,bluffsSeen;
 // Ivy also uses these public observations on the lower levels. Keep
 // the more expensive street-by-street range weighting Expert-only.
 static void readTable(void){
- Reads *r=&lib.reads[cfg.player];
+ Reads *r=&lib.reads;
  splash=r->opportunities>=10&&r->aggression>r->opportunities/2;
  passive=r->opportunities>=10&&r->aggression<=r->opportunities/6;
  bluffsSeen=r->shown>=4&&r->weak>r->shown/4;

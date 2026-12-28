@@ -40,21 +40,9 @@ static u8 victor(u8 i){
  Fixture *f=draw.matches+i;
  return (season.results[i>>3]&(1<<(i&7)))?f->b:f->a;
 }
-static u8 loadSeason(u8 player){
- copy((u8*)&season,(u8*)&lib.league[player],sizeof(Season));
+static u8 loadSeason(void){
+ copy((u8*)&season,(u8*)&lib.league,sizeof(Season));
  return season.skill&&season.skill<=3&&season.played<=9&&season.offset<=7;
-}
-// Recover only human victories from completed rounds of a retained season.
-u8 defeatedLeagueRivals(u8 player){
- if(!loadSeason(player)||!season.played)return 0;
- schedule();
- u8 wins=0;
- for(u8 i=0;i<4*season.played;i++){
-  if(victor(i)!=YOU)continue;
-  Fixture *f=draw.matches+i;
-  wins|=1<<(f->a==YOU?f->b:f->a);
- }
- return wins;
 }
 // Deal nine distinct cards. The two hands share five board cards.
 // Never shuffle the match deck or enter the learning and records paths.
@@ -111,12 +99,12 @@ static u8 playerTitle(void){
 static u8 sharedTitle(void){
  return rankingKey(draw.order[0])==rankingKey(draw.order[1]);
 }
-static void saveSeason(u8 player){
+static void saveSeason(void){
  // Publish a whole season from scratch RAM at a frame boundary.
  vsync();
- copy((u8*)&lib.league[player],(u8*)&season,sizeof(Season));
+ copy((u8*)&lib.league,(u8*)&season,sizeof(Season));
 }
-static void complete(u8 player){
+static void complete(void){
  u8 i=4*season.played;
  for(u8 j=0;j<4;j++,i++){
   Fixture *f=draw.matches+i;
@@ -126,18 +114,18 @@ static void complete(u8 player){
  season.played++;
  standings();
  if(playerTitle()&&season.titles<65535)season.titles++;
- saveSeason(player);
+ saveSeason();
 }
 void leagueResult(void){
- copy((u8*)&season,(u8*)&lib.league[cfg.player],sizeof(Season));
+ copy((u8*)&season,(u8*)&lib.league,sizeof(Season));
  schedule();
- complete(cfg.player);
+ complete();
 }
 static void fixtures(u8 r){
  for(;;){
   head("FIXTURES");
   put(16,16,GOLD,"ROUND ");number(r+1);text("/9");
-  right(240,16,CYAN,lib.tab[choice.player].name);
+  right(240,16,CYAN,lib.record.name);
   put(16,33,SMALL|7,"PLAYER");put(96,33,SMALL|7,"RIVAL");put(176,33,SMALL|7,"WINNER");
   for(u8 i=0;i<4;i++){
    Fixture *f=draw.matches+4*r+i;
@@ -164,11 +152,11 @@ static void newSeason(void){
  season.skill=choice.level+1;
  season.played=0;
  for(u8 i=0;i<5;i++)season.results[i]=0;
- saveSeason(choice.player);
+ saveSeason();
 }
 static u8 start(void){
  head("LEAGUE");
- put(16,16,CYAN,lib.tab[choice.player].name);
+ put(16,16,CYAN,lib.record.name);
  right(240,16,GOLD,levels[choice.level]);
  rule(4);
  centred(48,"9 PLAYERS   9 ROUNDS",WHITE);
@@ -230,7 +218,7 @@ static void play(u8 id){
 static void tableView(u8 id){
  u8 rank=1;
  head(season.played==9?"FINAL TABLE":"LEAGUE");
- put(16,16,CYAN,lib.tab[choice.player].name);
+ put(16,16,CYAN,lib.record.name);
  put(88,16,SMALL|WHITE,"TITLES ");number(season.titles);
  right(240,16,GOLD,levels[season.skill-1]);
  put(16,29,SMALL|7,"POS");put(40,29,SMALL|7,"PLAYER");
@@ -260,7 +248,7 @@ static void tableView(u8 id){
  viewFlip();
 }
 u8 league(u8 fromMatch){
- if(!loadSeason(choice.player)&&!start())return 0;
+ if(!loadSeason()&&!start())return 0;
  schedule();
  standings();
  if(fromMatch&&playerTitle())presentTrophy(LEAGUE,sharedTitle());
@@ -278,7 +266,7 @@ u8 league(u8 fromMatch){
    viewFlip();
    if(get(CONFIRM)=='Y'){newSeason();schedule();standings();}
   }
-  if(k==13&&season.played<9&&id==NOT){proc(0x605b);complete(choice.player);}
+  if(k==13&&season.played<9&&id==NOT){proc(0x605b);complete();}
   if(k==13&&id!=NOT){
    if(playing&&!finished&&!confirm("LEAVE MATCH?  Y/N"))continue;
    play(id);

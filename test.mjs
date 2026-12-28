@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {Spectrum,display} from './src/machine.js'
-import {controls,guardDisplay} from './tools/spectrum-test.mjs'
+import {controls,guardDisplay,saveOffsets} from './tools/spectrum-test.mjs'
 import {faces as fonts,rankTiles} from './tools/tiles.js'
 import {best,five,subsets} from './tools/kev.js'
 
@@ -40,7 +40,7 @@ expected.set(m.tape[13].subarray(1,-1),0x2400)
 assert.deepEqual(collection,expected)
 assert.equal(r.im,2)
 assert.equal(m.ula,7)
-assert.equal(word(0x5e00),0x58ab)
+assert.equal(word(0x5e00),0x33ab)
 assert.deepEqual(m.screen,original)
 assert.deepEqual(m.banks[5].subarray(0,6912),original)
 const pixels=new Uint8ClampedArray(320*240*4)
@@ -242,7 +242,7 @@ set(street,[4]);set(symbols.stage,[2]);set(board,[7,29,42,38,6])
 // With identical public inputs and entropy the CPU must reach the same
 // decision and tally even if the human cards are replaced.
 for(let face=0;face<8;face++)for(let level=0;level<3;level++){
- set(0x5e15,[face])
+ set(0x5e00+saveOffsets.opponent,[face])
  set(0x5e0c,[level])
  const results=[]
  for(const hand of [[0,1],[11,12]]){
@@ -253,7 +253,7 @@ for(let face=0;face<8;face++)for(let level=0;level<3;level++){
  assert.deepEqual(results[0],results[1])
  assert.equal(results[0][1],[32,96,192][level])
 }
-set(0x5e15,[0])
+set(0x5e00+saveOffsets.opponent,[0])
 // Read the actual ULA bitmap, including text that shares bytes and
 // crosses the two discontinuities in the Spectrum's scanline layout.
 const raster=(x,y)=>((y&192)<<5)|((y&7)<<8)|((y&56)<<2)|(x>>3)
@@ -488,10 +488,6 @@ menuText(149,72,'CPU SKILL')
 menuText(84,16,'VN')
 expectCentred(device.screen,176,'  ENTER  PLAY  ')
 hit('N',5) // no restart before the first hand
-for(let i=1;i<=4;i++){
- hit('1',5)
- assert.equal(pending(18),i%4)
-}
 hit('3',5);hit('4',37)
 menuHead('THE LINEUP')
 const lineup=['REX','ACE','RUBY','DUKE','PEARL','SPIKE','TESS','IVY']
@@ -501,14 +497,14 @@ for(let i=0;i<8;i++){
  menuText(x-(advance(lineup[i],0)>>1),y,lineup[i])
  menuText(x-(advance(traits[i],1)>>1),y+11,traits[i],1)
 }
-hit('0',37);hit(' ',5);assert.equal(pending(19),0)
+hit('0',37);hit(' ',5);assert.equal(pending(18),0)
 for(let i=0;i<8;i++){
  hit('4',37);hit(String(i+1),5)
- assert.equal(device.saved[21],i)
+ assert.equal(device.saved[saveOffsets.opponent],i)
  menuText(197,49,lineup[i])
  assert.equal(device.screen[6144+6*32+25],67)
 }
-hit('4',37);hit(' ',5);assert.equal(device.saved[21],7)
+hit('4',37);hit(' ',5);assert.equal(device.saved[saveOffsets.opponent],7)
 const reloaded=new Spectrum(tape)
 reloaded.saved.set(device.saved)
 for(let n=0;n<60;n++)reloaded.frame()
@@ -562,7 +558,7 @@ for(const c of 'RTYU')hit(c,18)
 hit('\r',5)
 assert.deepEqual(suitInks(),[4,1,4,1])
 menuText(132,144,'CUSTOM')
-console.log('Profiles, characters, Show Odds, blind and stack presets, custom values, validation and suit previews passed')
+console.log('Player name, characters, Show Odds, blind and stack presets, custom values, validation and suit previews passed')
 // Choose the original three rags and catch the very first note.
 hit('A',51);hit('2',51);hit('\r',5)
 const musicRam=i=>device.banks[5][0x1b14+i]
@@ -710,14 +706,14 @@ hit('3',19);menuHead('HOW TO PLAY')
 hit('1',19);menuHead('HAND RANKINGS')
 hit(' ',2)
 console.log('Help from title and mid-hand, all 50 cards, custom suits, kicker, low ace and odds resumption passed')
-hit('L',7);hit('1',10);hit(' ',7);hit(' ',2)
+hit('L',7);hit(' ',2)
 hit('F',9)
 const recap=device.screen.slice(),stats=device.saved.slice()
 hit('H',19);hit('2',19);hit(' ',9)
 assert.deepEqual(device.screen,recap)
 assert.deepEqual(device.saved,stats)
 hit('S',14);hit('4',37);hit('8',14);hit('N',8);hit('N',14)
-assert.equal(device.saved[21],7)
+assert.equal(device.saved[saveOffsets.opponent],7)
 hit('6',16);hit('1',16);hit('\r',15)
 assert.equal(device.saved[4],40) // no change until the new match is confirmed
 hit('\r',8);hit('N',14)
@@ -728,8 +724,7 @@ const restored=new Spectrum(tape)
 restored.saved.set(progress)
 for(let n=0;n<60;n++)restored.frame()
 assert.deepEqual(restored.saved,progress)
-hit('S',14);hit('1',15);hit('\r',8);hit('Y',2)
-assert.equal(device.saved[20],1)
+hit('S',14);hit('N',8);hit('Y',2)
 assert.equal(device.readMemory(pot),51)
 assert.deepEqual(device.saved.slice(22),progress.slice(22))
 console.log('Resume, restart confirmation, cancellation, saved setup and record isolation passed')
@@ -742,11 +737,10 @@ for(const [index,n] of [60000,34600,878,4889,1055,382,500,70,608,1,19998,12,550,
  profile.set([n&255,n>>8],7+2*index)
 profile.set([8,7,26,25,21,49,43,17,35,51,33,34,6,47,13,18,38,35,12,4,8,9,10,11,1,3,4],50)
 hit('L',7)
-menuText(212,33,'60000')
-hit('1',10)
+menuText(89,72,'60000');menuText(238,72,'70')
 menuText(89,12,'34600')
-menuText(132,46,'BIGGEST POT WON')
-menuText(220,46,'19998')
+menuText(132,43,'BIGGEST POT WON')
+menuText(220,43,'19998')
 menuText(16,89,'BEST   FOUR OF A KIND')
 menuText(106,120,'@92%')
 menuText(106,152,'98%')

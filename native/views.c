@@ -1,5 +1,5 @@
 // Bank 4 shares the text renderer and header with Outs. Fixed code
-// fetches portraits and Help text from their original banks.
+// fetches Help text from its original bank.
 #include "poker.h"
 
 static void recordCards(u8 y,u8 *p,u8 n){
@@ -28,23 +28,25 @@ static void showRecord(u8 y,u16 value,u8 from,const char *s,u8 *c){
  put(165,y*8+1,SMALL|7,from==4?"TURN":from?"FLOP":"PREFLOP");
  recordCards(y+2,c,9);
 }
-static u8 records(Record *r){
+static u8 recordScreen(Record *r){
  head(r->name);rule(10);
  for(u8 row=1;row<=9;row++){at(15,row);ink=1;paint(184);}
  line(0,12,"WINS",r->won);
  line(0,22,"LOSSES",r->played-r->won-r->ties);
  line(0,32,"SPLITS",r->ties);
- line(0,46,"ALL IN WON",r->good);
- line(0,56,"ALL IN LOST",r->all-r->good-r->chopped);
- line(0,66,"ALL IN SPLIT",r->chopped);
+ line(0,43,"ALL IN WON",r->good);
+ line(0,53,"ALL IN LOST",r->all-r->good-r->chopped);
+ line(0,63,"ALL IN SPLIT",r->chopped);
  line(1,12,"SHOWDOWNS WON",r->victories);
  line(1,22,"WON BY FOLD",r->stole);
  line(1,32,"BEST WIN STREAK",r->streak);
- line(1,46,"BIGGEST POT WON",r->big);
- line(1,56,"EXPERT TITLES",r->expert);
+ line(1,43,"BIGGEST POT WON",r->big);
+ line(1,53,"EXPERT TITLES",r->expert);
  if(r->played){
-  put(132,67,SMALL|WHITE,"VPIP ");number((u32)r->entered*100/r->played);text("%    PFR ");number((u32)r->raised*100/r->played);glyph('%');
+  put(132,64,SMALL|WHITE,"VPIP ");number((u32)r->entered*100/r->played);text("%    PFR ");number((u32)r->raised*100/r->played);glyph('%');
  }
+ line(0,72,"HANDS PLAYED",r->played);
+ line(1,72,"MATCH WINS",r->titles);
  put(16,89,CYAN,"BEST   ");
  if(r->best){text(cats[category(r->best)]);recordCards(13,r->bestCards,7);num(165,89,SMALL|GOLD,r->best);text("/7462");}
  else text("--");
@@ -53,44 +55,14 @@ static u8 records(Record *r){
  put(4,184,SMALL|7,"@ EST. YOU V CPU / BOARD");
  put(112,184,SMALL|CYAN,"A AWARDS");
  put(156,184,SMALL|GOLD,"T TROPHIES");
- right(248,184,SMALL|GOLD,"SPACE BACK");viewFlip();return get(BACK);
+ right(248,184,SMALL|GOLD,playing?"SPACE BACK":"SPACE DEAL");
+ viewFlip();return get(playing?RECORDS:TITLE_RECORDS);
 }
-static u8 browseAwards(u8 player,u8 k){
- if(k!='A'&&k!='T')return 0;
- openCollection(player,k=='A'?ACHIEVEMENTS:CABINET,4);
- return 1;
-}
-void leaderboard(void){
- u8 idx[4],i,j,k;
- for(i=0;i<4;i++)idx[i]=i;
- for(i=0;i<3;i++)for(j=i+1;j<4;j++){
-  Record *a=lib.tab+idx[i],*b=lib.tab+idx[j];
-  if(b->titles>a->titles||(b->titles==a->titles&&b->won>a->won)){
-   k=idx[i];idx[i]=idx[j];idx[j]=k;
-  }
- }
+void records(void){
  for(;;){
-  head("LEADERBOARD");rule(19);
-  put(15,16,SMALL|CYAN,"PLAYER");put(122,16,SMALL|CYAN,"CUPS");put(168,16,SMALL|CYAN,"WINS");put(212,16,SMALL|CYAN,"HANDS");
-  for(i=0;i<4;i++){
-   Record *r=lib.tab+idx[i];
-   u8 y=3+4*i;
-   recordPortrait(r->face,y);
-   if(i<3){at(6,y+3);ink=1;for(j=0;j<25;j++)paint(185);}
-   hotkey(48,y+1,'1'+i,112);
-   ink=CYAN;text(r->name);
-   u8 base=8*y+9;
-   num(122,base,GOLD,r->titles);num(168,base,GREEN,r->won);num(212,base,WHITE,r->played);
-  }
-  centred(162,"1 - 4   PLAYER RECORDS",GOLD);
-  put(12,180,SMALL|CYAN,"A ACHIEVEMENTS");
-  put(96,180,SMALL|GOLD,"T TROPHIES");
-  right(240,180,SMALL|WHITE,"SPACE RETURN");
-  viewFlip();k=get(BOARD);
-  if(browseAwards(cfg.player,k))continue;
-  if(k<'1'||k>'4')return;
-  u8 player=idx[k-'1'];
-  do{k=records(&lib.tab[player]);}while(browseAwards(player,k));
+  u8 k=recordScreen(&lib.record);
+  if(k!='A'&&k!='T')return;
+  openCollection(k=='A'?ACHIEVEMENTS:CABINET,4);
  }
 }
 static void guideTab(u8 tab){

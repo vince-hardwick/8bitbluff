@@ -1,3 +1,4 @@
+import {saveOffsets} from './tools/spectrum-test.mjs'
 // Native regression tests. No strategy or reference model is bundled
 // into the web host. Drive the same code and bank switching as the TAP.
 import assert from 'node:assert/strict'
@@ -34,8 +35,8 @@ function call(name,a=0,l=0){
 }
 const char=n=>String.fromCharCode(n)
 const start=m.saved.slice()
-const reads=0x5e00+22+4*77+2
-assert.equal(word(reads-2),0xa136)
+const reads=0x5e00+saveOffsets.reads
+assert.equal(word(0x5e00+saveOffsets.end),0xa136)
 function setup(holes,board='',line=[],history=[]){
  m.saved.set(start);write(0x5e0c,2);put(s.me,0x5e16)
  call('resetLine')
@@ -234,7 +235,7 @@ write(reads+2,160,60)
 write(s.history,0,0,0,4|8)
 call('learn')
 assert.equal(read(reads+2),81);assert.equal(read(reads+3),31)
-assert(m.saved.slice(340,364).every(n=>n===0))
+assert(m.saved.slice(saveOffsets.events,saveOffsets.timer).every(n=>n===0))
 const reboot=new Spectrum(tape)
 reboot.saved.set(m.saved)
 for(let i=0;i<60;i++)reboot.frame()
@@ -246,7 +247,7 @@ console.log('Per-seat tendency ageing, showdown privacy, reboot and betting hist
 // card guard enabled. Ivy responds to the same check in two ways.
 for(let face=4;face<8;face++){
  setup('3c 2d','Ah Kd Qs 9h 7s',[2,1,1,1])
- set('btn',1);write(s.lib+21,face)
+ set('btn',1);write(s.lib+saveOffsets.opponent,face)
  write(reads+2,20,16)
  const first=decision()
  write(reads+2,20,1)
@@ -286,7 +287,7 @@ assert.equal(createHash('sha256').update(Buffer.from(equities)).digest('hex'),
 console.log('All 169 native opening equities match the reference across suits and card order')
 for(let level=0;level<3;level++)for(let face=0;face<8;face++){
  setup('Ks As')
- write(s.lib+12,level);write(s.lib+21,face)
+ write(s.lib+12,level);write(s.lib+saveOffsets.opponent,face)
  bet(30,10,2000,20,0)
  const first=decision()
  write(s.h,3,4)

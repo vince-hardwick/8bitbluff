@@ -3,15 +3,15 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {controls,stageMatchPoint,awards,allRivals,leagueTitle,presentation,checkTrophy,replayDeal,lastRound} from './tools/spectrum-test.mjs'
+import {saveOffsets,controls,stageMatchPoint,awards,allRivals,leagueTitle,presentation,checkTrophy,replayDeal,lastRound} from './tools/spectrum-test.mjs'
 import {faces} from './tools/tiles.js'
 import {best} from './tools/kev.js'
 
 const tape=readFileSync('dist/HeadsUpHoldEm128K.tap')
 const names=['REX','ACE','RUBY','DUKE','PEARL','SPIKE','TESS','IVY','YOU']
 const enter='\r',intro=42,table=43,fixtures=44
-const seasonStart=430,seasonBytes=10,resultStart=seasonStart+3
-const secondSeason=seasonStart+seasonBytes
+const seasonStart=saveOffsets.season,seasonBytes=10,resultStart=seasonStart+3
+const seasonEnd=seasonStart+seasonBytes
 let m
 const {hit,until,label}=controls(()=>m)
 function boot(save){
@@ -77,10 +77,10 @@ hit('5',5) // Free play now Expert. This season stays Regular.
 hit('D',5)
 open(table)
 const matchFrames=hit(enter,33)
-assert.equal(names[read(s.eventCfg+19)],rival(0))
+assert.equal(names[read(s.eventCfg+18)],rival(0))
 assert.equal(read(s.eventCfg+10),1)
 assert.equal(m.saved[12],2)
-assert.equal(m.saved[429],10)
+assert.equal(m.saved[saveOffsets.timer],10)
 assert.deepEqual([0,2,4,6,8].map(i=>word(s.eventCfg+i)),[10,20,2000,2000,10])
 assert.deepEqual([word(s.stack),word(s.stack+2),word(s.pot)],[1990,1980,30])
 const before=pocket(),pending=m.saved.slice()
@@ -91,7 +91,7 @@ assert.deepEqual(pocket(),before)
 hit('S',pause);hit('X',8);hit('Y',table)
 assert.deepEqual(m.saved,pending)
 hit(enter,33)
-assert.equal(names[read(s.eventCfg+19)],rival(0))
+assert.equal(names[read(s.eventCfg+18)],rival(0))
 hit('S',pause);hit('T',8);hit('Y',1)
 assert.deepEqual(m.saved,pending)
 open(table)
@@ -102,7 +102,7 @@ function resolve(round,win){
  const other=rival(round),hands=[]
  if(other){
   hit(enter,33)
-  assert.equal(names[read(s.eventCfg+19)],other)
+  assert.equal(names[read(s.eventCfg+18)],other)
   stageMatchPoint(m,s,win)
  }
  // Observe cards at the bank 7 scoring interface after the real match.
@@ -153,7 +153,7 @@ function resolve(round,win){
  return {results,frames}
 }
 const first=resolve(0,true)
-assert.deepEqual(m.saved.slice(364,seasonStart),pending.slice(364,seasonStart))
+assert.deepEqual(m.saved.slice(saveOffsets.events,seasonStart),pending.slice(saveOffsets.events,seasonStart))
 const settled=m.saved.slice()
 assert.equal(settled[awards.rivals],1<<names.indexOf(rival(0)),'Simulated matches cannot earn rival wins')
 hit('A',49);hit(' ',matchDone)
@@ -167,7 +167,7 @@ label(16,16,'ROUND 2/9')
 hit('1',fixtures)
 for(const [i,name] of first.results.entries())label(176,48+24*i,name)
 hit(' ',table)
-console.log('First round survived Graph and reload, eight event awards per profile untouched')
+console.log('First round survived Graph and reload, eight event awards untouched')
 
 const final=46,bye=47
 // Work from lists of defeated opponents, independent of the native
@@ -214,7 +214,7 @@ for(let round=1;round<9;round++){
   byeTime=frames
  }
  standings(round,results)
- assert.deepEqual(m.saved.slice(364,seasonStart),pending.slice(364,seasonStart))
+ assert.deepEqual(m.saved.slice(saveOffsets.events,seasonStart),pending.slice(saveOffsets.events,seasonStart))
 }
 assert.equal(word(s.lib+22+7),8) // Only the eight actual hands
 assert.equal(word(s.lib+22+19),8) // Eight matches
@@ -241,26 +241,26 @@ label(88,16,'TITLES 1',1)
 hit(enter,33)
 assert.equal(read(s.eventCfg+10),2,'New season uses current difficulty')
 hit('S',pause);hit('X',8);hit('Y',table)
-const restarted=m.saved.slice(seasonStart,secondSeason)
-hit(' ',21);hit(' ',5);hit('1',5)
-open(intro)
-hit(enter,table)
-label(88,16,'TITLES 0',1)
-assert.deepEqual(m.saved.slice(seasonStart,secondSeason),restarted)
+const restarted=m.saved.slice(seasonStart,seasonEnd)
+hit(' ',21);hit(' ',5);open(table)
+label(88,16,'TITLES 1',1)
+assert.deepEqual(m.saved.slice(seasonStart,seasonEnd),restarted)
+const priorWins=word(s.lib+22+21)
 hit(enter,33);stageMatchPoint(m,s,false);hit('C',matchDone)
 hit(' ',table)
-const second=m.saved.slice()
-assert.deepEqual(second.slice(seasonStart,secondSeason),restarted)
-assert.equal(second[secondSeason],1)
-assert.equal(second[22+77+19],1)
-assert.equal(second[22+77+21],0)
-boot(second)
+assert.equal(m.saved[seasonStart],1)
+assert.equal(word(s.lib+22+19),9)
+assert.equal(word(s.lib+22+21),priorWins)
+boot(m.saved.slice())
 open(table)
 label(16,152,'ROUND 2/9')
 hit('N',8);hit('Y',table)
 label(16,152,'ROUND 1/9')
-assert.deepEqual(m.saved.slice(seasonStart,secondSeason),restarted)
-console.log('New seasons, retained title, second profile loss and in-progress restart passed')
+const nextSeason=m.saved.slice(seasonStart,seasonEnd)
+assert(nextSeason[2]<8,'valid new opponent rotation')
+restarted[2]=nextSeason[2]
+assert.deepEqual(nextSeason,restarted)
+console.log('New seasons, retained title, loss after restart and in-progress restart passed')
 
 // A legal saved season with a nine-way tie. Each player beat the next
 // four around a circle, so both wins and wins within the group are four.
@@ -313,5 +313,5 @@ hit(' ',21);hit(' ',14);hit(enter,2)
 assert.deepEqual(pocket(),live)
 assert.deepEqual(m.screen,screen)
 hit('S',14);open(table);hit(enter,8);hit('Y',33)
-assert.equal(names[read(s.eventCfg+19)],rival(0))
+assert.equal(names[read(s.eventCfg+18)],rival(0))
 console.log('Switch from a live game requires confirmation and cancellation restores the hand')

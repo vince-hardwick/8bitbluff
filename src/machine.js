@@ -48,7 +48,7 @@ export class Spectrum{
   r.pc=this.cpu.popWord()
  }
  get screen(){return this.banks[this.ula].subarray(0,6912)}
- get saved(){return this.banks[5].subarray(0x1e00,0x2000)}
+ get saved(){return this.banks[5].subarray(0x1e00,0x1e00+141)}
  key(k,down){
   const i=keymap.indexOf(k)
   if(i<0)return

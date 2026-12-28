@@ -18,7 +18,7 @@ const play=(call,raise,options=menu)=>['Table keys',[
 // These keys mirror the Spectrum menus. Numeric values and presets
 // are selected, validated and saved entirely on the Z80.
 const setupKeys=(action,restart=false)=>['Game setup',[
- [['1','Profile'],['2','Rename'],['3','You'],['4','CPU'],['D','Timer']],
+ [['2','Rename'],['3','You'],['4','CPU'],['D','Timer']],
  [['6','Blinds'],['7','Stacks'],['8','Interval'],['9','Suits'],['0','Table']],
  [['E','Show Odds'],['5','CPU skill'],['Q','Music'],['A','Tracks'],['W','Sound FX']],
  [[enter,action,'mint'],modes,title,...(restart?[['N','Restart']]:[])]
@@ -39,10 +39,10 @@ const panels={
  4:['Enter amount',[keys('12345'),keys('67890'),[['D','Erase'],cancel,ok]]],
  5:setupKeys('Play'),
  6:['Player name',[keys('QWERTYU'),keys('IOPASDF'),keys('GHJKLZX'),keys('CVBNM'),[['0','Erase'],cancel,[enter,'Save','mint']]]],
- 7:['Player records',[keys('1234'),[achievements,trophies,back]]],
+ 7:['Player records',[[achievements,trophies,back]]],
  8:['Confirm?',[[['N','No'],['Y','Yes','yellow']]]],
  9:['Next deal',[[[space,'Continue','yellow']],...menu]],
- 10:['Player record',[[achievements,trophies,back]]],
+ 10:['Player records',[[achievements,trophies,deal]]],
  11:play('Check','Raise'),
  12:play('Call',null),
  13:play('Check','Bet'),

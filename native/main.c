@@ -399,7 +399,7 @@ void previewTable(u8 theme){
  proc(0x605e);
  at(17,0);ink=15;paint(156);
  right(247,0,15,"TABLE PREVIEW");
- portrait(choice.villain,0,1);portrait(lib.tab[choice.player].face,0,12);
+ portrait(choice.villain,0,1);portrait(lib.record.face,0,12);
  put(40,10,PINK,faces[choice.villain]);put(40,98,CYAN,"YOU");
  card(12,1,NOT,0);card(16,1,NOT,0);
  card(12,12,12,0);card(16,12,25,0);
@@ -688,9 +688,9 @@ static void prepareCollection(void){
  if(!ready){proc(0x6076);ready=1;}
  else page(3);
 }
-void openCollection(u8 player,u8 mode,u8 returnBank){
+void openCollection(u8 mode,u8 returnBank){
  prepareCollection();
- collection(player,mode);
+ collection(mode);
  page(returnBank);
 }
 static u8 scene;
@@ -749,7 +749,7 @@ u8 special(u8 k){
    else if(eventId)pauseEvent();
    else settings();
    return 1;
-  case 'L':openView(leaderboard);return 1;
+  case 'L':openView(records);return 1;
   case 'G':showStats();return 1;
   case 'H':openView(guide);return 1;
   case 'B':if(eventId==FLYING_BLIND)return 1;cfg.guide=!cfg.guide;return 1;
@@ -1094,7 +1094,7 @@ void result(void){
  if(finished&&eventId)group=eventId==LEAGUE?LEAGUE_DONE:EVENT_DONE;
  else if(eventId)group=eventId==FLYING_BLIND?BLIND_HAND:EVENT_HAND;
  u8 k=get(group);
- if(k=='A'){openCollection(cfg.player,ACHIEVEMENTS,6);return;}
+ if(k=='A'){openCollection(ACHIEVEMENTS,6);return;}
  if(finished&&eventId&&(k==' '||k==13||k=='S')){
   if(eventId==LEAGUE)returnToLeague();else eventResult();
   return;
@@ -1133,7 +1133,7 @@ void settings(void){
  copy((u8*)&choice,(u8*)&cfg,sizeof(Config));
  for(;;){
   u8 active=playing&&!finished;
-  u8 changed=choice.player!=cfg.player||choice.sb!=cfg.sb||choice.bb!=cfg.bb||
+  u8 changed=choice.sb!=cfg.sb||choice.bb!=cfg.bb||
    choice.st[0]!=cfg.st[0]||choice.st[1]!=cfg.st[1]||choice.period!=cfg.period;
   u8 mode=active?(changed?NEW_MATCH:RESUME):(finished?NEW_MATCH:SETUP);
   showSetup(mode);
@@ -1162,7 +1162,6 @@ void settings(void){
     centred(171,"RESTART MATCH?  Y/N",GOLD);swap();
     if(get(CONFIRM)!='Y'){
      // Only discard changes that would invalidate the hand in progress.
-     choice.player=cfg.player;
      choice.sb=cfg.sb;choice.bb=cfg.bb;choice.period=cfg.period;
      choice.st[0]=cfg.st[0];choice.st[1]=cfg.st[1];
      continue;
@@ -1170,7 +1169,7 @@ void settings(void){
    }
    if(!active||changed||k=='N')playing=0;
    copy((u8*)&cfg,(u8*)&choice,sizeof(Config));
-   music=cfg.musicOn;me=&lib.tab[cfg.player];
+   music=cfg.musicOn;
    if(cfg.level!=2)expert=0;
    return;
   }
@@ -1193,9 +1192,6 @@ void mini(u8 c){
  u8 s=suitOf[c];
  ink=120+cfg.suit[s];paint(189+rankOf[c]);paint(152+s);
 }
-void recordPortrait(u8 face,u8 y){
- page(6);portrait(face,1,y);page(4);
-}
 // Copy one Help tab into the idle Expert sample space before
 // paging the font back in. The first tab fits in half the space.
 u8 *helpTab(u8 tab){
@@ -1208,30 +1204,27 @@ u8 *helpTab(u8 tab){
 }
 void initialize(void){
  u8 i;
- if(lib.sig!=0x58ab||lib.end!=0xa136){
+ if(lib.sig!=0x33ab||lib.end!=0xa136){
   zero((u8*)&lib,sizeof(lib));
   cfg.st[0]=cfg.st[1]=2000;
   cfg.sb=10;cfg.bb=20;cfg.period=10;
   cfg.guide=cfg.sfx=cfg.level=1;
   cfg.suit[1]=cfg.suit[3]=2;
-  for(i=0;i<4;i++){
-   Record *r=&lib.tab[i];
-   copy(r->name,"SEAT 1",7);
-   r->name[5]+=i;r->face=(i+1)&3;
-  }
-  lib.end=0xa136;lib.sig=0x58ab;
+  copy(lib.record.name,"PLAYER",7);
+  lib.record.face=1;
+  lib.end=0xa136;lib.sig=0x33ab;
  }
  // An interrupted edit may contain inconsistent blinds. Repair only
  // the affected settings, so completed hand records always survive.
  if(cfg.sb<1||cfg.sb>=cfg.bb||cfg.bb>min(cfg.st[0],cfg.st[1])||cfg.st[0]>9999||cfg.st[1]>9999){
   cfg.sb=10;cfg.bb=20;cfg.st[0]=cfg.st[1]=2000;
  }
- cfg.player&=3;cfg.villain%=CAST_SIZE;cfg.level%=3;
+ cfg.villain%=CAST_SIZE;cfg.level%=3;
  if(lib.felt>=FELTS)lib.felt=CLASSIC;
  if(lib.soundtrack>7)lib.soundtrack=0;
  lib.seconds=limits[timeIndex()];
- for(i=0;i<4;i++)lib.tab[i].face%=CAST_SIZE;
- me=&lib.tab[cfg.player];
+ lib.record.face%=CAST_SIZE;
+ me=&lib.record;
  for(i=0;i<52;i++){
   rankOf[i]=i%13;suitOf[i]=i/13;
   u8 *slot=(u8*)0xbb00+4*i;
@@ -1240,7 +1233,6 @@ void initialize(void){
   word(slot+1)=bits[rankOf[i]];
  }
  seed=0x7fced531UL;
- page(4);restoreAchievements();page(6);
  playing=finished=eventId=roundIndex=0;
 }
 static void titleMenu(void){

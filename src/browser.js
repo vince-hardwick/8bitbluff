@@ -9,8 +9,8 @@ function render(frame){
  display(machine.screen,machine.border,frame&16,picture.data)
  ctx.putImageData(picture,(canvas.width-picture.width)/2,(canvas.height-picture.height)/2)
 }
-// Keep the original key so the renamed game loads existing profiles and records.
-const storage='poker128k.spectrum.ram.v1'
+// The single player record is independent of the old four-seat save.
+const storage='poker128k.player.v1'
 let audio,channels,last='',machine
 // The program uses AY tone mode on A, B and C, with software-controlled
 // volumes. No audio samples or note sequences reside in the host.
@@ -48,7 +48,7 @@ function persist(){
  try{localStorage.setItem(storage,text);last=text}catch{}
 }
 async function start(){
- const request=await fetch('./HeadsUpHoldEm128K.tap?v=32')
+ const request=await fetch('./HeadsUpHoldEm128K.tap?v=33')
  if(!request.ok)throw Error('Could not read tape')
  machine=new Spectrum(new Uint8Array(await request.arrayBuffer()))
  try{

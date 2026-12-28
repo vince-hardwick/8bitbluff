@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {Spectrum} from './src/machine.js'
 import {best} from './tools/kev.js'
-import {awards,allEvents,comeback,winChipAndChair,presentation,checkTrophy,raster,controls} from './tools/spectrum-test.mjs'
+import {saveOffsets,awards,allEvents,comeback,winChipAndChair,presentation,checkTrophy,raster,controls} from './tools/spectrum-test.mjs'
 
 const s=JSON.parse(fs.readFileSync('tools/symbols.json'))
 const tape=fs.readFileSync('dist/HeadsUpHoldEm128K.tap')
@@ -73,7 +73,7 @@ for(let level=0;level<3;level++){
  write(s.lib+12,level)
  const rates=[]
  for(let face=0;face<8;face++){
-  write(s.lib+21,face)
+  write(s.lib+saveOffsets.opponent,face)
   const totals=[]
   for(const power of [23,90]){
    write(0x5b06,29,111,180,229)
@@ -104,7 +104,7 @@ for(let level=0;level<3;level++){
 write(s.stage,3);write(s.raises,1)
 put(s.high,60);put(s.price,60);put(s.minimum,120)
 function move(face,eq,roll=50){
- write(s.lib+21,face);write(s.rangeEq,eq)
+ write(s.lib+saveOffsets.opponent,face);write(s.rangeEq,eq)
  return call('styledPolicy',roll)
 }
 assert.equal(move(4,30),'C')
@@ -118,7 +118,7 @@ for(let face=4;face<8;face++){
  assert.equal(move(face,85,0),'C')
 }
 const enter='\r'
-const cfg=s.eventCfg,award=(id,profile=0)=>word(s.lib+364+16*profile+2*(id-1))
+const cfg=s.eventCfg,award=id=>word(s.lib+saveOffsets.events+2*(id-1))
 const order=[0,2,3,1]
 const rules=[
  [2000,2000,10,10],[2000,2000,10,10],[100,3900,10,10,0,1],
@@ -131,7 +131,7 @@ function verify(id,round){
  assert.equal(word(cfg+4),you);assert.equal(word(cfg+6),them)
  assert.equal(word(cfg+8),id===1&&round===3?5:period)
  assert.equal(read(cfg+10),level??(id===1?[0,1,2,2][round]:id===2?2:1))
- assert.equal(read(cfg+19),face??order[round])
+ assert.equal(read(cfg+18),face??order[round])
 }
 // Put the human on the last call of a known hand. The actual keyboard,
 // pot transfer, scoring, payout, records and event transitions run as usual.
@@ -178,7 +178,7 @@ for(let id=1;id<=8;id++){
   // The event counts on the last match only, including in a four-round run.
   assert.equal(m.saved[awards.events],(1<<(id-1+Number(final)))-1)
   assert.equal(!!(m.saved[awards.milestones]&allEvents),id===8&&final)
-  assert(m.saved[awards.rivals]&(1<<read(cfg+19)))
+  assert(m.saved[awards.rivals]&(1<<read(cfg+18)))
   hit('A',49);hit(' ',30)
   hit('L',7);hit(' ',30)
   assert.equal(award(id),+final)
@@ -225,20 +225,20 @@ for(let id=1;id<=8;id++){
   }
  }
  assert.deepEqual(m.saved.slice(2,22),savedConfig)
- assert.equal(award(id),1);assert.equal(award(id,1),0)
+ assert.equal(award(id),1)
 }
 const saved=m.saved.slice()
 boot(saved)
 assert.deepEqual(m.saved,saved)
-hit('S',5);hit('1',5);hit('G',21);hit('1',22);hit(enter,33)
+hit('S',5);hit('G',21);hit('1',22);hit(enter,33)
 finishMatch(true);hit(' ',25);hit(enter,33);finishMatch(false)
 assert.equal(presentation(m,()=>hit(' ',24)).length,0,'lost event')
-assert.equal(award(1,1),0)
+assert.equal(award(1),1)
 hit(enter,33);verify(1,0)
 hit('S',23);hit('X',8);hit('Y',21)
 hit('3',22);hit(enter,33);winChipAndChair(m,s)
-assert.equal(award(3,1),1);assert.equal(award(3),1)
-checkTrophy(presentation(m,()=>hit(' ',24)),titles[2],'CHALLENGE COMPLETE','SEAT 2')
+assert.equal(award(3),2)
+checkTrophy(presentation(m,()=>hit(' ',24)),titles[2],'CHALLENGE COMPLETE')
 hit(' ',21);hit(' ',5);hit(enter,2)
 hit('S',14);hit('G',21);hit('4',22);hit(enter,8);hit('N',21);hit(' ',14);hit(enter,2)
 assert.equal(word(s.pot),30)
@@ -246,7 +246,7 @@ hit('S',14);hit('G',21);hit('4',22);hit(enter,8);hit('Y',33)
 hit('F',31);press(' ')
 for(let i=0;i<100&&word(s.hand)!==2;i++)m.frame()
 assert.equal(word(s.blind),40)
-console.log('Eight events, all rounds, defeat, retry, exit, doubling, two profiles and reloading passed')
+console.log('Eight events, all rounds, defeat, retry, exit, doubling, repeat wins and reloading passed')
 
 // Check every exposed river against the reference five-card scorer,
 // including every single rank and suit painted on the ULA screen.
@@ -344,7 +344,7 @@ const titleSP=m.cpu.regs.sp
 for(let i=0;i<5;i++){
  hit(' ',2);assert.equal(word(s.hand),1)
  hit('S',14);decline(14);hit(enter,2)
- hit('S',14);hit('1',15);decline(15);returnToTitle()
+ hit('S',14);hit('6',16);hit('1',16);hit(enter,15);decline(15);returnToTitle()
  assert.equal(m.cpu.regs.sp,titleSP)
 }
 hit(' ',2);hit('F',9);hit('S',14);decline(14);hit(enter,9)
@@ -357,4 +357,4 @@ hit('G',21);hit('6',22);hit(enter,26);hit('F',32)
 hit('S',23);decline(23);hit(' ',32);hit('S',23);returnToTitle()
 hit('G',21);hit(' ',5);returnToTitle()
 hit(' ',2);assert.equal(word(s.hand),1);assert.equal(word(s.pot),30)
-console.log('Title restored from setup and event pause, preserving profiles, completed hands and cancelled matches')
+console.log('Title restored from setup and event pause, preserving records, completed hands and cancelled matches')

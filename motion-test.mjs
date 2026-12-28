@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {Spectrum} from './src/machine.js'
 import {best} from './tools/kev.js'
-import {parseCards,stageRiverCall} from './tools/spectrum-test.mjs'
+import {saveOffsets,parseCards,stageRiverCall} from './tools/spectrum-test.mjs'
 const s=JSON.parse(fs.readFileSync('tools/symbols.json'))
 const tape=fs.readFileSync('dist/HeadsUpHoldEm128K.tap')
 let m,frames
@@ -21,7 +21,7 @@ function hit(key,mode){
 function deal(who=0){
  m=new Spectrum(tape)
  run(40)
- m.saved[15]=0;m.saved[21]=who;m.saved[22+49]=who
+ m.saved[15]=0;m.saved[saveOffsets.opponent]=who;m.saved[22+49]=who
  const io=m.writePort.bind(m)
  frames=[]
  m.writePort=(p,v)=>{

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {Spectrum} from './src/machine.js'
+import {saveOffsets} from './tools/spectrum-test.mjs'
 import {best} from './tools/kev.js'
 const m=new Spectrum(fs.readFileSync('dist/HeadsUpHoldEm128K.tap'))
 const s=JSON.parse(fs.readFileSync('tools/symbols.json'))
@@ -39,7 +40,7 @@ function art(start){return gfx.subarray(start-0xc000,start-0xc000+9)}
 const faces=new Set()
 for(let id=0;id<8;id++){
  const sheet=fs.readFileSync(id<4?'art/portraits.scr':'art/opponents.scr')
- set(0x5e15,id)
+ set(0x5e00+saveOffsets.opponent,id)
  set(0x5e16+49,id)
  for(const [done,folded,winner] of [[0,255,1],[1,255,2],[1,255,0],[1,255,1],[1,1,0],[1,0,1]]){
   set(s.handDone,done);set(s.folded,folded);set(s.winner,winner)
@@ -140,7 +141,7 @@ console.log('Both chip sprites, both flight paths and exact frame restoration pa
 // short and all-in chops, and both directions of a match-winning payout.
 const read16=a=>m.readMemory(a)+256*m.readMemory(a+1)
 const rack=v=>v?Math.max(1,Math.round(32*v/4000)):0
-set(0x5e15,0);set(0x5e16+49,1)
+set(0x5e00+saveOffsets.opponent,0);set(0x5e16+49,1)
 for(const [winner,stake,fold] of [[0,300,false],[1,300,false],[2,300,false],
   [0,2000,false],[1,2000,false],[2,2000,false],[2,10,false],[0,10,true],[1,10,true]]){
  const board=winner===2?[8,9,10,11,12]:[0,14,31,46,9]

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {controls,stageMatchPoint,lastRound,replayDeal} from './tools/spectrum-test.mjs'
+import {saveOffsets,controls,stageMatchPoint,lastRound,replayDeal} from './tools/spectrum-test.mjs'
 
 const tape=fs.readFileSync('dist/HeadsUpHoldEm128K.tap')
 let m
@@ -28,7 +28,7 @@ hit(' ',5)
 assert.deepEqual(m.saved,original,'cancel')
 hit('A',51);hit('7',51);hit('\r',5)
 const saved=original.slice()
-saved[486]=6
+saved[saveOffsets.track]=6
 assert.deepEqual(m.saved,saved,'only the soundtrack choice is saved')
 boot(saved)
 hit('S',5);hit('A',51)
@@ -72,7 +72,7 @@ function hear(play){
 }
 function playing(pick=0){
  const save=original.slice()
- save[13]=1;save[486]=pick
+ save[13]=1;save[saveOffsets.track]=pick
  boot(save)
 }
 function opening(pick){

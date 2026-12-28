@@ -32,7 +32,7 @@ void beginHand(void){
 void beginMatch(void){
  playing=1;finished=0;expert=rules.level==2;
  hand=btn=0;
- me=&lib.tab[cfg.player];
+ me=&lib.record;
  stack[0]=rules.st[0];stack[1]=rules.st[1];
  blind=rules.bb;small=rules.sb;
  beginHand();
@@ -48,7 +48,7 @@ void scoreMatch(void){
   if(!winner){
    me->titles++;if(expert)me->expert++;
    if(eventId&&eventId!=LEAGUE&&(!tour(eventId)||roundIndex==3)){
-    u16 *wins=&lib.awards[cfg.player][eventId-1];
+    u16 *wins=&lib.awards[eventId-1];
     if(*wins<65535)(*wins)++;
    }
   }

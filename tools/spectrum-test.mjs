@@ -5,10 +5,12 @@ import {faces} from './tiles.js'
 import {best} from './kev.js'
 
 // Published first-seat save offsets and milestones, independent of the linker.
-export const awards={hands:470,milestones:471,rivals:472,events:473}
+export const saveOffsets={opponent:20,theme:21,record:22,reads:99,events:107,timer:123,season:124,earned:134,track:138,end:139}
+const first=saveOffsets.earned
+export const awards={hands:first,milestones:first+1,rivals:first+2,events:first+3}
 export const comeback=16,allRivals=32,allEvents=64,leagueTitle=128
 
-// First profile, eight completed rounds on Regular with no seat rotation.
+// Eight completed rounds on Regular with no seat rotation.
 // Use the same shuffle for the last match and the three CPU fixtures.
 export const lastRound={
  sole:[8,2,0,172,232,113,118],
@@ -116,7 +118,7 @@ export function presentation(m,advance){
  }
  return images
 }
-export function checkTrophy(images,event,caption,player='SEAT 1'){
+export function checkTrophy(images,event,caption,player='PLAYER'){
  assert(images.length>0,'missing presentation for '+event)
  for(const frame of images){
   const {label}=controls(()=>frame)

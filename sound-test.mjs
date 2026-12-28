@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {controls,lastRound,parseCards,replayDeal,stageRiverCall} from './tools/spectrum-test.mjs'
+import {saveOffsets,controls,lastRound,parseCards,replayDeal,stageRiverCall} from './tools/spectrum-test.mjs'
 
 const tape=fs.readFileSync('dist/HeadsUpHoldEm128K.tap')
 const symbols=JSON.parse(fs.readFileSync('tools/symbols.json'))
@@ -97,7 +97,7 @@ silent(()=>hit(' ',24))
 for(const season of [lastRound.shared,lastRound.sole,lastRound.cpuOnly]){
  m=new Spectrum(tape)
  m.saved.set(profile)
- m.saved.set(season,430)
+ m.saved.set(season,saveOffsets.season)
  until(1)
  hit('G',21);hit('9',43)
  replayDeal(m,lastRound.seed);hit('\r',33)

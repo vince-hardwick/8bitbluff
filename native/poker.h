@@ -13,7 +13,7 @@ typedef unsigned long u32;
 // Output-only key group for optional emulator keyboards. The Z80 reads
 // every action from the unmodified Spectrum keyboard matrix.
 #define panel byte(0x5b13)
-enum { BUSY, TITLE, PLAY, SIZE, NUMERIC, SETUP, NAME, BOARD, CONFIRM, AGAIN, BACK, CHECK, FACING_ALL, OPEN,
+enum { BUSY, TITLE, PLAY, SIZE, NUMERIC, SETUP, NAME, RECORDS, CONFIRM, AGAIN, TITLE_RECORDS, CHECK, FACING_ALL, OPEN,
        RESUME, NEW_MATCH, BLINDS, STACKS, SUITS, HELP, TITLE_HELP, EVENTS, EVENT_PREVIEW,
        EVENT_PAUSE, EVENT_END, EVENT_NEXT, BLIND_PLAY, BLIND_ALL, BLIND_CHECK, BLIND_OPEN, EVENT_DONE, EVENT_HAND, BLIND_HAND,
        EVENT_PLAY, EVENT_ALL, EVENT_CHECK, EVENT_OPEN, LINEUP, TABLE_STYLE, GRAPH, OUTS_VIEW, OUTS_PAGES,
@@ -69,10 +69,8 @@ typedef struct {
 typedef char PayoutMustFit[sizeof(Record)<=0x5e00-PAYOUT_RECORD?1:-1];
 typedef struct {
  u16 sb,bb,st[2],period;
- u8 level,musicOn,sfx,guide,suit[4],player,villain;
+ u8 level,musicOn,sfx,guide,suit[4],villain;
 } Config;
-// Per-seat history follows the original signature and records. Unused
-// bytes on earlier tapes are already zero, so old profiles stay valid.
 typedef struct {
  u8 opportunities,aggression,faced,folds,checked,stabs,shown,weak;
 } Reads;
@@ -86,17 +84,18 @@ typedef struct {
 typedef struct {
  u16 sig;
  Config cfg;
- Record tab[4];
- u16 end;
- Reads reads[4];
- u16 awards[4][8]; // One counter per event per profile, after the v14 data.
- u8 felt; // Appended after the awards. Old saves contain zero (Classic).
- u8 seconds; // One shared decision limit. Zero keeps untimed play.
- Season league[4];
- Achievements earned[4];
+ u8 felt;
+ Record record;
+ Reads reads;
+ u16 awards[8];
+ u8 seconds;
+ Season league;
+ Achievements earned;
  u8 soundtrack;
+ u16 end;
 } Library;
-typedef char SaveMustFit[sizeof(Library)<=512?1:-1];
+// The browser persists just this span. The rest of 5E00h..5FFFh is free.
+typedef char SaveSizeCheck[sizeof(Library)==141?1:-1];
 enum { CLASSIC, MIDNIGHT, CASINO, ROYAL, MONOCHROME, FELTS };
 void colourTable(u8 theme,u8 dealt);
 void tableOptions(void);
@@ -193,11 +192,10 @@ void showStats(void);
 extern u8 winningMask[2];
 void celebrate(void);
 // Bank 4 secondary screens. Only fixed code switches to the bank
-// containing the portraits (6), guide text or scorer (7).
+// containing the guide text or scorer (7).
 #define viewFlip() proc(0x6073)
-void leaderboard(void);
+void records(void);
 void guide(void);
-void recordPortrait(u8 face,u8 y);
 u8 *helpTab(u8 tab);
 extern u8 qbuf[8];
 u8 digits(u16 n);
@@ -209,16 +207,14 @@ u8 leagueMenu(u8 fromMatch);
 u8 league(u8 fromMatch);
 u8 leaguePause(void);
 void leagueResult(void);
-u8 defeatedLeagueRivals(u8 player);
-void restoreAchievements(void);
 void earnAchievements(void);
 // Bank 3. Share the same catalogue and status in both display modes.
 extern u8 fresh[4];
-void openCollection(u8 player,u8 mode,u8 returnBank);
+void openCollection(u8 mode,u8 returnBank);
 void presentTrophy(u8 id,u8 shared);
 void endPresentation(void);
 void trophyScreen(u8 id,u8 shared);
-void collection(u8 player,u8 mode);
+void collection(u8 mode);
 void tracks(void);
 void listen(u8 pick,u8 returnBank);
 enum { LOUNGE=6, FINALS, TABLE_MIX };

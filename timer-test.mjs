@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {controls,replayDeal} from './tools/spectrum-test.mjs'
+import {saveOffsets,controls,replayDeal} from './tools/spectrum-test.mjs'
 
 const tape=readFileSync('dist/HeadsUpHoldEm128K.tap')
 const symbols=JSON.parse(readFileSync('tools/symbols.json'))
-const setting=429
+const setting=saveOffsets.timer
 let m
 const read=a=>m.readMemory(a)
 const panel=()=>read(0x5b13)
@@ -121,9 +121,9 @@ for(const [key,mode] of [['H',19],['G',39],['O',40],['L',7],['S',14]]){
  assert.equal(panel(),mode,key+' should pause the decision')
  assert.deepEqual(m.screen,previous,key+' should be undisturbed by the clock')
  if(key==='L'){
-  hit('1',10);hit('A',49);hit('T',50)
+  hit('A',49);hit('T',50)
   advance(520)
-  hit('4',50);hit(' ',49);hit(' ',10);hit(' ',7)
+  hit('4',50);hit(' ',49);hit(' ',7)
  }
  if(key==='S')hit('D',14)
  hit(' ',openWithOuts)

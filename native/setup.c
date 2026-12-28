@@ -29,8 +29,7 @@ const u8 palettes[][4]={{0,2,0,2},{0,2,4,1},{0,0,0,0},{1,2,1,2}};
 const char suitKeys[]="RTYU";
 const u16 smalls[]={5,10,25,50},stacks[]={500,1000,2000,5000};
 
-// Use the colours themselves as the saved setting. Old profiles and
-// any custom combination still work without a separate preset field.
+// Saving the colours also supports custom combinations without a preset field.
 u8 palette(const u8 *s){
  u8 i,j;
  for(i=0;i<4;i++){
@@ -60,11 +59,10 @@ void item(u8 y,u8 k,const char *s){
  px(132,y*8);ink=CYAN;
 }
 void showSetup(u8 mode){
- Record *r=&lib.tab[choice.player];
+ Record *r=&lib.record;
  head("GAME SETUP");
- label(16,2,'1',"PROFILE");
+ put(16,16,WHITE,"NAME");
  put(84,16,CYAN,r->name);
- num(145,17,SMALL|7,choice.player+1);text("/4");
  label(192,2,'2',"RENAME");
  rule(3);
  portrait(r->face,2,4);
@@ -218,9 +216,8 @@ static void lineup(void){
 }
 
 void changeSetting(u8 k){
- Record *r=&lib.tab[choice.player];
+ Record *r=&lib.record;
  switch(k){
-  case '1':choice.player=(choice.player+1)&3;break;
   case '2':rename(r);break;
   case '3':r->face=(r->face+1)%CAST_SIZE;break;
   case '4':lineup();break;

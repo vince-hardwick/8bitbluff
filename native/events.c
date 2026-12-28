@@ -80,12 +80,12 @@ static void primary(const char *action,const char *back){
 }
 static void menu(void){
  head("GAME MODES");
- put(16,14,CYAN,lib.tab[choice.player].name);
+ put(16,14,CYAN,lib.record.name);
  right(239,15,SMALL|GOLD,"EVENT WINS");
  rule(3);
  for(u8 i=0;i<8;i++){
   u8 y=4+2*i;
-  u16 won=lib.awards[choice.player][i];
+  u16 won=lib.awards[i];
   hotkey(16,y,'1'+i,i<2?112:104);
   ink=won?GOLD:WHITE;text(eventNames[i]);
   if(won){
@@ -208,7 +208,7 @@ void eventResult(void){
    centred(109,winner?"WON THE MATCH":"DEFEATED",WHITE);
   }
   put(56,145,SMALL|CYAN,me->name);
-  put(106,145,SMALL|GOLD,"EVENT WINS ");number(lib.awards[cfg.player][id-1]);
+  put(106,145,SMALL|GOLD,"EVENT WINS ");number(lib.awards[id-1]);
   primary(winner?" ENTER  RETRY ":" ENTER  REPLAY ","SPACE  MODES");
   centred(177,"G GRAPH",SMALL|CYAN);swap();
   endPresentation();
