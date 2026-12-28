@@ -42,8 +42,8 @@ void scoreMatch(void){
  me->played++;
  lastPot=pot;pot=0;
  handDone=1;
- if(!stack[0]||!stack[1]){
-  finished=1;me->matches++;
+ if(finished){
+  me->matches++;
   if(!winner){
    me->titles++;if(expert)me->expert++;
    if(eventId&&eventId!=LEAGUE&&(!tour(eventId)||roundIndex==3)){

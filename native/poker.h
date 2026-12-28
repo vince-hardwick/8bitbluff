@@ -17,7 +17,7 @@ enum { BUSY, TITLE, PLAY, SIZE, NUMERIC, SETUP, NAME, BOARD, CONFIRM, AGAIN, BAC
        RESUME, NEW_MATCH, BLINDS, STACKS, SUITS, HELP, TITLE_HELP, EVENTS, EVENT_PREVIEW,
        EVENT_PAUSE, EVENT_END, EVENT_NEXT, BLIND_PLAY, BLIND_ALL, BLIND_CHECK, BLIND_OPEN, EVENT_DONE, EVENT_HAND, BLIND_HAND,
        EVENT_PLAY, EVENT_ALL, EVENT_CHECK, EVENT_OPEN, LINEUP, TABLE_STYLE, GRAPH, OUTS_VIEW, OUTS_PAGES,
-       LEAGUE_INTRO, LEAGUE_TABLE, LEAGUE_FIXTURES, LEAGUE_PAUSE, LEAGUE_FINAL, LEAGUE_BYE };
+       LEAGUE_INTRO, LEAGUE_TABLE, LEAGUE_FIXTURES, LEAGUE_PAUSE, LEAGUE_FINAL, LEAGUE_BYE, LEAGUE_DONE };
 #define HAS_OUTS 64
 #define music byte(0x5b04)
 #define fx byte(0x5b05)
@@ -65,6 +65,10 @@ typedef struct {
  u16 big, best, all, good, chopped, bad, lucky, raised, entered, stole, expert;
  u8 face,badCards[9],luckyCards[9],bestCards[7],badAt,luckyAt;
 } Record;
+// During League settlement the idle Help buffer holds the draw first
+// and a pending player record at its upper end.
+#define PAYOUT_RECORD 0x5d80
+typedef char PayoutMustFit[sizeof(Record)<=0x5e00-PAYOUT_RECORD?1:-1];
 typedef struct {
  u16 sb,bb,st[2],period;
  u8 level,musicOn,sfx,guide,suit[4],player,villain;

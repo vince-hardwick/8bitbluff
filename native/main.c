@@ -892,7 +892,15 @@ void noteBeat(void){
   copy(p,h[0],2);copy(p+2,h[1],2);copy(p+4,board,5);
  }
 }
+static __at(PAYOUT_RECORD) Record pendingRecord;
 void settle(void){
+ Record *profile=me;
+ // A showdown and the other fixtures can span several browser saves.
+ // Keep this payout private until both the record and round are ready.
+ if(eventId==LEAGUE){
+  copy((u8*)&pendingRecord,(u8*)me,sizeof(Record));
+  me=&pendingRecord;
+ }
  u8 show=folded==NOT;
  badBeat=survived=0;
  if(show){
@@ -923,8 +931,15 @@ void settle(void){
   me->best=myscore;copy(me->bestCards,h[0],2);copy(me->bestCards+2,board,street);
   for(u8 i=2+street;i<7;i++)me->bestCards[i]=NOT;
  }
- page(1);learn();scoreMatch();
+ // Finish the simulations first. leagueResult publishes the round at
+ // vblank so the profile counters follow within the same saved frame.
+ finished=!stack[0]||!stack[1];
  if(finished&&eventId==LEAGUE){page(4);leagueResult();}
+ page(1);learn();scoreMatch();
+ if(eventId==LEAGUE){
+  copy((u8*)profile,(u8*)me,sizeof(Record));
+  me=profile;
+ }
  page(0);recordStats();page(6);
 }
 
@@ -1031,7 +1046,10 @@ void result(void){
  else centred(169,finished?" SPACE  NEW MATCH ":"  SPACE   NEXT HAND  ",SMALL|96);
  bottom();
  swap();key=0;
- u8 k=get(!eventId?AGAIN:finished?EVENT_DONE:eventId==FLYING_BLIND?BLIND_HAND:EVENT_HAND);
+ u8 group=AGAIN;
+ if(finished&&eventId)group=eventId==LEAGUE?LEAGUE_DONE:EVENT_DONE;
+ else if(eventId)group=eventId==FLYING_BLIND?BLIND_HAND:EVENT_HAND;
+ u8 k=get(group);
  if(finished&&eventId&&(k==' '||k==13||k=='S')){
   if(eventId==LEAGUE)returnToLeague();else eventResult();
   return;

@@ -10,6 +10,8 @@ import {best} from './tools/kev.js'
 const tape=readFileSync('dist/HeadsUpHoldEm128K.tap')
 const names=['REX','ACE','RUBY','DUKE','PEARL','SPIKE','TESS','IVY','YOU']
 const enter='\r',intro=42,table=43,fixtures=44
+const seasonStart=430,seasonBytes=10,resultStart=seasonStart+3
+const secondSeason=seasonStart+seasonBytes
 let m
 const {hit,until,label}=controls(()=>m)
 function boot(save){
@@ -36,7 +38,7 @@ const original=m.saved.slice()
 open(intro)
 hit(enter,table)
 const fresh=m.saved.slice()
-assert.deepEqual(fresh.slice(0,430),original.slice(0,430))
+assert.deepEqual(fresh.slice(0,seasonStart),original.slice(0,seasonStart))
 assert.notDeepEqual(fresh,original)
 hit('F',fixtures)
 const draw=[],byes=[],pairs=new Set()
@@ -68,7 +70,7 @@ const s=JSON.parse(readFileSync('tools/symbols.json'))
 const read=a=>m.readMemory(a),word=a=>read(a)+256*read(a+1)
 const pocket=()=>[...Array.from({length:4},(_,i)=>read(s.h+i)),word(s.pot),word(s.hand)]
 const rival=r=>draw[r].find(pair=>pair.includes('YOU'))?.find(n=>n!=='YOU')
-const pause=45
+const pause=45,matchDone=48
 boot(fresh)
 hit('S',5)
 hit('5',5) // Free play now Expert. This season stays Regular.
@@ -125,9 +127,22 @@ function resolve(round,win){
   }
   return memory(a)
  }
- const frames=other?hit('C',30):hit(enter,table)
+ // The browser may persist the profile at any frame, including on blur.
+ const tick=m.frame.bind(m),before=m.saved.slice(),snapshots=[]
+ if(other)m.frame=()=>{
+  tick()
+  snapshots.push(m.saved.slice())
+ }
+ const frames=other?hit('C',matchDone):hit(enter,table)
+ m.frame=tick
  m.readMemory=memory
  if(other){
+  assert.equal(m.saved[seasonStart],round+1)
+  assert.equal(m.saved[22+19],before[22+19]+1)
+  assert.equal(m.saved[22+21],before[22+21]+Number(win))
+  for(const save of snapshots){
+   assert.deepEqual(save,save[seasonStart]===round?before:m.saved,'Partial profile saved during settlement')
+  }
   assert.equal(word(s.stack),win?4000:0)
   assert.equal(word(s.stack+2),win?0:4000)
  }
@@ -151,9 +166,9 @@ function resolve(round,win){
  return {results,frames}
 }
 const first=resolve(0,true)
-assert.deepEqual(m.saved.slice(364,430),pending.slice(364,430))
+assert.deepEqual(m.saved.slice(364,seasonStart),pending.slice(364,seasonStart))
 const settled=m.saved.slice()
-hit('G',39);hit(' ',30)
+hit('G',39);hit(' ',matchDone)
 hit(' ',table)
 assert.deepEqual(m.saved,settled)
 boot(settled)
@@ -201,11 +216,11 @@ for(let round=1;round<9;round++){
  const {results,frames}=resolve(round,true)
  if(rival(round))hit(' ',round===8?final:byes[round+1]==='YOU'?bye:table)
  else{
-  assert.deepEqual(m.saved.slice(0,430),save.slice(0,430))
+  assert.deepEqual(m.saved.slice(0,seasonStart),save.slice(0,seasonStart))
   byeTime=frames
  }
  standings(round,results)
- assert.deepEqual(m.saved.slice(364,430),pending.slice(364,430))
+ assert.deepEqual(m.saved.slice(364,seasonStart),pending.slice(364,seasonStart))
 }
 assert.equal(word(s.lib+22+7),8) // Only the eight actual hands
 assert.equal(word(s.lib+22+19),8) // Eight matches
@@ -228,17 +243,17 @@ label(88,16,'TITLES 1',1)
 hit(enter,33)
 assert.equal(read(s.eventCfg+10),2,'New season uses current difficulty')
 hit('S',pause);hit('X',8);hit('Y',table)
-const restarted=m.saved.slice(430,440)
+const restarted=m.saved.slice(seasonStart,secondSeason)
 hit(' ',21);hit(' ',5);hit('1',5)
 open(intro)
 hit(enter,table)
 label(88,16,'TITLES 0',1)
-assert.deepEqual(m.saved.slice(430,440),restarted)
-hit(enter,33);lastCall(false);hit('C',30)
+assert.deepEqual(m.saved.slice(seasonStart,secondSeason),restarted)
+hit(enter,33);lastCall(false);hit('C',matchDone)
 hit(' ',table)
 const second=m.saved.slice()
-assert.deepEqual(second.slice(430,440),restarted)
-assert.equal(second[440],1)
+assert.deepEqual(second.slice(seasonStart,secondSeason),restarted)
+assert.equal(second[secondSeason],1)
 assert.equal(second[22+77+19],1)
 assert.equal(second[22+77+21],0)
 boot(second)
@@ -246,15 +261,15 @@ open(table)
 label(16,152,'ROUND 2/9')
 hit('N',8);hit('Y',table)
 label(16,152,'ROUND 1/9')
-assert.deepEqual(m.saved.slice(430,440),restarted)
+assert.deepEqual(m.saved.slice(seasonStart,secondSeason),restarted)
 console.log('New seasons, retained title, second profile loss and in-progress restart passed')
 
 // A legal saved season with a nine-way tie. Each player beat the next
 // four around a circle, so both wins and wins within the group are four.
 const tied=champion.slice()
-tied.fill(0,433,438)
+tied.fill(0,resultStart,resultStart+5)
 for(const [i,[a,b]] of draw.flat().entries()){
- if((names.indexOf(a)-names.indexOf(b)+9)%9<=4)tied[433+(i>>3)]|=1<<(i&7)
+ if((names.indexOf(a)-names.indexOf(b)+9)%9<=4)tied[resultStart+(i>>3)]|=1<<(i&7)
 }
 boot(tied)
 open(final)
@@ -264,6 +279,11 @@ for(let i=0;i<9;i++){
 }
 assert.deepEqual(m.saved,tied)
 console.log('Fully tied table shares first place without duplicating titles on load')
+
+boot(fresh)
+open(table)
+resolve(0,false)
+console.log('Each saved frame held a whole profile through both wins and losses')
 
 // Browsing or declining to leave free play must preserve the live hand.
 boot(fresh)

@@ -102,7 +102,8 @@ const panels={
  44:['Fixtures',[[['1','Previous'],['2','Next'],[space,'Table']]]],
  45:['League paused',[[[space,'Resume','mint'],title,['X','Leave match','rose']]]],
  46:['Final standings',[leagueControls]],
- 47:['Your bye',[[[enter,'Simulate round','mint']],leagueControls]]
+ 47:['Your bye',[[[enter,'Simulate round','mint']],leagueControls]],
+ 48:['Match finished',[[[space,'Standings','yellow']],[records,graph,help]]]
 }
 // Bit 6 comes from the Spectrum only when this decision allows Outs.
 for(const mode of [2,11,12,13,33,34,35,36]){

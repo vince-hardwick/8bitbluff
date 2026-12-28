@@ -14,6 +14,7 @@ typedef struct {
  u8 order[9];
 } Draw;
 static __at(0x5b80) Draw draw;
+typedef char DrawMustFit[sizeof(Draw)<=PAYOUT_RECORD-0x5b80?1:-1];
 #define season draw.season
 
 static const char *name(u8 id){return id==YOU?"YOU":faces[id];}
@@ -39,7 +40,7 @@ static u8 victor(u8 i){
  Fixture *f=draw.matches+i;
  return (season.results[i>>3]&(1<<(i&7)))?f->b:f->a;
 }
-// Deal on a private nine-card board. The two hands share five cards.
+// Deal nine distinct cards. The two hands share five board cards.
 // Never shuffle the match deck or enter the learning and records paths.
 static u8 simulate(void){
  u8 a=0,b=0,cards[9];
@@ -60,7 +61,7 @@ static u8 simulate(void){
  }while(a<2&&b<2);
  return b==2;
 }
-static u8 points(u8 id){
+static u8 rankingKey(u8 id){
  // Even eight head-to-head wins cannot outweigh one extra match win.
  return 9*draw.table[id].wins+draw.table[id].direct;
 }
@@ -82,11 +83,16 @@ static void standings(void){
  }
  for(u8 i=0;i<9;i++){
   u8 j=i;
-  while(j&&points(i)>points(draw.order[j-1])){
+  while(j&&rankingKey(i)>rankingKey(draw.order[j-1])){
    draw.order[j]=draw.order[j-1];j--;
   }
   draw.order[j]=i;
  }
+}
+static void saveSeason(u8 player){
+ // Publish a whole season from scratch RAM at a frame boundary.
+ vsync();
+ copy((u8*)&lib.league[player],(u8*)&season,sizeof(Season));
 }
 static void complete(u8 player){
  u8 i=4*season.played;
@@ -97,10 +103,8 @@ static void complete(u8 player){
  }
  season.played++;
  standings();
- if(season.played==9&&points(YOU)==points(draw.order[0])&&season.titles<65535)season.titles++;
- // Publish one complete round from scratch RAM at a frame boundary.
- vsync();
- copy((u8*)&lib.league[player],(u8*)&season,sizeof(Season));
+ if(season.played==9&&rankingKey(YOU)==rankingKey(draw.order[0])&&season.titles<65535)season.titles++;
+ saveSeason(player);
 }
 void leagueResult(void){
  copy((u8*)&season,(u8*)&lib.league[cfg.player],sizeof(Season));
@@ -138,8 +142,7 @@ static void newSeason(void){
  season.skill=choice.level+1;
  season.played=0;
  for(u8 i=0;i<5;i++)season.results[i]=0;
- vsync();
- copy((u8*)&lib.league[choice.player],(u8*)&season,sizeof(Season));
+ saveSeason(choice.player);
 }
 static u8 start(void){
  head("LEAGUE");
@@ -214,7 +217,7 @@ static void tableView(u8 id){
  for(u8 i=0;i<9;i++){
   u8 n=draw.order[i],y=40+12*i;
   Standing *p=draw.table+n;
-  if(i&&points(n)!=points(draw.order[i-1]))rank=i+1;
+  if(i&&rankingKey(n)!=rankingKey(draw.order[i-1]))rank=i+1;
   u8 colour=n==YOU?CYAN:rank==1&&season.played?GOLD:WHITE;
   num(16,y,colour,rank);put(40,y,colour,name(n));
   num(104,y,colour,p->played);num(128,y,colour,p->wins);
@@ -223,7 +226,7 @@ static void tableView(u8 id){
  }
  if(season.played==9){
   u8 top=draw.order[0];
-  if(points(top)==points(draw.order[1]))centred(152,"SHARED TITLE",GOLD);
+  if(rankingKey(top)==rankingKey(draw.order[1]))centred(152,"SHARED TITLE",GOLD);
   else{put(56,152,GOLD,"CHAMPION    ");text(name(top));}
  }else{
   put(16,152,WHITE,"ROUND ");number(season.played+1);text("/9");

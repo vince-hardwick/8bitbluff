@@ -260,7 +260,7 @@ The linker places the code from `native/views.c` and `native/outs.c` together in
 
 The loader places League above the shared drawing resources in bank 4. Loading it separately keeps a second copy of those resources off the tape. Between matches, `native/league.c` uses the idle Help buffer for the draw and standings. For each round it rests one seat and pairs players at equal distances on either side. Rotating the resting seat gives each pair one fixture. The CPU seats rotate at the start of a season.
 
-Each profile uses ten bytes from offset 430 onwards. One byte each stores the number of completed rounds, the skill and the seat rotation. Five bytes hold 36 results, one bit per fixture identifying which player won. Two bytes count titles up to 65,535. The game saves a round once all four results are ready and rebuilds the table from those results. Earlier profiles have no season until you start one.
+Each profile uses ten bytes from offset 430 onwards. One byte each stores the number of completed rounds, the skill and the seat rotation. Five bytes hold 36 results, one bit per fixture identifying which player won. Two bytes count titles up to 65,535. The game holds your record in the same temporary buffer while it scores the last hand and the other fixtures. It writes your record and the completed round within one frame, so the browser can save them together. It rebuilds the standings from the results. Earlier profiles have no season until you start one.
 
 ### RAM budget for v25
 
@@ -270,16 +270,16 @@ The tape builder measures free space in bytes. It excludes the stack, display bu
 | --- | ---: | ---: |
 | Bank 0 | 4,021 | 4,021 |
 | Bank 3 | 16,384 | 16,384 |
-| Bank 4 | 7,867 | 3,792 |
-| Fixed program | 2,368 | 2,113 |
-| Opponents, match code and effects | 540 | 534 |
+| Bank 4 | 7,867 | 3,808 |
+| Fixed program | 2,368 | 1,935 |
+| Opponents, match code and effects | 540 | 548 |
 | Events | 35 | 5 |
 | Setup and showdown | 53 | 53 |
 | Space beside banked tables and pictures | 2,217 | 2,217 |
 | Smaller gaps and reserved format padding | 490 | 438 |
-| **Total spare** | **33,975** | **29,557** |
+| **Total spare** | **33,975** | **29,409** |
 
-Of the 29,557 spare bytes, 29,119 are in the first eight rows. Bank 3 provides an uninterrupted 16 KiB span at C000h–FFFFh. The Z80 can map one bank into that window at a time. The saved profile area has 42 bytes free.
+Of the 29,409 spare bytes, 28,971 are in the first eight rows. Bank 3 provides an uninterrupted 16 KiB span at C000h–FFFFh. The Z80 can map one bank into that window at a time. The saved profile area has 42 bytes free.
 
 Until the hands are revealed each seat can use only its own two cards and the public board. The physical deck count is 48 minus the board size. The unseen set includes the two unknown hole cards. There are no burns. On the flop and turn the live estimate refines in batches until the player acts or 16,384 deals are sampled. On the river, a shuffled ring of 45 cards with offsets 1 through 22 covers all 990 unordered pairs once, without favouring low ranks in the early samples. With both hands exposed on the turn the 44 possible rivers are enumerated exactly. Other earlier all-in estimates use sampling. Percentages are rounded, and a draw completing need not win.
 
@@ -357,7 +357,7 @@ The event suite in `events-test.mjs` drives all eight events, including victory,
 Two optional release checks run against the actual Z80 tape.
 
 - `npm run test:exhaustive` scores all 2,598,960 five-card combinations and 107,068 six- and seven-card cases against an independent scorer. The latter cover every legal rank multiset with mixed suits, plus a flush variant where possible.
-- `npm run test:compare` needs v16 and v24 in local Git history. It checks a v16 save, a v24 profile with the decision clock on when opening League, unchanged areas of menu screens, both pictures, 36 unchanged postflop decisions and their simulation results, 12 legal opening decisions and timing in the same emulator. Opening decisions can differ because they now use the tables and consume fewer random numbers. It compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
+- `npm run test:compare` needs v16 and v24 in local Git history. It checks a v16 save, a v24 save with the timer on, v24 title, Setup and theme screens, unchanged areas of menu screens, both pictures, 36 unchanged postflop decisions and their simulation results, 12 legal opening decisions and timing in the same emulator. Opening decisions can differ because they now use the tables and consume fewer random numbers. It compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
 
 After building the tape, run `npm run test:compare -- --openings` with the v20 tag available. This compares the opening decision routine for one fixed seed per class at each level against the full counts, with no betting history. These are mean absolute errors in percentage points before deliberate judgement errors, and mean emulated times without interrupts. The thinking pose still lasts at least 22 frames (about 440 ms).
 
