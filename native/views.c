@@ -55,6 +55,11 @@ static u8 records(Record *r){
  put(156,184,SMALL|GOLD,"T TROPHIES");
  right(248,184,SMALL|GOLD,"SPACE BACK");viewFlip();return get(BACK);
 }
+static u8 browseAwards(u8 player,u8 k){
+ if(k!='A'&&k!='T')return 0;
+ openCollection(player,k=='A'?ACHIEVEMENTS:CABINET,4);
+ return 1;
+}
 void leaderboard(void){
  u8 idx[4],i,j,k;
  for(i=0;i<4;i++)idx[i]=i;
@@ -82,14 +87,10 @@ void leaderboard(void){
   put(96,180,SMALL|GOLD,"T TROPHIES");
   right(240,180,SMALL|WHITE,"SPACE RETURN");
   viewFlip();k=get(BOARD);
-  if(k=='A'||k=='T'){openCollection(cfg.player,k=='A'?ACHIEVEMENTS:CABINET);continue;}
+  if(browseAwards(cfg.player,k))continue;
   if(k<'1'||k>'4')return;
   u8 player=idx[k-'1'];
-  for(;;){
-   k=records(&lib.tab[player]);
-   if(k!='A'&&k!='T')break;
-   openCollection(player,k=='A'?ACHIEVEMENTS:CABINET);
-  }
+  do{k=records(&lib.tab[player]);}while(browseAwards(player,k));
  }
 }
 static void guideTab(u8 tab){

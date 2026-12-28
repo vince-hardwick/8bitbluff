@@ -21,9 +21,10 @@ static void requirement(u8 tab,u8 i){
  else{text("WIN ");text(eventNames[i]);}
 }
 static void shelves(u8 tab,u8 bits,u8 slot,u8 highlights){
+ const u16 awardBytes=4*4*9;
  for(u8 i=0;i<8;i++){
   u8 x=(i&3)*8,y=i<4?5:11;
-  u16 art=bits&(1<<i)?PRIZES+144*(8*tab+i):SHADOWS+144*tab;
+  u16 art=bits&(1<<i)?PRIZES+awardBytes*(8*tab+i):SHADOWS+awardBytes*tab;
   at(x+2,y);sprite(art,4,4);
   at(x,y+4);sprite(slot==i?LIT_SHELF:SHELF,8,1);
   if(highlights&(1<<i))put(x*8+25,y*8+33,SMALL|GREEN,"NEW");
@@ -52,13 +53,15 @@ void collection(u8 player,u8 mode){
  u8 slot=recent?firstAward(fresh[tab]):0,fromList=0;
  for(u8 i=0;i<4;i++)for(u8 n=flags[i];n;n>>=1)count+=n&1;
  for(;;){
-  head(mode==CABINET?"TROPHY CABINET":"ACHIEVEMENTS");
+  clear();
+  at(0,0);sprite(0xe300,4,1);
+  at(4,0);sprite(mode==CABINET?CABINET_HEADER:LIST_HEADER,28,1);
   put(12,12,CYAN,lib.tab[player].name);
   put(80,12,GOLD,pages[tab]);
   num(160,12,WHITE,tab+1);text("/4");
   num(204,12,GREEN,count);text("/32");
-  at(0,3);
-  for(u8 i=0;i<32;i++){ink=i<count?96:72;paint(156);}
+  // clear() already blanked the pixels. Only the paper colours change.
+  for(u8 i=0;i<32;i++)byte(0x5800+3*32+i)=i<count?96:72;
   if(mode==CABINET){
    u8 highlights=recent?fresh[tab]:0;
    shelves(tab,flags[tab],slot,highlights);
@@ -67,9 +70,6 @@ void collection(u8 player,u8 mode){
    if(highlights&won)put(12,156,SMALL|GOLD,"NEW");
    else put(12,156,SMALL|(won?GREEN:7),won?"EARNED":"LOCKED");
    put(56,156,SMALL|CYAN,hints[tab]);
-   put(12,178,WHITE,"1/2 PAGE   3/4 AWARD");
-   right(244,178,GOLD,"SPACE BACK");
-   collectionFlip();
   }else{
    for(u8 i=0;i<8;i++){
     u8 y=36+16*i,won=flags[tab]&(1<<i);
@@ -80,11 +80,9 @@ void collection(u8 player,u8 mode){
     else put(208,y,won?GREEN:7,won?"YES":"-");
    }
    centred(162,hints[tab],SMALL|CYAN);
-   put(12,178,WHITE,"1 PREV   2 NEXT");
-   put(108,178,CYAN,"T TROPHIES");
-   right(244,178,GOLD,"SPACE BACK");
-   collectionFlip();
   }
+  at(0,22);sprite(mode==CABINET?CABINET_FOOTER:LIST_FOOTER,32,1);
+  collectionFlip();
   u8 k=get(mode);
   if(k==' '){
    if(mode!=CABINET||!fromList)return;

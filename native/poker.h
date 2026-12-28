@@ -210,7 +210,7 @@ void restoreAchievements(void);
 void earnAchievements(void);
 // Bank 3. Share the same catalogue and status in both display modes.
 extern u8 fresh[4];
-void openCollection(u8 player,u8 mode);
+void openCollection(u8 player,u8 mode,u8 returnBank);
 void collection(u8 player,u8 mode);
 #define collectionFlip() proc(0x6079)
 extern u8 sameRival,lowStack,firstNewPage;

@@ -3,7 +3,7 @@ import {execFileSync} from 'node:child_process'
 import {packPicture} from './pictures.js'
 import {createRequire} from 'node:module'
 import {writeGuide} from './guide.js'
-import {faces as fonts,rankTiles} from './tiles.js'
+import {faces as fonts,rankTiles,addr,write} from './tiles.js'
 const {PNG}=createRequire(import.meta.url)('pngjs')
 const gfx=Buffer.alloc(16384),fast=Buffer.alloc(16384)
 const guideSlack=writeGuide(fast)
@@ -67,29 +67,9 @@ for(let i=0;i<13;i++){
  font.set(tile,(189+i)*8)
  for(let y=0;y<8;y++)font[(160+i)*8+7-y]=parseInt(tile[y].toString(2).padStart(8,'0').split('').reverse().join(''),2)
 }
-const addr=(x,y)=>((y&192)<<5)|((y&7)<<8)|((y&56)<<2)|x
 function cell(t,x,y,a,bytes){
  t[6144+y*32+x]=a
  for(let j=0;j<8;j++)t[addr(x,y*8+j)]=bytes[j]||0
-}
-// Rasterise static captions on the tape's loading picture using the
-// same advances, pixel coordinates and colour cells as the Z80 blitter.
-function write(t,x,y,a,s,small=0){
- const face=fonts[small]
- const offsets=Array.from(s,c=>(c.charCodeAt(0)-32)*8)
- if(x===null)x=(257-offsets.reduce((v,i)=>v+face[i],0))>>1
- for(const i of offsets){
-  const step=face[i]
-  if(!step||x+step-1>256)throw Error('Invalid caption '+s)
-  for(let j=0;j<7-small*2;j++){
-   for(let k=0;k<step-1;k++){
-    const bit=x+k,col=bit>>3
-    t[6144+((y+j)>>3)*32+col]=a
-    if(face[i+j+1]&(128>>k))t[addr(col,y+j)]|=128>>(bit&7)
-   }
-  }
-  x+=step
- }
 }
 function sprite(index,w,h,draw){
  let p=index-0xc000

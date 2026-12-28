@@ -24,6 +24,7 @@ label(80,12,'HANDS')
 label(204,12,'0/32')
 label(12,144,'WIN A POT')
 label(12,156,'LOCKED',1)
+label(12,177,'1/2 PAGE   3/4 AWARD')
 hit(' ',7)
 assert.deepEqual(m.screen,board)
 assert.deepEqual(m.saved,blank)
@@ -33,6 +34,7 @@ const names=['HANDS','MILESTONES','RIVALS','EVENTS']
 const last=['ROYAL FLUSH','WIN A LEAGUE TITLE','BEAT IVY','WIN CLEAN SWEEP']
 hit('A',49);hit('2',49)
 const list=m.screen.slice()
+label(108,177,'T TROPHIES')
 hit('T',cabinet)
 label(80,12,names[1])
 label(12,144,'WIN 3 HANDS IN A ROW')
@@ -50,8 +52,9 @@ assert.deepEqual(m.screen,list)
 hit(' ',7)
 assert.deepEqual(m.screen,board)
 const sorted=blank.slice()
-sorted[22+77+21]=1
-sorted[awards.hands+4]=1
+const seat2Titles=22+77+21,seat2Hands=awards.hands+4
+sorted[seat2Titles]=1 // Lead the standings and qualify for the match award.
+sorted[seat2Hands]=1 // Also own the first pot medal.
 boot(sorted)
 const saved=m.saved.slice()
 hit('L',7);hit('1',10)

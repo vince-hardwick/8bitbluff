@@ -1,7 +1,7 @@
 // Original 32-pixel awards. Each group of eight shares a silhouette.
 // A Spectrum tile carries one ink, black paper and eight bitmap rows.
 import {writeFileSync} from 'node:fs'
-import {faces} from './tiles.js'
+import {faces,addr,write} from './tiles.js'
 
 const symbols={
  chips:[124,130,198,186,254,198,186,254,124],
@@ -46,7 +46,7 @@ function stamp(label){
  let left=label.length===1?3:0
  for(const c of label){
   const i=(c.charCodeAt(0)-32)*8
-  for(let j=0;j<7;j++)rows[j+1]|=faces[0][i+j+1]<<(4-left>=0?4-left:0) >> Math.max(0,left-4)
+  for(let j=0;j<7;j++)rows[j+1]|=(faces[0][i+j+1]<<4)>>left
   left+=6
  }
  return rows
@@ -132,6 +132,27 @@ for(const side of [0,1]){
   const rows=y===0?edge:y===3?edge.toReversed():[0,128,192,240,240,192,128,0]
   return [cyan,...rows.map(v=>side?parseInt(v.toString(2).padStart(8,'0').split('').reverse().join(''),2):v)]
  })
+}
+// Drawing static captions letter by letter costs extra display cycles
+// in odd RAM banks. Store each strip as a row of opaque Spectrum tiles.
+const width=s=>[...s].reduce((n,c)=>n+faces[0][(c.charCodeAt(0)-32)*8],0)
+function strip(name,line,start){
+ sprite(name,32-start,1,x=>[line[6144+x+start],...Array.from({length:8},(_,y)=>line[addr(x+start,y)])])
+}
+for(const [name,title] of [['LIST','ACHIEVEMENTS'],['CABINET','TROPHY CABINET']]){
+ const header=Buffer.alloc(6912)
+ header.fill(15,6144,6144+32)
+ write(header,37,0,15,"HEADS UP HOLD 'EM")
+ write(header,132,0,14,'128K')
+ write(header,248-width(title),0,15,title)
+ strip(name+'_HEADER',header,4) // The rainbow occupies the first four cells.
+ const footer=Buffer.alloc(6912)
+ if(name==='LIST'){
+  write(footer,12,1,silver,'1 PREV   2 NEXT')
+  write(footer,108,1,cyan,'T TROPHIES')
+ }else write(footer,12,1,silver,'1/2 PAGE   3/4 AWARD')
+ write(footer,244-width('SPACE BACK'),1,gold,'SPACE BACK')
+ strip(name+'_FOOTER',footer,0)
 }
 if(bytes.length>0x1b00)throw Error('Cabinet artwork overlaps text resources')
 writeFileSync('build/cabinet.h',addresses.join('\n')+'\n')

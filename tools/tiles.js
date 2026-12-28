@@ -58,6 +58,27 @@ export const faces=[regular,small].map((source,size)=>{
  face[0]=size?3:4
  return face
 })
+export const addr=(x,y)=>((y&192)<<5)|((y&7)<<8)|((y&56)<<2)|x
+// Rasterise static captions for the loading picture and menus using the
+// same advances, pixel coordinates and colour cells as the Z80 blitter.
+export function write(t,x,y,a,s,small=0){
+ const face=faces[small]
+ const offsets=Array.from(s,c=>(c.charCodeAt(0)-32)*8)
+ if(x===null)x=(257-offsets.reduce((v,i)=>v+face[i],0))>>1
+ for(const i of offsets){
+  const step=face[i]
+  if(!step||x+step-1>256)throw Error('Invalid caption '+s)
+  for(let j=0;j<7-small*2;j++){
+   for(let k=0;k<step-1;k++){
+    const bit=x+k,col=bit>>3
+    t[6144+((y+j)>>3)*32+col]=a
+    if(face[i+j+1]&(128>>k))t[addr(col,y+j)]|=128>>(bit&7)
+   }
+  }
+  x+=step
+ }
+}
+
 // Standalone ranks are centred in their own attribute cells. Tens use
 // two hand-drawn digits in one tile, including the rotated corner.
 export const rankTiles=Array.from('23456789TJQKA',r=>{

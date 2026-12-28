@@ -134,8 +134,8 @@ mapram: push bc
 waitframe:
         halt
         ret
-; On entry the visible screen is in 7. Ferry the typefaces, renderer
-; and header from 6 to 0 or 4 through the hidden bitmap, then redraw it.
+; Screen 7 stays visible while the hidden bitmap carries the typefaces,
+; renderer and header from 6 to 0 or 4, or from 6 or 4 to 3.
 statsPage:
         ld a,018h
         jr copyArt
