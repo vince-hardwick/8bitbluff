@@ -11,10 +11,11 @@ until(1)
 
 // Observe channel C at 50 Hz alongside the visible screen changes.
 function hear(play){
- const frames=[],flips=[],rhythm=[],frame=m.frame,io=m.writePort
+ const frames=[],levels=[],flips=[],rhythm=[],frame=m.frame,io=m.writePort
  m.frame=()=>{
   frame.call(m)
   const a=m.ay
+  levels.push(a[10])
   rhythm.push([a[0],a[1],a[2],a[3],a[8],a[9]])
   frames.push(a[10]&&!(a[7]&4)?a[4]+256*a[5]:0)
  }
@@ -24,7 +25,7 @@ function hear(play){
   if(before!==m.ula&&m.ula===5)flips.push(frames.length)
  }
  try{play()}finally{m.frame=frame;m.writePort=io}
- return {frames,flips,rhythm}
+ return {frames,levels,flips,rhythm}
 }
 function deal(){
  replayDeal(m,[1,2,3,4])
@@ -45,6 +46,20 @@ assert(swishes.every(notes=>notes.every(Boolean)),'hear every card')
 assert(new Set(swishes.map(String)).size>=2,'vary the swishes')
 assert.notDeepEqual(flight(0,7),flight(7,7),'vary the chip clinks')
 assert(flight(0,7).some((n,i,notes)=>i&&Math.abs(n-notes[i-1])>20),'distinct chip strikes')
+
+// Listen to channel C during the first 140 ms of each chip movement.
+function checkChips(play,flip){
+ const start=play.flips.at(flip)
+ const tones=play.frames.slice(start,start+7)
+ const levels=play.levels.slice(start,start+7)
+ assert.equal(tones.length,7)
+ assert(tones.every(period=>period&&1773400/(16*period)<950),'chip pitches below 950 Hz')
+ assert(Math.max(...levels)<=10,'quiet chip impacts')
+ const second=levels.findIndex((v,i)=>i>0&&v>levels[i-1])
+ assert(second>0&&levels[second]<levels[0]&&levels.at(-1)<=2,'softer second tap and quick fade')
+}
+checkChips(first,0)
+checkChips(first,7)
 
 function start(event){
  m=new Spectrum(tape)
@@ -113,6 +128,12 @@ for(const season of [lastRound.shared,lastRound.sole,lastRound.cpuOnly]){
 for(const [hand,key] of [[ordinary],['7h 2h 9d 8s Tc Jc Qc Kc Ac'],[royal,'F'],['Kc Kd As Ah Ac 7s 2d 9d Ad']]){
  start()
  const paid=settle(hand,undefined,9,key)
+ if(hand===ordinary){
+  checkChips(paid,-8)
+  const win=result(paid).filter(Boolean)
+  assert(win.length&&win.every(period=>1773400/(16*period)<850),'lower ordinary win tone')
+  assert(Math.max(...paid.levels.slice(paid.flips.at(-1)-1))<=8,'gentle win after payout')
+ }
  // At most a call, a payout and the ordinary result sound.
  assert(paid.frames.filter(Boolean).length<=24,'no celebration on '+hand)
  hit('H',19)

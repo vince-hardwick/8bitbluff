@@ -383,11 +383,11 @@ The season uses ten bytes. One byte each stores the number of completed rounds, 
 
 The presentation shares the cabinet’s fonts and screen switching in bank 3. The last picture stays visible while the game draws the result. At 50 frames per second the ceremony was visible for 101 frames on event wins and 105 on League titles, including this final redraw.
 
-### RAM budget for v35
+### RAM budget for v35 and v36
 
 The tape builder measures free space in bytes. It excludes the stack, display buffers, interrupt vectors and holes inside lookup tables.
 
-| Region | v34 | v35 |
+| Region | v34 | v35 and v36 |
 | --- | ---: | ---: |
 | Bank 0 | 3,585 | 470 |
 | Bank 3 | 1,216 | 3,556 |
@@ -438,7 +438,7 @@ The title uses the same 6,912-byte ULA format as gameplay. Its illustration uses
 
 ## Sound effects
 
-Press W in Setup to switch Sound FX on or off independently of Music. Each hand starts with a short riffle. Each card swishes as it flies and chips clink as they move. Each sound alternates between two versions without using cards or drawing random numbers.
+Press W in Setup to switch Sound FX on or off independently of Music. Each hand starts with a short riffle. Each card swishes as it flies. Chips make two soft taps as they move into the pot or back to a stack. The second tap is quieter. These sounds alternate between two versions without using cards or drawing random numbers. An ordinary hand win ends with a short, gentle tone.
 
 Four of a kind chimes twice with the flashes. A straight flush plays a rising note for each highlighted card and a royal flush has its own longer notes. These cues follow the same rules as the animations. Winning a match adds a short flourish, including in an intermediate round or a League fixture. Winning a trophy brings a longer fanfare during the ceremony, even if you shared first place or lost the last fixture. You can play on as soon as the controls appear. A new sound can interrupt the previous one.
 

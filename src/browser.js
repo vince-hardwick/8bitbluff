@@ -60,7 +60,7 @@ function persist(){
  }catch{storageError()}
 }
 async function start(){
- const request=await fetch('./HeadsUpHoldEm128K.tap?v=35')
+ const request=await fetch('./HeadsUpHoldEm128K.tap?v=36')
  if(!request.ok)throw Error('Could not read tape')
  machine=new Spectrum(new Uint8Array(await request.arrayBuffer()))
  try{
