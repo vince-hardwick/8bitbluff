@@ -4,7 +4,7 @@ End every turn by stating your recommended next action.
 
 ## Releases
 
-Before tagging a game version or publishing it, follow the [release checks](README.md#release-checks).
+Before tagging a game version or publishing it, follow the [release checks](docs/development.md#release-checks).
 
 ## Agent skills
 
