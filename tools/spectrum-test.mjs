@@ -2,6 +2,51 @@
 // new machine while retaining the same keyboard and screen helpers.
 import assert from 'node:assert/strict'
 import {faces} from './tiles.js'
+import {best} from './kev.js'
+
+// Published first-seat save offsets and milestones, independent of the linker.
+export const awards={hands:470,milestones:471,rivals:472,events:473}
+export const comeback=16,allRivals=32,allEvents=64,leagueTitle=128
+
+// Put a 4,000-chip match one call from payout. The tape scores the
+// opponent, settles the pot and updates the player's record.
+export function stageRiverCall(m,s,list,afterCall=[0,0]){
+ const write=(a,...bytes)=>bytes.forEach((v,i)=>m.writeMemory(a+i,v))
+ const put=(a,n)=>write(a,n&255,n>>8)
+ const board=list.slice(4)
+ const human=best([...list.slice(0,2),...board])
+ write(s.h,...list.slice(0,4));write(s.board,...board)
+ write(s.street,5);write(s.stage,3);write(s.visibleBoard,5);write(s.left,43)
+ put(s.myscore,human)
+ put(s.stack,afterCall[0]+10);put(s.stack+2,afterCall[1])
+ put(s.current,0);put(s.current+2,10);put(s.pot,3990-afterCall[0]-afterCall[1])
+ for(const a of [s.price,s.high,s.minimum,s.ceiling])put(a,10)
+ write(s.acted,1)
+}
+export function stageMatchPoint(m,s,win){
+ const holes=win?[12,25,37,50]:[37,50,12,25] // aces versus kings
+ stageRiverCall(m,s,[...holes,0,15,43,32,47])
+}
+
+// Win Chip and a Chair without ever wagering more than either player
+// owns. After a CPU fold, deal again. Let the native game pay every pot.
+export function winChipAndChair(m,s){
+ const {hit}=controls(()=>m)
+ const word=a=>m.readMemory(a)+256*m.readMemory(a+1)
+ const next=[31,33,34,35]
+ for(let i=0;i<20;i++){
+  if(m.readMemory(0x5b13)!==31){
+   const chips=word(s.stack)+word(s.current)
+   const matched=Math.min(chips,4000-chips)
+   stageRiverCall(m,s,[12,25,37,50,0,15,43,32,47],[chips-matched,4000-chips-matched])
+   hit('C',chips>=2000?30:31)
+   assert.equal(word(s.stack),chips+matched)
+   if(chips>=2000)return
+  }
+  hit(' ',next)
+ }
+ assert.fail('Chip and a Chair did not finish')
+}
 
 // The Z80 refresh register mixes instruction timing into each shuffle.
 // Replay a known deal at the first random draw, after that mixing.

@@ -38,13 +38,21 @@ void restoreAchievements(void){
   if(r->victories)a->hands|=SHOW_WIN;
   if(r->good)a->hands|=ALL_IN_WIN;
   if(r->lucky)a->hands|=luckyTiers(r->luckyCards);
+  // The best hand has no outcome field. It is safe to use when the
+  // entire record consists of outright wins at showdown.
+  if(r->best&&r->played&&r->played==r->victories&&r->won==r->played&&
+     r->shown==r->played&&!r->ties&&!r->folds&&!r->stole)
+   a->hands|=handTiers(r->best);
   if(r->titles)a->milestones|=MATCH_WIN;
   if(r->expert)a->milestones|=EXPERT_WIN;
   for(u8 j=0;j<8;j++)if(lib.awards[i][j]){
    a->events|=1<<j;
    a->rivals|=eventRivals[j];
   }
-  a->rivals|=leagueWins(i);
+  // Chip and a Chair starts with 100 of 4,000. Even doubling up
+  // leaves at most 200 after the first payout, before the match win.
+  if(lib.awards[i][CHIP_CHAIR-1])a->milestones|=COMEBACK_WIN;
+  a->rivals|=defeatedLeagueRivals(i);
   milestones(a,r->streak,lib.league[i].titles);
  }
 }
@@ -86,8 +94,8 @@ static const char *const pages[]={"HANDS","MILESTONES","RIVALS","EVENTS"};
 static const char *const goals[]={
  "WIN A POT","WIN A SHOWDOWN","WIN AN ALL-IN","FLUSH OR BETTER",
  "FULL HOUSE OR BETTER","FOUR OF A KIND OR BETTER","STRAIGHT FLUSH OR BETTER","ROYAL FLUSH",
- "WIN 3 HANDS IN A ROW","WIN 5 HANDS IN A ROW","WIN A MATCH","WIN ON EXPERT",
- "WIN FROM 10% OR LESS","BEAT ALL 8 RIVALS","WIN ALL 8 EVENTS","WIN A LEAGUE TITLE"
+ "WIN 3 HANDS IN A ROW","WIN 5 HANDS IN A ROW","WIN A MATCH","WIN A MATCH ON EXPERT",
+ "WIN A MATCH FROM 10% OR LESS","BEAT ALL 8 RIVALS","WIN ALL 8 EVENTS","WIN A LEAGUE TITLE"
 };
 static const char *const hints[]={
  "HAND RANKS REQUIRE A SHOWDOWN WIN",

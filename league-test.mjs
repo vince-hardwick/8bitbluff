@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {controls} from './tools/spectrum-test.mjs'
+import {controls,stageMatchPoint,awards,allRivals,leagueTitle} from './tools/spectrum-test.mjs'
 import {faces} from './tools/tiles.js'
 import {best} from './tools/kev.js'
 
@@ -97,26 +97,13 @@ assert.deepEqual(m.saved,pending)
 open(table)
 console.log('Season skill locked, timer paused, abandonment and replay preserved the fixture. Match start frames',matchFrames)
 
-// Put the match one call from the end. Both chip transfer and hand
-// evaluation still run on the Spectrum, as in the eight event tests.
-const write=(a,...bytes)=>bytes.forEach((v,i)=>m.writeMemory(a+i,v))
-const put=(a,n)=>write(a,n&255,n>>8)
-function lastCall(win){
- const h=win?[12,25,37,50]:[37,50,12,25],board=[0,15,43,32,47]
- write(s.h,...h);write(s.board,...board)
- write(s.street,5);write(s.stage,3);write(s.visibleBoard,5);write(s.left,43)
- put(s.myscore,best([...h.slice(0,2),...board]))
- put(s.stack,10);put(s.stack+2,0);put(s.current,0);put(s.current+2,10)
- for(const a of [s.price,s.high,s.minimum,s.ceiling])put(a,10)
- put(s.pot,3990);write(s.acted,1)
-}
 let deals=0,splits=0
 function resolve(round,win){
  const other=rival(round),hands=[]
  if(other){
   hit(enter,33)
   assert.equal(names[read(s.eventCfg+19)],other)
-  lastCall(win)
+  stageMatchPoint(m,s,win)
  }
  // Observe cards at the bank 7 scoring interface after the real match.
  const memory=m.readMemory.bind(m)
@@ -168,7 +155,7 @@ function resolve(round,win){
 const first=resolve(0,true)
 assert.deepEqual(m.saved.slice(364,seasonStart),pending.slice(364,seasonStart))
 const settled=m.saved.slice()
-assert.equal(settled[472],1<<names.indexOf(rival(0)),'Simulated matches cannot earn rival wins')
+assert.equal(settled[awards.rivals],1<<names.indexOf(rival(0)),'Simulated matches cannot earn rival wins')
 hit('A',49);hit(' ',matchDone)
 hit('G',39);hit(' ',matchDone)
 hit(' ',table)
@@ -219,7 +206,7 @@ for(let round=1;round<9;round++){
  if(rival(round))hit(' ',round===8?final:byes[round+1]==='YOU'?bye:table)
  else{
   assert.deepEqual(m.saved.slice(0,seasonStart),save.slice(0,seasonStart))
-  assert.deepEqual(m.saved.slice(470),save.slice(470),'No achievements on a bye')
+  assert.deepEqual(m.saved.slice(awards.hands),save.slice(awards.hands),'No achievements on a bye')
   byeTime=frames
  }
  standings(round,results)
@@ -229,9 +216,9 @@ assert.equal(word(s.lib+22+7),8) // Only the eight actual hands
 assert.equal(word(s.lib+22+19),8) // Eight matches
 label(88,16,'TITLES 1',1)
 const champion=m.saved.slice()
-assert.equal(champion[472],255)
-assert.equal(champion[471]&160,160,'All rivals and League title')
-assert.equal(champion[473],0,'League is separate from the eight events')
+assert.equal(champion[awards.rivals],255)
+assert.equal(champion[awards.milestones]&(allRivals|leagueTitle),allRivals|leagueTitle,'All rivals and League title')
+assert.equal(champion[awards.events],0,'League is separate from the eight events')
 boot(champion)
 open(final)
 label(88,16,'TITLES 1',1)
@@ -255,7 +242,7 @@ open(intro)
 hit(enter,table)
 label(88,16,'TITLES 0',1)
 assert.deepEqual(m.saved.slice(seasonStart,secondSeason),restarted)
-hit(enter,33);lastCall(false);hit('C',matchDone)
+hit(enter,33);stageMatchPoint(m,s,false);hit('C',matchDone)
 hit(' ',table)
 const second=m.saved.slice()
 assert.deepEqual(second.slice(seasonStart,secondSeason),restarted)

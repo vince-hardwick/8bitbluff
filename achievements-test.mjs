@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {controls} from './tools/spectrum-test.mjs'
+import {controls,stageRiverCall} from './tools/spectrum-test.mjs'
 import {best} from './tools/kev.js'
 
 const tape=readFileSync('dist/HeadsUpHoldEm128K.tap')
@@ -11,8 +11,6 @@ const start=470,profile=i=>22+77*i,enter='\r'
 let m
 const {hit,until,label}=controls(()=>m)
 const read=a=>m.readMemory(a),word=a=>read(a)+256*read(a+1)
-const write=(a,...bytes)=>bytes.forEach((v,i)=>m.writeMemory(a+i,v))
-const put=(a,n)=>write(a,n&255,n>>8)
 const earned=(player=0)=>[...m.saved.slice(start+player*4,start+player*4+4)]
 function boot(save){
  m=new Spectrum(tape)
@@ -36,7 +34,7 @@ legacy.set([1,2,255,0],start+3*4)
 boot(legacy)
 assert.deepEqual(earned(),[0,0,0,0])
 assert.deepEqual(earned(1),[251,143,0,0])
-assert.deepEqual(earned(2),[0,64,15,255])
+assert.deepEqual(earned(2),[0,80,15,255])
 assert.deepEqual(earned(3),[1,35,255,0])
 assert.deepEqual(m.saved.slice(0,start),legacy.slice(0,start))
 const migrated=m.saved.slice()
@@ -54,13 +52,7 @@ function river(deal,afterCall=[1000,1000]){
  const list=cards(deal),board=list.slice(4)
  assert.equal(new Set(list).size,9)
  const human=best([...list.slice(0,2),...board]),cpu=best([...list.slice(2,4),...board])
- write(s.h,...list.slice(0,4));write(s.board,...board)
- write(s.street,5);write(s.stage,3);write(s.visibleBoard,5);write(s.left,43)
- put(s.myscore,human)
- put(s.stack,afterCall[0]+10);put(s.stack+2,afterCall[1])
- put(s.current,0);put(s.current+2,10);put(s.pot,3990-afterCall[0]-afterCall[1])
- for(const a of [s.price,s.high,s.minimum,s.ceiling])put(a,10)
- write(s.acted,1)
+ stageRiverCall(m,s,list,afterCall)
  return human===cpu?2:Number(cpu<human)
 }
 for(const [deal,flags] of [
@@ -82,7 +74,22 @@ for(const [deal,flags] of [
  assert.deepEqual(m.saved,prior)
  boot(prior)
  assert.deepEqual(m.saved,prior)
+ // Remove the new checklist bytes to simulate the same record in v25.
+ // A sole, outright showdown win proves the rank even without Lucky Win.
+ const earlier=prior.slice()
+ earlier.fill(0,start)
+ boot(earlier)
+ assert.deepEqual(earned(),[flags,0,0,0],'Legacy single showdown '+deal)
 }
+boot();hit(' ',2)
+river('Ks Kc As Ah Kh Kd Ac Ad 3s');hit('C',9)
+hit(' ',[2,9,11,12])
+if(read(0x5b13)===9)hit(' ',2)
+river(win);hit('C',9)
+const mixed=m.saved.slice()
+mixed.fill(0,start)
+boot(mixed)
+assert.equal(earned()[0],3,'A separate win does not prove that the quads won')
 boot();hit(' ',2)
 river(win,[0,0]);hit('C',9)
 assert.equal(earned()[0],7)
@@ -102,7 +109,6 @@ for(const [n,deal,expected] of [[2,win,1],[4,win,3],[4,split,1],[4,lose,1]]){
 boot();hit('S',5);hit('5',5);hit(enter,2)
 river(win,[0,0]);hit('C',9)
 assert.deepEqual(earned(),[7,12,1,0])
-const expert=m.saved.slice()
 for(let id=1;id<8;id++){
  hit('S',15);hit('4',37);hit(String(id+1),15);hit(enter,2)
  river(win,[0,0]);hit('C',9)
@@ -150,6 +156,10 @@ const pages=['HANDS','MILESTONES','RIVALS','EVENTS']
 function checkPage(i,bits,count,player,newBits=0){
  label(12,12,'SEAT '+(player+1))
  label(80,12,pages[i])
+ if(i===1){
+  label(32,84,'WIN A MATCH ON EXPERT')
+  label(32,100,'WIN A MATCH FROM 10% OR LESS')
+ }
  label(204,12,count+'/32')
  for(let j=0;j<8;j++){
   const bit=1<<j

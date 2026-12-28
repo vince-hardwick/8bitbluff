@@ -1,10 +1,11 @@
-// Optional cross-release check. Run from a clone containing the v16 release.
+// Optional cross-release check. Run from a clone containing v16, v24 and v25.
 // Both games execute in the same emulator with the same deterministic inputs.
 import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {Spectrum,FRAME} from './src/machine.js'
 import {best} from './tools/kev.js'
+import {stageMatchPoint,winChipAndChair} from './tools/spectrum-test.mjs'
 const baseline='v16'
 const prior=path=>execFileSync('git',['show',baseline+':'+path])
 const current=path=>fs.readFileSync(path)
@@ -59,15 +60,7 @@ console.log('v24 title, Setup and table preview match. Opening League preserves 
 const v25=path=>execFileSync('git',['show','v25:'+path])
 const legacy=boot(v25),oldSymbols=JSON.parse(v25('tools/symbols.json'))
 function winOnRiver(mode){
- const set=(a,...bytes)=>bytes.forEach((b,i)=>legacy.m.writeMemory(a+i,b))
- const word=(a,n)=>set(a,n&255,n>>8)
- const s=oldSymbols,board=[0,15,43,32,47]
- set(s.h,12,25,37,50);set(s.board,...board)
- set(s.street,5);set(s.stage,3);set(s.visibleBoard,5);set(s.left,43)
- word(s.myscore,best([12,25,...board]))
- word(s.stack,10);word(s.stack+2,0);word(s.current,0);word(s.current+2,10)
- for(const a of [s.price,s.high,s.minimum,s.ceiling])word(a,10)
- word(s.pot,3990);set(s.acted,1)
+ stageMatchPoint(legacy.m,oldSymbols,true)
  legacy.wait('C',mode)
 }
 legacy.wait('G',21);legacy.wait('6',22);legacy.wait('\r',26)
@@ -85,6 +78,14 @@ assert.deepEqual(imported.m.saved.slice(474),seasonSave.slice(474))
 assert.deepEqual([...imported.m.saved.slice(470,474)],[7,12,2|(1<<rival),32])
 assert.deepEqual(boot(current,imported.m.saved).m.saved,imported.m.saved)
 console.log('v25 Flying Blind win and League fixture credited with the original records and season intact')
+const chair=boot(v25)
+chair.wait('G',21);chair.wait('3',22);chair.wait('\r',33)
+assert.equal(chair.m.readMemory(oldSymbols.stack),90)
+winChipAndChair(chair.m,oldSymbols)
+assert.equal(chair.m.saved[368],1)
+const restored=boot(current,chair.m.saved).m.saved
+assert.deepEqual([...restored.slice(470,474)],[7,23,1,4])
+console.log('v25 Chip and a Chair win also proves a comeback')
 function run(read,benchmark=false){
  const s=JSON.parse(read('tools/symbols.json'))
  const {m,r,wait,frames}=boot(read)

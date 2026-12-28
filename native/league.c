@@ -40,10 +40,13 @@ static u8 victor(u8 i){
  Fixture *f=draw.matches+i;
  return (season.results[i>>3]&(1<<(i&7)))?f->b:f->a;
 }
-// Recover only human victories from completed rounds of a retained season.
-u8 leagueWins(u8 player){
+static u8 loadSeason(u8 player){
  copy((u8*)&season,(u8*)&lib.league[player],sizeof(Season));
- if(!season.skill||season.skill>3||!season.played||season.played>9||season.offset>7)return 0;
+ return season.skill&&season.skill<=3&&season.played<=9&&season.offset<=7;
+}
+// Recover only human victories from completed rounds of a retained season.
+u8 defeatedLeagueRivals(u8 player){
+ if(!loadSeason(player)||!season.played)return 0;
  schedule();
  u8 wins=0;
  for(u8 i=0;i<4*season.played;i++){
@@ -251,10 +254,7 @@ static void tableView(u8 id){
  viewFlip();
 }
 u8 league(void){
- copy((u8*)&season,(u8*)&lib.league[choice.player],sizeof(Season));
- if(!season.skill||season.skill>3||season.played>9||season.offset>7){
-  if(!start())return 0;
- }
+ if(!loadSeason(choice.player)&&!start())return 0;
  schedule();
  standings();
  for(;;){

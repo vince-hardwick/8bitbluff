@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {Spectrum} from './src/machine.js'
 import {best} from './tools/kev.js'
+import {awards,allEvents,comeback,winChipAndChair} from './tools/spectrum-test.mjs'
 
 const s=JSON.parse(fs.readFileSync('tools/symbols.json'))
 const tape=fs.readFileSync('dist/HeadsUpHoldEm128K.tap')
@@ -167,12 +168,15 @@ for(let id=1;id<=8;id++){
   const final=j===rounds-1
   assert.equal(read(s.eventId),id);assert.equal(read(s.roundIndex),j)
   verify(id,j)
-  finishMatch(true)
+  if(id===3){
+   winChipAndChair(m,s)
+   assert(m.saved[awards.milestones]&comeback)
+  }else finishMatch(true)
   assert.equal(award(id),+final)
   // The event counts on the last match only, including in a four-round run.
-  assert.equal(m.saved[473],(1<<(id-1+Number(final)))-1)
-  assert.equal(!!(m.saved[471]&64),id===8&&final)
-  assert(m.saved[472]&(1<<read(cfg+19)))
+  assert.equal(m.saved[awards.events],(1<<(id-1+Number(final)))-1)
+  assert.equal(!!(m.saved[awards.milestones]&allEvents),id===8&&final)
+  assert(m.saved[awards.rivals]&(1<<read(cfg+19)))
   hit('A',49);hit(' ',30)
   hit('L',7);hit(' ',30)
   assert.equal(award(id),+final)
@@ -194,7 +198,7 @@ finishMatch(true);hit(' ',25);hit(enter,33);finishMatch(false);hit(' ',24)
 assert.equal(award(1,1),0)
 hit(enter,33);verify(1,0)
 hit('S',23);hit('X',8);hit('Y',21)
-hit('3',22);hit(enter,33);finishMatch(true)
+hit('3',22);hit(enter,33);winChipAndChair(m,s)
 assert.equal(award(3,1),1);assert.equal(award(3),1)
 hit(' ',24);hit(' ',21);hit(' ',5);hit(enter,2)
 hit('S',14);hit('G',21);hit('4',22);hit(enter,8);hit('N',21);hit(' ',14);hit(enter,2)

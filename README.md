@@ -51,7 +51,7 @@ After a hand, **A NEW** means you earned at least one achievement. Press **A** o
 
 Only outright wins count. A split or loss breaks your streak. A comeback means winning a match after a previous hand left you with 10% or less of all the chips. For example, starting with 100 against 3,900 in Chip and a Chair does not qualify by itself. All modes count, and games simulated between two opponents earn nothing.
 
-Older saves get credit for recorded wins, streaks, completed events, League titles and opponents beaten in the retained season. A saved Lucky Win can prove a hand rank. Best Hand alone cannot, because that hand may have lost or split. Comebacks and other feats without a saved record must be earned in play.
+Older saves get credit for recorded wins, streaks, completed events, League titles and opponents beaten in the retained season. A Chip and a Chair win proves a comeback because even doubling up on the first hand leaves only 200 of 4,000 chips. A saved Lucky Win can prove a hand rank. Best Hand earns credit if every recorded hand was a showdown win. Otherwise that hand could have lost or split. Other feats without a saved record must be earned in play.
 
 ## Match Stats
 
@@ -292,16 +292,16 @@ The tape builder measures free space in bytes. It excludes the stack, display bu
 | --- | ---: | ---: |
 | Bank 0 | 4,021 | 4,021 |
 | Bank 3 | 16,384 | 16,384 |
-| Bank 4 | 3,808 | 934 |
+| Bank 4 | 3,808 | 709 |
 | Fixed program | 1,935 | 1,694 |
 | Opponents, match code and effects | 548 | 548 |
 | Events | 5 | 111 |
 | Setup and showdown | 53 | 53 |
 | Space beside banked tables and pictures | 2,217 | 2,217 |
 | Smaller gaps and reserved format padding | 438 | 415 |
-| **Total spare** | **29,409** | **26,377** |
+| **Total spare** | **29,409** | **26,152** |
 
-Of the 26,377 spare bytes, 25,962 are in the first eight rows. Bank 3 provides an uninterrupted 16 KiB span at C000h–FFFFh. The Z80 can map one bank into that window at a time. The saved profile area has 26 bytes free.
+Of the 26,152 spare bytes, 25,737 are in the first eight rows. Bank 3 provides an uninterrupted 16 KiB span at C000h–FFFFh. The Z80 can map one bank into that window at a time. The saved profile area has 26 bytes free.
 
 Until the hands are revealed each seat can use only its own two cards and the public board. The physical deck count is 48 minus the board size. The unseen set includes the two unknown hole cards. There are no burns. On the flop and turn the live estimate refines in batches until the player acts or 16,384 deals are sampled. On the river, a shuffled ring of 45 cards with offsets 1 through 22 covers all 990 unordered pairs once, without favouring low ranks in the early samples. With both hands exposed on the turn the 44 possible rivers are enumerated exactly. Other earlier all-in estimates use sampling. Percentages are rounded, and a draw completing need not win.
 

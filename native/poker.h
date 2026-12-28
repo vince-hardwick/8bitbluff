@@ -205,7 +205,7 @@ u8 leagueMenu(void);
 u8 league(void);
 u8 leaguePause(void);
 void leagueResult(void);
-u8 leagueWins(u8 player);
+u8 defeatedLeagueRivals(u8 player);
 void restoreAchievements(void);
 void earnAchievements(void);
 void checklist(u8 player);
