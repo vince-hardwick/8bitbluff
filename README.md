@@ -253,7 +253,7 @@ The code at DD00h in bank 7 shares the card index at BB00h in fixed RAM with the
 
 ### Pictures, Help and profiles
 
-The tape still loads a standard 6,912-byte SCREEN$ before the machine code. Bank 7 holds a packed copy for repeat visits to the title. The table and title start at E500h and occupy 547 and 4,148 bytes respectively. At build time `tools/pictures.js` chooses literal runs or copies of previously decoded bytes, allowing a small cost per instruction group to favour longer runs. On the Z80, each group uses up to 64 consecutive LDI instructions to write directly into the hidden picture. No separate unpacking buffer is needed.
+The tape still loads a standard 6,912-byte SCREEN$ before the machine code. Bank 7 holds a packed copy for repeat visits to the title. The table and title start at E500h and occupy 547 and 4,146 bytes respectively. At build time `tools/pictures.js` chooses literal runs or copies of previously decoded bytes, allowing a small cost per instruction group to favour longer runs. On the Z80, each group uses up to 64 consecutive LDI instructions to write directly into the hidden picture. No separate unpacking buffer is needed.
 
 The tape builder checks all ten example hands with the independent reference scorer. Help uses 256 bytes at E000h followed by two 512-byte tabs at E100h and E300h in bank 7. The game copies the selected tab to 5B80h before restoring the font bank. The odds counters and sample pool survive the switch. The all-in display can also reuse 88 bytes of this buffer for 44 possible river cards and their outcomes.
 
@@ -308,11 +308,11 @@ The tape builder measures free space in bytes. It excludes the stack, display bu
 | Opponents, match code and effects | 548 | 548 |
 | Events | 111 | 111 |
 | Setup and showdown | 53 | 53 |
-| Space beside banked tables and pictures | 2,217 | 2,217 |
+| Space beside banked tables and pictures | 2,217 | 2,219 |
 | Smaller gaps and reserved format padding | 415 | 375 |
-| **Total spare** | **26,152** | **17,136** |
+| **Total spare** | **26,152** | **17,138** |
 
-Of the 17,136 spare bytes, 16,761 are in the first eight rows. Bank 3 has space on either side of its shared drawing resources. The Z80 can map one bank into the upper 16 KiB at a time. The saved profile area has 26 bytes free.
+Of the 17,138 spare bytes, 16,763 are in the first eight rows. Bank 3 has space on either side of its shared drawing resources. The Z80 can map one bank into the upper 16 KiB at a time. The saved profile area has 26 bytes free.
 
 Until the hands are revealed each seat can use only its own two cards and the public board. The physical deck count is 48 minus the board size. The unseen set includes the two unknown hole cards. There are no burns. On the flop and turn the live estimate refines in batches until the player acts or 16,384 deals are sampled. On the river, a shuffled ring of 45 cards with offsets 1 through 22 covers all 990 unordered pairs once, without favouring low ranks in the early samples. With both hands exposed on the turn the 44 possible rivers are enumerated exactly. Other earlier all-in estimates use sampling. Percentages are rounded, and a draw completing need not win.
 
@@ -394,7 +394,7 @@ The event suite in `events-test.mjs` drives all eight events, including victory,
 Two optional release checks run against the actual Z80 tape.
 
 - `npm run test:exhaustive` scores all 2,598,960 five-card combinations and 107,068 six- and seven-card cases against an independent scorer. The latter cover every legal rank multiset with mixed suits, plus a flush variant where possible.
-- `npm run test:compare` needs v16, v24, v25 and v26 in local Git history. It checks the full v26 save after browsing the cabinet, achievement credit and record preservation for a v25 event and League win, a v16 save, a v24 save with the timer on, v24 title, Setup and theme screens, unchanged areas of menu screens, both pictures, 36 unchanged postflop decisions and their simulation results, 12 legal opening decisions and timing in the same emulator. Opening decisions can differ because they now use the tables and consume fewer random numbers. It compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
+- `npm run test:compare` needs v16, v24, v25 and v26 in local Git history. It checks the full v26 save after browsing the cabinet, achievement credit and record preservation for a v25 event and League win, a v16 save, a v24 save with the timer on, the single corrected heart on the loading and title pictures, v24 Setup and theme screens, unchanged areas of menu screens, both pictures, 36 unchanged postflop decisions and their simulation results, 12 legal opening decisions and timing in the same emulator. Opening decisions can differ because they now use the tables and consume fewer random numbers. It compares 500 repeatable deals for each hand length. Standalone routines use the same starting raster phase with interrupts off. Input timings include interrupts and display swaps.
 
 After building the tape, run `npm run test:compare -- --openings` with the v20 tag available. This compares the opening decision routine for one fixed seed per class at each level against the full counts, with no betting history. These are mean absolute errors in percentage points before deliberate judgement errors, and mean emulated times without interrupts. The thinking pose still lasts at least 22 frames (about 440 ms).
 

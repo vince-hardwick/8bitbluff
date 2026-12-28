@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {Spectrum,FRAME} from './src/machine.js'
 import {best} from './tools/kev.js'
-import {stageMatchPoint,winChipAndChair} from './tools/spectrum-test.mjs'
+import {raster,stageMatchPoint,winChipAndChair} from './tools/spectrum-test.mjs'
 const baseline='v16'
 const prior=path=>execFileSync('git',['show',baseline+':'+path])
 const current=path=>fs.readFileSync(path)
@@ -29,6 +29,31 @@ function boot(read,profile){
  wait('',1)
  return {m,r,frames,wait}
 }
+// The only change to earlier title pictures is one 10-pixel-high
+// heart under the red ace. Require identical bytes everywhere else.
+function correctedTitle(original){
+ const result=original.slice()
+ const heart=[
+  '..###......',
+  '.#####..##.',
+  '.#####.####',
+  '.##########',
+  '.##########',
+  '..########.',
+  '..#######..',
+  '...#####...',
+  '...###.....',
+  '....#......',
+ ]
+ for(let y=92;y<112;y++)for(let x=56;x<80;x++){
+  // White ink on red paper. Leave the lower card edge untouched.
+  if(original[6144+32*(y>>3)+(x>>3)]!==87)continue
+  const mask=128>>(x&7)
+  if(heart[y-93]?.[x-57]==='#')result[raster(x,y)]&=~mask
+  else result[raster(x,y)]|=mask
+ }
+ return result
+}
 const profile=boot(prior)
 profile.wait('S',5);profile.wait('5',5)
 profile.wait('\r',2);profile.wait('F',9)
@@ -44,7 +69,7 @@ const previous=timed.m.saved.slice()
 assert.equal(previous[429],10)
 const reference=boot(v24,previous)
 const upgraded=boot(current,previous)
-assert.deepEqual(upgraded.m.screen,reference.m.screen)
+assert.deepEqual(upgraded.m.screen,correctedTitle(reference.m.screen))
 for(const [key,mode] of [['S',5],['0',38],[' ',5]]){
  reference.wait(key,mode)
  upgraded.wait(key,mode)
@@ -53,7 +78,7 @@ for(const [key,mode] of [['S',5],['0',38],[' ',5]]){
 upgraded.wait('G',21)
 upgraded.wait('9',42)
 assert.deepEqual(upgraded.m.saved,previous)
-console.log('v24 title, Setup and table preview match. Opening League preserves the timer and whole save')
+console.log('v24 title with corrected heart, Setup and table preview match. Opening League preserves the timer and whole save')
 
 // Build a genuine old save. Set up only the final river call, leaving
 // the v25 tape to pay out, update the profile and settle the fixtures.
@@ -90,6 +115,10 @@ console.log('v25 Chip and a Chair win also proves a comeback')
 // Win a real match on the previous tape, then browse every shelf.
 const v26=path=>execFileSync('git',['show','v26:'+path])
 const previousGame=boot(v26)
+const expectedTitle=correctedTitle(previousGame.m.screen)
+assert.deepEqual(upgraded.m.tape[3].subarray(1,-1),Buffer.from(expectedTitle))
+assert.deepEqual(boot(current).m.screen,expectedTitle)
+console.log('Both v27 pictures match v26 outside the single heart under the ace')
 previousGame.wait(' ',2)
 stageMatchPoint(previousGame.m,JSON.parse(v26('tools/symbols.json')),true)
 previousGame.wait('C',9)
@@ -104,11 +133,11 @@ console.log('All 512 bytes of the v26 save survived cabinet browsing')
 function run(read,benchmark=false){
  const s=JSON.parse(read('tools/symbols.json'))
  const {m,r,wait,frames}=boot(read)
- const screens=[m.screen.slice()]
+ const screens=[read===prior?correctedTitle(m.screen):m.screen.slice()]
  for(const [k,mode] of [['S',5],['T',8],['Y',1],['G',21],['1',22],['\r',33],['S',23],['T',8],['Y',1],[' ',2]]){
   wait(k,mode)
   if([5,1,21,22].includes(mode)){
-   const image=m.screen.slice()
+   const image=mode===1&&read===prior?correctedTitle(m.screen):m.screen.slice()
    // Setup now has a line-up arrow and keeps the character names
    // and style in separate colour rows. Table and Timer use row 10.
    // The Modes caption includes 9 League.
