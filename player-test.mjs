@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {controls} from './tools/spectrum-test.mjs'
+import {playerFields,controls} from './tools/spectrum-test.mjs'
 
 const tape=fs.readFileSync('dist/HeadsUpHoldEm128K.tap')
 let m=new Spectrum(tape)
@@ -47,6 +47,6 @@ assert.equal(m.saved.length,141)
 assert.deepEqual([...m.saved.slice(0,2)],[0xab,0x33])
 assert.deepEqual([...m.saved.slice(-2)],[0x36,0xa1])
 hit(' ',2);hit('F',9)
-assert.equal(m.saved[29],1)
+assert.equal(m.saved[playerFields.played],1)
 assert(spare(m).every(v=>v===0xa5),'writing outside the single-player save')
 console.log('141-byte record, untouched free RAM and paid hand passed')

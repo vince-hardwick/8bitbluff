@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {saveOffsets,controls,stageRiverCall} from './tools/spectrum-test.mjs'
+import {playerFields,saveOffsets,controls,stageRiverCall} from './tools/spectrum-test.mjs'
 import {best} from './tools/kev.js'
 
 const tape=readFileSync('dist/HeadsUpHoldEm128K.tap')
@@ -69,14 +69,15 @@ console.log('Outright showdown wins, all-in, five nested hand tiers, lost quads 
 
 const withRun=n=>{
  const save=clean.slice()
- for(const off of [7,9,23,25])save[saveOffsets.record+off]=n
+ const {played,won,streak,run}=playerFields
+ for(const off of [played,won,streak,run])save[off]=n
  return save
 }
 for(const [n,deal,expected] of [[2,win,1],[4,win,3],[4,split,1],[4,lose,1]]){
  boot(withRun(n));hit(' ',2)
  river(deal);hit('C',9)
  assert.equal(earned()[1],expected)
- assert.equal(m.saved[saveOffsets.record+25],deal===win?n+1:0)
+ assert.equal(m.saved[playerFields.run],deal===win?n+1:0)
 }
 boot();hit('S',5);hit('5',5);hit(enter,2)
 river(win,[0,0]);hit('C',9)

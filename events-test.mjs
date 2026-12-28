@@ -155,7 +155,7 @@ function finishMatch(win){
  assert.equal(word(s.stack)+word(s.stack+2),word(cfg+4)+word(cfg+6))
 }
 boot()
-const savedConfig=m.saved.slice(2,22)
+const savedConfig=m.saved.slice(2,saveOffsets.record)
 const titles=['CHAMPIONSHIP','EXPERT CUP','CHIP AND A CHAIR','SUDDEN DEATH',
  'THE COMEBACK','FLYING BLIND','HIGH ROLLER','CLEAN SWEEP']
 hit('G',21)
@@ -224,7 +224,7 @@ for(let id=1;id<=8;id++){
    hit(enter,play)
   }
  }
- assert.deepEqual(m.saved.slice(2,22),savedConfig)
+ assert.deepEqual(m.saved.slice(2,saveOffsets.record),savedConfig)
  assert.equal(award(id),1)
 }
 const saved=m.saved.slice()

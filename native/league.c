@@ -40,8 +40,10 @@ static u8 victor(u8 i){
  Fixture *f=draw.matches+i;
  return (season.results[i>>3]&(1<<(i&7)))?f->b:f->a;
 }
-static u8 loadSeason(void){
+static void loadSeason(void){
  copy((u8*)&season,(u8*)&lib.league,sizeof(Season));
+}
+static u8 validSeason(void){
  return season.skill&&season.skill<=3&&season.played<=9&&season.offset<=7;
 }
 // Deal nine distinct cards. The two hands share five board cards.
@@ -117,7 +119,7 @@ static void complete(void){
  saveSeason();
 }
 void leagueResult(void){
- copy((u8*)&season,(u8*)&lib.league,sizeof(Season));
+ loadSeason();
  schedule();
  complete();
 }
@@ -248,7 +250,8 @@ static void tableView(u8 id){
  viewFlip();
 }
 u8 league(u8 fromMatch){
- if(!loadSeason()&&!start())return 0;
+ loadSeason();
+ if(!validSeason()&&!start())return 0;
  schedule();
  standings();
  if(fromMatch&&playerTitle())presentTrophy(LEAGUE,sharedTitle());

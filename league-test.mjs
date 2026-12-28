@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Spectrum} from './src/machine.js'
-import {saveOffsets,controls,stageMatchPoint,awards,allRivals,leagueTitle,presentation,checkTrophy,replayDeal,lastRound} from './tools/spectrum-test.mjs'
+import {playerFields,saveOffsets,controls,stageMatchPoint,awards,allRivals,leagueTitle,presentation,checkTrophy,replayDeal,lastRound} from './tools/spectrum-test.mjs'
 import {faces} from './tools/tiles.js'
 import {best} from './tools/kev.js'
 
@@ -125,8 +125,8 @@ function resolve(round,win){
  m.readMemory=memory
  if(other){
   assert.equal(m.saved[seasonStart],round+1)
-  assert.equal(m.saved[22+19],before[22+19]+1)
-  assert.equal(m.saved[22+21],before[22+21]+Number(win))
+  assert.equal(m.saved[playerFields.matches],before[playerFields.matches]+1)
+  assert.equal(m.saved[playerFields.matchWins],before[playerFields.matchWins]+Number(win))
   for(const save of snapshots){
    assert.deepEqual(save,save[seasonStart]===round?before:m.saved,'Partial profile saved during settlement')
   }
@@ -216,8 +216,8 @@ for(let round=1;round<9;round++){
  standings(round,results)
  assert.deepEqual(m.saved.slice(saveOffsets.events,seasonStart),pending.slice(saveOffsets.events,seasonStart))
 }
-assert.equal(word(s.lib+22+7),8) // Only the eight actual hands
-assert.equal(word(s.lib+22+19),8) // Eight matches
+assert.equal(word(s.lib+playerFields.played),8) // Only the eight actual hands
+assert.equal(word(s.lib+playerFields.matches),8) // Eight matches
 label(88,16,'TITLES 1',1)
 const champion=m.saved.slice()
 assert.equal(champion[awards.rivals],255)
@@ -245,12 +245,12 @@ const restarted=m.saved.slice(seasonStart,seasonEnd)
 hit(' ',21);hit(' ',5);open(table)
 label(88,16,'TITLES 1',1)
 assert.deepEqual(m.saved.slice(seasonStart,seasonEnd),restarted)
-const priorWins=word(s.lib+22+21)
+const priorWins=word(s.lib+playerFields.matchWins)
 hit(enter,33);stageMatchPoint(m,s,false);hit('C',matchDone)
 hit(' ',table)
 assert.equal(m.saved[seasonStart],1)
-assert.equal(word(s.lib+22+19),9)
-assert.equal(word(s.lib+22+21),priorWins)
+assert.equal(word(s.lib+playerFields.matches),9)
+assert.equal(word(s.lib+playerFields.matchWins),priorWins)
 boot(m.saved.slice())
 open(table)
 label(16,152,'ROUND 2/9')

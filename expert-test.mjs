@@ -1,4 +1,4 @@
-import {saveOffsets} from './tools/spectrum-test.mjs'
+import {playerFields,saveOffsets} from './tools/spectrum-test.mjs'
 // Native regression tests. No strategy or reference model is bundled
 // into the web host. Drive the same code and bank switching as the TAP.
 import assert from 'node:assert/strict'
@@ -38,7 +38,7 @@ const start=m.saved.slice()
 const reads=0x5e00+saveOffsets.reads
 assert.equal(word(0x5e00+saveOffsets.end),0xa136)
 function setup(holes,board='',line=[],history=[]){
- m.saved.set(start);write(0x5e0c,2);put(s.me,0x5e16)
+ m.saved.set(start);write(0x5e0c,2);put(s.me,0x5e00+saveOffsets.record)
  call('resetLine')
  const boardCards=cards(board)
  const all=[...cards(holes),...boardCards]
@@ -111,9 +111,9 @@ const rerun=decision()
 write(s.h,12,19);write(s.board,38,32,35,48,22);put(s.myscore,1)
 assert.deepEqual(decision(),rerun)
 
-put(0x5e16+7,100);put(0x5e16+7+17*2,8)
+put(0x5e00+playerFields.played,100);put(0x5e00+playerFields.raised,8)
 const tight=decision()
-put(0x5e16+7+17*2,60)
+put(0x5e00+playerFields.raised,60)
 const loose=decision()
 console.log('Tight vs frequent preflop raiser',tight.eq,loose.eq)
 assert(tight.eq<loose.eq)
@@ -319,7 +319,7 @@ if(process.argv[2]){
  assert.equal(hands.length,169)
  for(let line=0;line<7;line++)for(const freq of (line<2?[40]:[10,40,80])){
   setup('Ah As','',[line])
-  put(0x5e16+7,100);put(0x5e16+7+17*2,freq);put(0x5e16+7+18*2,freq)
+  put(0x5e00+playerFields.played,100);put(0x5e00+playerFields.raised,freq);put(0x5e00+playerFields.entered,freq)
   decision()
   const weights=all.map(([[a,b]])=>call('likelihood',a,b))
   for(let i=0;i<169;i++){

@@ -4,8 +4,13 @@ import assert from 'node:assert/strict'
 import {faces} from './tiles.js'
 import {best} from './kev.js'
 
-// Published first-seat save offsets and milestones, independent of the linker.
+// Published single-player save offsets and milestones, independent of the linker.
 export const saveOffsets={opponent:20,theme:21,record:22,reads:99,events:107,timer:123,season:124,earned:134,track:138,end:139}
+const record=saveOffsets.record
+export const playerFields={
+ played:record+7,won:record+9,matches:record+19,matchWins:record+21,streak:record+23,run:record+25,
+ raised:record+41,entered:record+43,portrait:record+49
+}
 const first=saveOffsets.earned
 export const awards={hands:first,milestones:first+1,rivals:first+2,events:first+3}
 export const comeback=16,allRivals=32,allEvents=64,leagueTitle=128
