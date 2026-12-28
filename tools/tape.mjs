@@ -224,6 +224,14 @@ for(let x=0;x<32;x++){
   rule(title,x,21,5)
  }
 }
+// Only the footer differs on tape. Nine pairs of cells change from
+// cyan to gold as CODE and the eight bank blocks finish loading.
+const loading=Buffer.from(title)
+write(loading,null,168,71,'LOADING')
+for(let x=7;x<25;x++){
+ const edge=x%2?0x7f:0xfe
+ cell(loading,x,23,5,[0,edge,edge,edge,edge,edge,0,0])
+}
 write(title,null,168,112,'  SPACE   DEAL  ')
 write(title,9,185,69,'S SETUP',1)
 write(title,65,185,70,'G MODES',1)
@@ -440,9 +448,39 @@ for(let i=0;i<scores.length;i+=8){
  indices.push(id)
 }
 const packed=Buffer.concat([Buffer.from(indices),...bars])
-const end7=trackOffset+packed.length
-if(end7>16384||bars.length>256)throw Error('Music overflows bank 7')
+const musicLimit=trackOffset+packed.length
+const animationOffset=0xfb00-0xc000
+if(musicLimit>animationOffset||bars.length>256)throw Error('Music overlaps title animation')
 fast.set(packed,trackOffset)
+// At the top of each stack the star grows from a point to seven
+// pixels across. Save the precise cell to restore after each glint.
+const stars=[
+ [0,0,0,16,0,0,0,0],
+ [0,0,16,56,16,0,0,0],
+ [0,16,16,124,16,16,0,0],
+ [16,16,56,254,56,16,16,0]
+]
+const glints=[]
+for(const [x,y] of [[20,17],[24,16],[29,17]]){
+ const offset=(y-16)*32+x
+ const original=Array.from({length:8},(_,i)=>title[addr(x,y*8+i)])
+ glints.push(offset,title[6144+y*32+x],...original)
+ // Keep the chip silhouette around a one-pixel outline so the white
+ // sparkle never cuts a square hole in the rim.
+ for(const star of stars){
+  const pose=star.map((row,i)=>{
+   const outline=(row<<1)|(row>>1)|star[i-1]|star[i+1]
+   return row|(original[i]&~outline)
+  })
+  glints.push(offset,71,...pose)
+ }
+}
+fs.writeFileSync('build/glints.bin',Buffer.from(glints))
+execFileSync('pasmo',['native/title.asm','build/title.bin'])
+const animation=fs.readFileSync('build/title.bin')
+const end7=animationOffset+animation.length
+if(end7>16384)throw Error('Title animation overflows bank 7')
+fast.set(animation,animationOffset)
 console.log('Score bytes in bank 7',packed.length)
 const boot=assemble(end7)
 // Pasmo emits zero padding between its two ORGs. Leave the SDCC code in
@@ -479,7 +517,7 @@ const gaps={
  bank4:16384-views.length-asm.sharedArt-progress.length,
  fixed:extraMusic-0x6800-size('CODE'),opponents:brainLimit-brain,
  events:lobbyLimit-size('LOBBY'),menus:dealer-menu-size('MENU'),
- bank7:16384-end7
+ bank7:animationOffset-musicLimit+16384-end7
 }
 const slack={
  data:0xbb00-fixedEnd,cardPage:0xbc00-0xbbe0,boot:0x6800-bootEnd,
@@ -491,7 +529,7 @@ console.log('Free bank and program spans',gaps,sum(gaps))
 console.log('Other gaps and format padding',slack,sum(slack))
 console.log('Total spare across all regions (bytes)',sum(gaps)+sum(slack))
 bin.fill(0,0xb800,0xb800+size('DATA'))
-const tap=Buffer.concat([file(0,'HEADS UP',basic,10,basic.length),file(3,"HOLD 'EM",title,16384),
+const tap=Buffer.concat([file(0,'HEADS UP',basic,10,basic.length),file(3,"HOLD 'EM",loading,16384),
  file(3,'128K',bin.subarray(0x6000),0x6000),blk(255,fast.subarray(0x1b00,end7)),blk(255,gfx),
  blk(255,image.subarray(brainBase,brainBase+brain)),blk(255,bank0),blk(255,views),blk(255,progress),
  blk(255,prizes),blk(255,collection)])

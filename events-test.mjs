@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import {Spectrum} from './src/machine.js'
 import {best} from './tools/kev.js'
-import {awards,allEvents,comeback,winChipAndChair,presentation,checkTrophy,raster} from './tools/spectrum-test.mjs'
+import {awards,allEvents,comeback,winChipAndChair,presentation,checkTrophy,raster,controls} from './tools/spectrum-test.mjs'
 
 const s=JSON.parse(fs.readFileSync('tools/symbols.json'))
 const tape=fs.readFileSync('dist/HeadsUpHoldEm128K.tap')
@@ -19,8 +19,8 @@ function frames(n){while(n--)m.frame()}
 function boot(saved){
  m=new Spectrum(tape)
  if(saved)m.saved.set(saved)
- frames(55)
- assert.equal(panel(),1)
+ // Compare the first ready picture on boot and on return, before the shine.
+ controls(()=>m).until(1)
 }
 function press(key){
  m.key(key,true);frames(1);m.key(key,false);frames(2)

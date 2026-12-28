@@ -1,0 +1,111 @@
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import {Spectrum} from './src/machine.js'
+import {controls,raster} from './tools/spectrum-test.mjs'
+import {faces} from './tools/tiles.js'
+
+const tape=fs.readFileSync('dist/HeadsUpHoldEm128K.tap')
+let m=new Spectrum(tape)
+const {label,until,hit}=controls(()=>m)
+const width=text=>[...text].reduce((w,c)=>w+faces[0][(c.charCodeAt(0)-32)*8],0)
+function footer(text){
+ label((257-width(text))>>1,168,text)
+}
+footer('LOADING')
+const progress=()=>Array.from(m.screen.slice(6144+23*32+7,6144+23*32+25))
+const steps=[progress()]
+// Fast loading can finish several blocks in one frame. Inspect the
+// picture between reads, exactly as a standard-speed player would see it.
+const load=m.loadBytes.bind(m)
+m.loadBytes=()=>{footer('LOADING');steps.push(progress());load()}
+for(let i=0;i<10&&m.block<m.tape.length;i++)m.frame()
+steps.push(progress())
+assert.equal(steps.length,10)
+for(const [i,strip] of steps.entries()){
+ assert.deepEqual(strip,Array(2*i).fill(70).concat(Array(18-2*i).fill(5)))
+}
+until(1)
+footer('  SPACE   DEAL  ')
+console.log('Loading strip follows CODE and eight bank blocks, then controls appear')
+
+const still=m.screen.slice()
+const profile=m.saved.slice()
+const write=m.writeMemory.bind(m)
+m.writeMemory=(a,v)=>{
+ if((a&16383)<6912&&((a>=16384&&a<32768&&m.ula===5)||(a>=49152&&m.page===m.ula)))
+  assert.fail('writing to the visible title')
+ write(a,v)
+}
+const step=n=>{while(n--)m.frame()}
+const sweep=[]
+for(let t=0;t<80;t++){
+ const gold=[]
+ assert.deepEqual(m.screen.subarray(0,6144),still.subarray(0,6144))
+ assert.deepEqual(m.screen.subarray(6240),still.subarray(6240))
+ for(let i=0;i<96;i++){
+  const colour=m.screen[6144+i]
+  if(colour===70)gold.push(i%32)
+  else assert([69,71].includes(colour))
+ }
+ assert(gold.length<=9,'keep the shine narrow')
+ if(gold.length)sweep.push(...gold)
+ step(1)
+}
+assert.equal(new Set(sweep).size,32,'gold shine reaches every column')
+assert(sweep[0]<3&&sweep.at(-1)>28)
+assert.deepEqual(m.screen,still)
+console.log('Title shine travels across the lettering and restores it')
+
+// Only the top of each stack can change. Each spark must grow,
+// contract and disappear before the next one appears.
+const chips=[[20,17],[24,16],[29,17]]
+const glints=chips.map(()=>[])
+const regions=new Map()
+for(const [i,[x,y]] of chips.entries()){
+ regions.set(6144+y*32+x,i)
+ for(let row=0;row<8;row++)regions.set(raster(8*x,8*y+row),i)
+}
+const order=[]
+for(let t=80;t<150;t++){
+ const changed=new Set()
+ const image=m.screen
+ if(t===88)assert.equal(image[6144+17*32+20],71,'white star on the blue stack')
+ for(let p=0;p<6912;p++)if(image[p]!==still[p])changed.add(regions.get(p))
+ if(changed.size){
+  assert.equal(changed.size,1)
+  const [id]=changed
+  assert.notEqual(id,undefined)
+  if(order.at(-1)!==id)order.push(id)
+  const [x,y]=chips[id]
+  const centre=image[raster(8*x,8*y+3)]
+  assert(centre&16,'star has a bright centre')
+  if(id===1)assert(image[raster(8*x,8*y+2)]&1,'preserve the outer edge of the gold chip')
+  glints[id].push(Array.from({length:8},(_,i)=>image[raster(8*x,8*y+i)]).join(','))
+ }
+ step(1)
+}
+assert.deepEqual(order,[0,1,2])
+for(const poses of glints){
+ assert(new Set(poses).size>=4)
+ assert.deepEqual(poses,[...poses].reverse())
+}
+for(let t=150;t<400;t++){assert.deepEqual(m.screen,still);step(1)}
+step(32)
+assert.notDeepEqual(m.screen,still,'repeat after five seconds at rest')
+assert.deepEqual(m.saved,profile)
+console.log('Three chip glints, original still picture and repeat passed')
+
+const highlight=m.screen.slice()
+hit('S',5);hit('T',8);hit('Y',1)
+assert.deepEqual(m.screen,still)
+step(32)
+assert.deepEqual(m.screen,highlight,'the sweep restarts on return')
+assert.deepEqual(m.saved,profile)
+for(const [time,k,panel] of [[15,'S',5],[32,'L',7],[88,'H',20],[111,'G',21],[132,' ',2],[320,'\r',2]]){
+ m=new Spectrum(tape)
+ until(1);step(time)
+ m.key(k,true);m.frame();m.key(k,false)
+ assert.equal(m.banks[5][0x1b13],0,'immediate response to '+k)
+ until(panel)
+}
+console.log('All six title keys respond immediately, returning restarts the shine')

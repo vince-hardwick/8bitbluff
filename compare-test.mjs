@@ -1,4 +1,4 @@
-// Optional cross-release check. Run from a clone containing v16 and v24 through v30.
+// Optional cross-release check. Run from a clone containing v16 and v24 through v31.
 // Both games execute in the same emulator with the same deterministic inputs.
 import fs from 'node:fs'
 import {execFileSync} from 'node:child_process'
@@ -124,9 +124,12 @@ console.log('v25 Chip and a Chair win also proves a comeback')
 const v26=release('v26')
 const previousGame=boot(v26)
 const expectedTitle=correctedTitle(previousGame.m.screen)
-assert.deepEqual(upgraded.m.tape[3].subarray(1,-1),Buffer.from(expectedTitle))
+const loading=upgraded.m.tape[3].subarray(1,-1)
+for(let y=0;y<168;y++)for(let x=0;x<256;x+=8)
+ assert.equal(loading[raster(x,y)],expectedTitle[raster(x,y)])
+assert.deepEqual(loading.subarray(6144,6144+21*32),Buffer.from(expectedTitle.slice(6144,6144+21*32)))
 assert.deepEqual(boot(current).m.screen,expectedTitle)
-console.log('Both v27 pictures match v26 outside the single heart under the ace')
+console.log('Title matches v26 with the corrected heart. Loading retains that artwork above its footer')
 previousGame.wait(' ',2)
 stageMatchPoint(previousGame.m,JSON.parse(v26('tools/symbols.json')),true)
 previousGame.wait('C',9)
@@ -173,6 +176,25 @@ console.log('All 512 bytes of the v26 save survived cabinet browsing')
 const v27=release('v27')
 const v29=release('v29')
 const v30=release('v30')
+const v31=release('v31')
+const savedGame=boot(v31,withAwards)
+savedGame.wait('S',5);savedGame.wait('Q',5)
+const savedTitle=savedGame.m.saved.slice()
+const titles=[v31,current].map(read=>boot(read,savedTitle))
+const [oldTitle,newTitle]=titles
+assert(oldTitle.m.saved[13],'title music enabled')
+for(let i=0;i<480;i++){
+ assert.deepEqual(newTitle.m.ay,oldTitle.m.ay,'title music at frame '+i)
+ if(i===0||i>=150&&i<=400)assert.deepEqual(newTitle.m.screen,oldTitle.m.screen)
+ for(const game of titles)game.m.frame()
+}
+for(const game of titles){
+ assert.deepEqual(game.m.saved,savedTitle)
+ game.wait('S',5);game.wait('T',8);game.wait('Y',1)
+}
+assert.deepEqual(newTitle.m.screen,oldTitle.m.screen)
+assert.deepEqual(newTitle.m.saved,oldTitle.m.saved)
+console.log('Title artwork, music, profile and return match v31. Startup frames',...titles.map(g=>g.frames[0]))
 // Keep a genuine v30 profile. Start music through Setup on both
 // tapes and compare every sounding register over the three rags.
 const legacy30=boot(v30)
@@ -193,7 +215,7 @@ for(let i=0;i<10368;i++){
  for(let j=0;j<6;j++)if(players[0].ay[8+(j>>1)])assert.equal(players[0].ay[j],players[1].ay[j])
 }
 console.log('v30 profile and 10,368 frames of the original playlist match')
-const releases=[v27,v29,v30,current].map(read=>{
+const releases=[v27,v29,v30,v31,current].map(read=>{
  const bytes=read(tap),s=JSON.parse(read('tools/symbols.json'))
  return (deal,key,theme,stacks)=>{
   const {m,wait,frames}=boot(()=>bytes,withAwards)
@@ -233,7 +255,8 @@ for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
  ['royal flush','Ac 2d 9c 6d Tc Jc Qc Kc 3s',5,4,'C',[0,0]]
 ]){
  const deal=parseCards(hand)
- const [old,previous,last,now]=releases.map(play=>play(deal,key,theme,stacks))
+ const [old,previous,last,baseline,now]=releases.map(play=>play(deal,key,theme,stacks))
+ assert.deepEqual(now,baseline,name+' v31 deal, payout, pictures, timing and profile')
  assert.deepEqual(now,last,name+' v30 deal, payout, pictures, timing and profile')
  assert.deepEqual(now,previous,name+' v29 deal, payout, pictures, timing and profile')
  const added=now.ticks-old.ticks
@@ -252,7 +275,7 @@ for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
 // picture after the presentation must match the original tape exactly.
 const v28=release('v28')
 const priorProfile=boot(v28,withAwards).m.saved.slice()
-const finals=[v28,v29,v30,current].map(read=>{
+const finals=[v28,v29,v30,v31,current].map(read=>{
  const bytes=read(tap),symbols=JSON.parse(read('tools/symbols.json'))
  return (id,win,results)=>{
   const profile=priorProfile.slice()
@@ -277,7 +300,8 @@ for(const [name,id,win,celebrates,results] of [
  ['shared title','9',false,true,lastRound.shared],
  ['CPU title','9',true,false,lastRound.cpuOnly]
 ]){
- const [old,previous,last,now]=finals.map(play=>play(id,win,results))
+ const [old,previous,last,baseline,now]=finals.map(play=>play(id,win,results))
+ assert.deepEqual(now,baseline,name+' v31 presentation and result')
  for(const before of [previous,last]){
   // The shorter first copy can reveal the cup one frame earlier.
   // Every picture and all intervals from that point must still match.

@@ -1244,10 +1244,19 @@ void initialize(void){
  playing=finished=eventId=roundIndex=0;
 }
 static void titleMenu(void){
- u8 k;
+ u8 k,phase=0;
  soundtrack(LOUNGE);
  music=cfg.musicOn;
- do{k=get(TITLE);}while(k!=' '&&k!=13&&k!='S'&&k!='H'&&k!='L'&&k!='G');
+ do{
+  panel=TITLE;
+  page(7);
+  while(!key){
+   send(0xfb00,phase);
+   if(++phase==200)phase=0;
+  }
+  page(6);
+  k=get(TITLE);
+ }while(k!=' '&&k!=13&&k!='S'&&k!='H'&&k!='L'&&k!='G');
  if(k=='G'){
   copy((u8*)&choice,(u8*)&cfg,sizeof(Config));
   if(!eventMenu())settings();

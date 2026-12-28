@@ -25,8 +25,11 @@ for(const i of [0,2,4]){
 // Start with dirty memory so a dependency on blank banks cannot hide.
 const collection=m.banks[3]
 collection.fill(0xa5)
+const loading=m.screen.slice()
+for(let i=0;i<50&&byte(0x5b13)!==1;i++)m.frame()
+assert.equal(byte(0x5b13),1)
 const original=m.screen.slice()
-run(50)
+assert.notDeepEqual(original,loading)
 assert.equal(m.block,m.tape.length)
 assert.equal(m.block,14)
 // Only the artwork and code should load. The drawing resources are

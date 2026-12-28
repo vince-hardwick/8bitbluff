@@ -54,6 +54,7 @@ loaderEnd equ $
 
 tape:   ld ix,0c000h
 tapeAt: ld bc,07ffdh
+        call loadedBlock
         ld (05b5ch),a
         out (c),a
         ld a,255
@@ -64,6 +65,16 @@ tapeAt: ld bc,07ffdh
 error:  ld a,2
         out (0feh),a
         jr error
+; Reaching the next read proves the previous block succeeded.
+; The first completed block is CODE, which contains this pointer.
+loadedBlock:
+        ld hl,05ae7h
+        ld (hl),70
+        inc hl
+        ld (hl),70
+        inc hl
+        ld (loadedBlock+1),hl
+        ret
 
 
 ; Fixed scratch, outside the ULA and never used by the ROM after boot.
@@ -93,6 +104,16 @@ loadCollection:
         ld ix,0e400h
         ld de,COLLECTION_SIZE
         call tapeAt
+        call loadedBlock
+; Hold the completed strip on the shadow screen while unpacking
+; the ready picture. The normal first swap will reveal the controls.
+        ld a,017h
+        call mapram
+        ld hl,04000h
+        ld de,0c000h
+        ld bc,6912
+        ldir
+        call title
 setup:  xor a
         out (0feh),a
         ld hl,05b00h
@@ -112,7 +133,7 @@ setup:  xor a
         ld a,0bch
         ld i,a
         im 2
-        ld a,016h
+        ld a,01eh
         call mapram
         ld de,073fh
         call ay
