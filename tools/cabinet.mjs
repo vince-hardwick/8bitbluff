@@ -159,9 +159,10 @@ for(const [name,title] of [['LIST','ACHIEVEMENTS'],['CABINET','TROPHY CABINET']]
  strip(name+'_HEADER',header,16)
  const footer=Buffer.alloc(6912)
  if(name==='LIST'){
-  write(footer,12,1,silver,'1 PREV   2 NEXT')
-  write(footer,108,1,cyan,'T TROPHIES')
+  write(footer,8,1,silver,'1/2 PAGE')
+  write(footer,64,1,cyan,'T TROPHIES')
  }else write(footer,12,1,silver,'1/2 PAGE   3/4 AWARD')
+ write(footer,136,1,cyan,'Z TITLE')
  write(footer,244-width('SPACE BACK'),1,gold,'SPACE BACK')
  strip(name+'_FOOTER',footer,0)
 }

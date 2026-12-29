@@ -140,10 +140,10 @@ static void fixtures(u8 r){
   }
   put(16,144,GOLD,"BYE");put(96,144,CYAN,name(draw.bye[r]));
   rule(20);
-  put(16,176,WHITE,"1 PREV   2 NEXT");right(240,176,CYAN,"SPACE TABLE");
+  put(16,176,WHITE,"1 PREV   2 NEXT");centred(177,"Z TITLE",SMALL|CYAN);right(240,176,CYAN,"SPACE TABLE");
   viewFlip();
   u8 k=get(LEAGUE_FIXTURES);
-  if(k==' ')return;
+  if(k==' '||(k=='Z'&&bankTitle(4)))return;
   if(k=='1')r=r?r-1:8;
   if(k=='2')r=r==8?0:r+1;
  }
@@ -246,7 +246,8 @@ static void tableView(u8 id){
   else{text("   BYE");right(240,152,96," ENTER SIM ");}
  }
  rule(20);
- put(16,176,WHITE,"F FIXTURES");put(96,176,GOLD,"N NEW");right(240,176,CYAN,"SPACE MODES");
+ put(8,176,WHITE,"F FIXTURES");put(80,176,GOLD,"N NEW");
+ put(120,176,CYAN,"Z TITLE");put(184,176,CYAN,"SPACE MODES");
  viewFlip();
 }
 u8 league(u8 fromMatch){
@@ -262,6 +263,7 @@ u8 league(u8 fromMatch){
   u8 k=get(season.played==9?LEAGUE_FINAL:id==NOT?LEAGUE_BYE:LEAGUE_TABLE);
   if(k==' ')return 0;
   if(k=='F')fixtures(min(season.played,8));
+  if(titlePending||(k=='Z'&&bankTitle(4)))return 1;
   if(k=='N'){
    for(u8 i=20;i<24;i++)bar(i,BLACK);
    centred(164,savedGame.mode==LEAGUE+1?"END MATCH AND SEASON? Y/N":"REPLACE SEASON?  Y/N",GOLD);

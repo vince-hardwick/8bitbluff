@@ -28,6 +28,17 @@ function sharedHeader(source){
  screen.fill(0,6144,6144+end)
  return screen
 }
+// Compare the shared picture outside the changed key captions. The new
+// prompts and their keys are checked against the current tape separately.
+function priorCaption(screen,prior,row,x,width){
+ const pos=raster(x*8,row*8)
+ for(let y=0;y<8;y++){
+  const p=pos+y*256
+  screen.set(prior.slice(p,p+width),p)
+ }
+ const attr=6144+row*32+x
+ screen.set(prior.slice(attr,attr+width),attr)
+}
 function illustration(source){
  const screen=source.slice()
  for(let y=0;y<40;y++)screen.fill(0,raster(0,y),raster(0,y)+32)
@@ -195,11 +206,13 @@ for(const earned of [0,255]){
   return g
  })
  for(let i=0;i<4;i++){
-  assert.deepEqual(games[1].m.screen,games[0].m.screen,'v34 cabinet artwork on page '+i)
+  const cabinet=games[1].m.screen
+  priorCaption(cabinet,games[0].m.screen,22,17,5)
+  assert.deepEqual(cabinet,games[0].m.screen,'v34 cabinet artwork on page '+i)
   for(const game of games)game.wait('2',50)
  }
 }
-console.log('All earned and locked cabinet pages match v34 pixel for pixel')
+console.log('All earned and locked cabinet pages match v34 outside the Title hint')
 
 // Previewing other skill settings without leaving Setup never changed
 // eligibility for winning the entire match on Expert.
@@ -319,6 +332,8 @@ for(const [name,hand,extra,theme=0,key='C',stacks=[1800,1800]] of [
 ]){
  const deal=parseCards(hand)
  const {result27,result29,result30,result31,result32,result33,result34,result36,result37,now}=releases(deal,key,theme,stacks)
+ priorCaption(now.opening,result37.opening,23,7,17)
+ priorCaption(now.images.at(-1),result37.images.at(-1),23,7,17)
  assert.deepEqual(now,result37,name+' v37 deal, payout, pictures, timing and player data')
  assert.deepEqual(now,result36,name+' v36 deal, payout, pictures, timing and player data')
  assert.equal(now.profile.length,179)
@@ -375,6 +390,9 @@ for(const [name,id,win,celebrates,results] of [
  ['CPU title','9',true,false,lastRound.cpuOnly]
 ]){
  const {result28,result29,result30,result31,result32,result33,result34,result36,result37,now}=finals(id,win,results)
+ priorCaption(now.paid,result37.paid,23,7,17)
+ if(results)priorCaption(now.result,result37.result,22,1,30)
+ else if(name!=='round one')priorCaption(now.result,result37.result,22,11,10)
  assert.deepEqual(now,result37,name+' v37 presentation and result')
  // A pre-rendered heading can expose the final menu one frame sooner.
  // Compare all animation timestamps and the complete result separately.
@@ -432,7 +450,7 @@ function run(read,benchmark=false){
    // and style in separate colour rows. Table and Timer use row 10.
    // The Modes caption includes 9 League.
    if(mode===5||mode===21){
-    for(const [x,y,w] of mode===21?[[8,20,16]]:[[30,5,1],[8,6,5],[8,7,5],[23,6,7],[23,7,7],[23,8,7],[2,10,13],[17,10,11]]){
+    for(const [x,y,w] of mode===21?[[8,20,16],[8,22,17]]:[[30,5,1],[8,6,5],[8,7,5],[23,6,7],[23,7,7],[23,8,7],[2,10,13],[17,10,11]]){
      const base=(y&24)*256+(y&7)*32+x
      for(let j=base;j<base+2048;j+=256)image.fill(0,j,j+w)
      image.fill(0,6144+y*32+x,6144+y*32+x+w)

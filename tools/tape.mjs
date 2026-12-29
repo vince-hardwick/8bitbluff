@@ -192,9 +192,8 @@ const portraitStart=0xd680,expressions=0xe444,dealer=0xffdc
 // Pack the shared table keys into 17 cells immediately before the
 // portraits. Drawing this strip at once keeps payouts within a frame.
 const footer=Buffer.alloc(6912),footerStart=portraitStart-17*9
-for(const [x,key,label] of [[0,'L','RECORDS'],[56,'G','GRAPH'],[104,'H','HELP']]){
- write(footer,x,1,69,key,1)
- write(footer,x+10,1,7,label,1)
+for(const [x,label] of [[0,'L RECORDS'],[44,'G GRAPH'],[80,'H HELP'],[110,'Z TITLE']]){
+ write(footer,x,1,69,label,1)
 }
 function portraitCell(player,column,x,y){
  const portraits=cast[player>>2]
@@ -332,7 +331,8 @@ fast.set(splash,titleOffset)
 const start=area=>parseInt(map.match(new RegExp('^_'+area+' +([0-9A-F]+)','m'))[1],16)
 const menu=start('MENU'),lobby=start('LOBBY'),brain=size('BRAIN'),brainBase=start('BRAIN')
 const fixedEnd=start('HOME')+size('HOME')
-const brainLimit=0xfc00-0xc000,lobbyLimit=footerStart-0xc000
+const resultKeys=footerStart-9*9
+const brainLimit=0xfc00-0xc000,lobbyLimit=resultKeys-0xc000
 if(brainBase!==0x1c000||!brain||brain>brainLimit)
  throw Error('Bank 1 code overlaps Expert grids')
 if(lobby!==0xc000||size('LOBBY')>lobbyLimit||menu<0xe6b0+4*5*9||
@@ -341,6 +341,10 @@ if(lobby!==0xc000||size('LOBBY')>lobbyLimit||menu<0xe6b0+4*5*9||
 console.log('Packed table and title (bytes)',frame.length,splash.length)
 gfx.fill(0,0,6912)
 sprite(footerStart,17,1,x=>[footer[6144+x],Array.from({length:8},(_,y)=>footer[addr(x,y)])])
+// Keep the trophy-to-results transition within its original frame budget.
+footer.fill(0)
+write(footer,2,1,69,'G GRAPH   Z TITLE',1)
+sprite(resultKeys,9,1,x=>[footer[6144+x],Array.from({length:8},(_,y)=>footer[addr(x,y)])])
 // Only now can the portraits replace the unpacked table template.
 for(let id=0;id<8;id++)
  sprite(portraitStart+144*id,4,4,(x,y)=>portraitCell(id,0,x,y))

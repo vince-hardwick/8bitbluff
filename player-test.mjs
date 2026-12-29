@@ -36,7 +36,7 @@ assert.deepEqual(m.screen,records)
 hit('T',50);label(12,12,'MORGAN');hit(' ',10)
 assert.deepEqual(m.screen,records)
 assert.deepEqual(m.saved,saved)
-hit(' ',2);hit('L',7);hit(' ',2)
+hit('S',10);hit(' ',1);hit(' ',2);hit('L',7);hit(' ',2)
 console.log('Records, lifetime totals, personal achievements and cabinet passed')
 // Fill the former save area with non-zero data as it may be reused.
 const spare=m=>m.banks[5].subarray(0x1e00+179,0x2000)

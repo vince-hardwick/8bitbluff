@@ -79,7 +79,7 @@ static void menu(void){
  }
  rule(19);
  centred(162,"1-8 EVENTS    9 LEAGUE",SMALL|CYAN);
- centred(177,"SPACE   GAME SETUP",WHITE);
+ centred(177,"SPACE  SETUP      Z  TITLE",WHITE);
 }
 static void rivals(u8 id,u8 current){
  for(u8 i=0;i<4;i++){
@@ -119,6 +119,7 @@ u8 eventMenu(void){
  for(;;){
   menu();swap();
   u8 k=get(EVENTS);
+  if(k=='Z'&&confirmTitle())return 1;
   if(k==' ')return 0;
   if(k=='9'){if(leagueMenu(0))return 1;continue;}
   if(k<'1'||k>'8')continue;
@@ -193,9 +194,10 @@ void eventResult(void){
   put(56,145,SMALL|CYAN,me->name);
   put(106,145,SMALL|GOLD,"EVENT WINS ");number(lib.awards[id-1]);
   primary(winner?" ENTER  RETRY ":" ENTER  REPLAY ","SPACE  MODES");
-  centred(177,"G GRAPH",SMALL|CYAN);swap();
+  at(11,22);sprite(0xd596,9,1);swap(); // G GRAPH   Z TITLE
   endPresentation();
-  do{k=get(EVENT_END);}while(k!=13&&k!=' '&&k!='G');
+  do{k=get(EVENT_END);}while(k!=13&&k!=' '&&k!='G'&&k!='Z');
+  if(k=='Z'){if(confirmTitle())return;goto results;}
   if(k=='G'){showStats();goto results;}
   if(k==' '){leaveEvent();return;}
   roundIndex=0;configureEvent(id,0);

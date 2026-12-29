@@ -40,18 +40,18 @@ const play=[
  [15,16,gold,'G MODES'],[87,17,small+gold,'SETUP D TIMER. AUTO CHECK OR FOLD'],
  [15,28,white,'WIN ALL CHIPS. PLAY THE BEST FIVE'],
  [15,37,white,'FROM YOUR CARDS AND THE BOARD.'],
- [15,46,white,'D = DEALER. POSTS THE SMALL BLIND'],
+ [15,46,white,'D = DEALER. POSTS SMALL BLIND'],
  [15,55,white,'AND ACTS FIRST PREFLOP.'],
  [15,72,cyan,'C CHECK OR CALL'],[139,72,cyan,'F FOLD'],
  [15,81,cyan,'R BET OR RAISE'],[139,81,cyan,'A MAX BET'],
- [15,90,small+cyan,'1=1/3  2=1/2  3=3/4  P=POT'],
+ [15,90,small+cyan,'1=1/3 2=1/2 3=3/4 P=POT'],
  [15,104,gold,'B ODDS  O OUTS ON FLOP OR TURN'],
  [15,113,white,'UNSEEN = DECK + CPU HAND'],
  [15,122,white,'RIVER EXACT AT 990 DEALS.'],
  [15,131,white,'AN OUT CAN STILL LOSE.'],
  [15,140,white,'BAD BEAT? THE FAVOURITE LOST AFTER'],
  [15,149,white,'GOING ALL IN OR ON THE RIVER.'],
- [15,169,small+grey,'S SETUP/EVENT  M MUSIC  L RECORDS  G GRAPH']
+ [15,169,small+grey,'S SETUP/EVENT  M MUSIC  L RECORDS  G GRAPH  Z TITLE']
 ]
 export function writeGuide(bank){
  const caps=[1,10,166,322,1599,1609,2467,3325,6185,7462]

@@ -132,10 +132,11 @@ void pairs(u8 chips){
   else if(chips?(a<choice.bb||b<choice.bb):(b>choice.st[0]||b>choice.st[1]))
     error=chips?"STACKS MUST COVER BIG BLIND":"BIG BLIND EXCEEDS A STACK";
   footer(!error);
+  centred(177,"Z TITLE",SMALL|CYAN);
   if(error)centred(161,error,SMALL|RED);
   swap();
   u8 k=get(chips?STACKS:BLINDS);blip(CLICK);
-  if(k==' ')return;
+  if(k==' '||(k=='Z'&&confirmTitle()))return;
   if(k==13&&!error){
    if(chips){choice.st[0]=a;choice.st[1]=b;}
    else {choice.sb=a;choice.bb=b;}

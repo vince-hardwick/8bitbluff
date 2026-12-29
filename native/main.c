@@ -654,8 +654,16 @@ u16 betMenu(void){
   put(121,149,SMALL|WHITE,"O LESS");put(163,149,SMALL|WHITE,"I MORE");put(206,149,SMALL|WHITE,"N NUMBER");
   centred(161,"1  1/3 POT     2  1/2 POT     3  3/4 POT",SMALL|GOLD);
   put(17,176,96," ENTER  CONFIRM ");right(239,176,WHITE,"SPACE  CANCEL");
+  centred(177,"Z TITLE",SMALL|CYAN);
   swap();
   k=get(SIZE);
+  if(k=='Z'){
+   u8 running=timing;
+   timing=0;
+   if(confirmTitle())return 0;
+   timing=running;
+   continue;
+  }
   if(k==TIME_UP)return BET_EXPIRED;
   if(k==' ')return 0;
   if(k==13)return v;
@@ -748,6 +756,7 @@ static void pauseLeagueMatch(void){
 }
 u8 special(u8 k){
  switch(k){
+  case 'Z':timing=0;confirmTitle();return 1;
   case 'S':
    timing=0;
    if(eventId==LEAGUE)pauseLeagueMatch();
@@ -817,6 +826,7 @@ static u8 chooseMove(u8 timed){
   if(k=='C')return 'C';
   if(k=='R'&&ceiling>high){
    desired=betMenu();
+   if(titlePending)return 'X';
    if(desired==BET_EXPIRED)return TIME_UP;
    if(desired)return 'R';
   }
@@ -1138,6 +1148,15 @@ u8 confirmTitle(void){
  return 1;
 }
 
+// The confirmation draws with the table fonts and leaves bank 6 mapped.
+// Restore the caller's code bank before returning to its menu loop.
+u8 bankTitle(u8 bank){
+ page(6);
+ u8 yes=confirmTitle();
+ page(bank);
+ return yes;
+}
+
 // Setup draws with bank 6 mapped. The fixed-RAM presentation routine
 // always restores that bank before returning to its caller.
 Config choice;
@@ -1201,6 +1220,7 @@ void settings(void){
   if(k=='D')lib.seconds=limits[(timeIndex()+1)%sizeof limits];
   else if(k=='0')tableOptions();
   else changeSetting(k);
+  if(titlePending)return;
   // Persist applied settings immediately. During a live match keep
   // changes to the seat and betting structure pending until confirmed.
   if(!active)copy((u8*)&cfg,(u8*)&choice,sizeof(Config));
@@ -1260,7 +1280,7 @@ static void titleMenu(void){
   if(!eventMenu())settings();
  }else if(k!=' '&&k!=13){
   special(k);
-  if(k!='S'&&savedGame.mode)titlePending=1;
+  if(k!='S')titlePending=1;
  }else if(savedGame.mode){
   do{proc(0x606a);k=resumeMenu();page(6);}while(k=='N'&&!replaceGame());
   if(k==13)startGame(1);

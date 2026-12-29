@@ -94,6 +94,7 @@ void collection(u8 mode){
   at(0,22);sprite(mode==CABINET?CABINET_FOOTER:LIST_FOOTER,32,1);
   collectionFlip();
   u8 k=get(mode);
+  if(k=='Z'&&bankTitle(3))return;
   if(k==' '){
    if(mode!=CABINET||!fromList)return;
    mode=ACHIEVEMENTS;tab=fromList-1;

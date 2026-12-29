@@ -52,17 +52,20 @@ static u8 recordScreen(Record *r){
  else text("--");
  showRecord(15,r->bad,r->badAt,"BAD BEAT",r->badCards);
  showRecord(19,r->lucky,r->luckyAt,"LUCKY WIN",r->luckyCards);
- put(4,184,SMALL|7,"@ EST. YOU V CPU / BOARD");
+ put(4,184,SMALL|7,"@ EST. WIN %");
+ put(72,184,SMALL|CYAN,"Z TITLE");
  put(112,184,SMALL|CYAN,"A AWARDS");
  put(156,184,SMALL|GOLD,"T TROPHIES");
- right(248,184,SMALL|GOLD,(playing||savedGame.mode)?"SPACE BACK":"SPACE DEAL");
+ right(248,184,SMALL|GOLD,"SPACE BACK");
  viewFlip();return get((playing||savedGame.mode)?RECORDS:TITLE_RECORDS);
 }
 void records(void){
  for(;;){
   u8 k=recordScreen(&lib.record);
-  if(k!='A'&&k!='T')return;
+  if(k==' '||k==13||(k=='Z'&&bankTitle(4)))return;
+  if(k!='A'&&k!='T')continue;
   openCollection(k=='A'?ACHIEVEMENTS:CABINET,4);
+  if(titlePending)return;
  }
 }
 static void guideTab(u8 tab){
@@ -93,7 +96,7 @@ static void guideTab(u8 tab){
  put(9,184,tab==0?104:WHITE," 1 HANDS ");
  put(73,184,tab==1?104:WHITE," 2 TIES ");
  put(129,184,tab==2?104:WHITE," 3 KEYS ");
- right(247,185,SMALL|GOLD,(playing||savedGame.mode)?"SPACE BACK":"SPACE DEAL");
+ right(247,185,SMALL|GOLD,"SPACE BACK");
 }
 void guide(void){
  u8 tab=0;

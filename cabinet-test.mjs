@@ -34,7 +34,8 @@ const names=['HANDS','MILESTONES','RIVALS','EVENTS']
 const last=['ROYAL FLUSH','WIN A LEAGUE TITLE','BEAT IVY','WIN CLEAN SWEEP']
 hit('A',49);hit('2',49)
 const list=m.screen.slice()
-label(108,177,'T TROPHIES')
+label(64,177,'T TROPHIES')
+label(136,177,'Z TITLE')
 hit('T',cabinet)
 label(80,12,names[1])
 label(12,144,'WIN 3 HANDS IN A ROW')

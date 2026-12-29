@@ -42,8 +42,7 @@ function balances(you,cpu){
 }
 hit(null,1)
 hit(' ',2)
-label(112,185,'G',1)
-label(122,185,'GRAPH',1)
+label(100,185,'G GRAPH',1)
 const before=m.screen.slice(),profile=m.saved.slice()
 hit('G',39)
 totals(0,0,0,0,0,0)
@@ -53,7 +52,7 @@ assert.deepEqual(m.screen,before)
 assert.deepEqual(m.saved,profile)
 const fold=hit('F',9)+2
 assert(fold<=50,'First fold took '+fold+' frames, compared with 50 in v21')
-label(122,185,'GRAPH',1)
+label(100,185,'G GRAPH',1)
 hit('G',39)
 // The uncalled half of the big blind was returned before payment.
 totals(1,0,1,0,0,20)
@@ -152,7 +151,7 @@ function showdown(total,board,prompt){
  for(const a of [s.price,s.high,s.minimum,s.ceiling])writeWord(a,10)
  writeWord(s.pot,total-10)
  hit('C',prompt)
- label(122,185,'GRAPH',1)
+ label(100,185,'G GRAPH',1)
  const save=m.saved.slice()
  hit('G',39)
  label(152,16,'SHOWDOWNS',1)

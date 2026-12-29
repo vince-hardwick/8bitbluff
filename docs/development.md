@@ -1,6 +1,6 @@
 # Development guide
 
-[Game overview](../README.md) · [Player’s guide](player-guide.md) · [Release checks](#release-checks) · [Native engine](#native-engine) · [Memory budget](#ram-budget-for-v38) · [Save format](#single-player-save-format)
+[Game overview](../README.md) · [Player’s guide](player-guide.md) · [Release checks](#release-checks) · [Native engine](#native-engine) · [Memory budget](#ram-budget) · [Save format](#single-player-save-format)
 
 ## Build and test
 
@@ -43,13 +43,15 @@ Serve `dist/` as static files. Keep the whole directory together. For the Spectr
 
 `package-test.mjs` requires the native build first. It checks the distribution against the linked objects in `build/game.map`, the installed emulator licences and the checksum of the SDCC 4.5.0 sources. It also tests five damaged copies in memory. For a toolchain change, compare the rebuilt objects with the linked Z80 library before replacing `tools/sdcc-4.5.0.txt` or updating its checksum. The sources come from the SDCC distribution with LF line endings.
 
-`title-test.mjs` checks the loading strip between blocks, the moving highlight, each chip glint, exact restoration, repetition and immediate keyboard response. The comparison suite checks the ready picture, a saved profile, 480 frames of title music and animation, payouts and competition results against v36. It accounts for the Resume and Title labels and checks all four cabinet pages with every award locked and every award earned.
+`title-test.mjs` checks the loading strip between blocks, the moving highlight, each chip glint, exact restoration, repetition and immediate keyboard response. The comparison suite checks the ready picture, a saved profile, 480 frames of title music and animation, payouts and competition results against v36. It compares the shared artwork outside the changed key captions and checks all four cabinet pages with every award locked and every award earned.
 
 `sound-test.mjs` checks the AY output against the visible card, chip and celebration frames. It covers variations, match and trophy fanfares, exclusions, return visits, muted effects and uninterrupted melody and bass.
 
 `tracks-test.mjs` checks all six loops, the new lead pitches against the written scores, the free-play rotation, previews, cancellation, saved choices, all eight events and League play. It also checks the memory limit on the shared artwork copies.
 
 The theme suite in `themes-test.mjs` loads the tape in the emulator and checks the colour cells on both dividers, card faces, the saved byte, cancellation, a live hand and event play.
+
+`navigation-test.mjs` checks the three-press return to Title on the tape and through the browser keypad. The numbered cases follow [issue #2](https://github.com/vince-hardwick/8bitbluff/issues/2). Each checks the destination and the saved record after every input. New prompts need a return route on each available input device.
 
 `resume-test.mjs` checks restored stacks, blinds, graph and totals across restarts, replacement prompts, awards, every event and a League fixture.
 
@@ -185,24 +187,24 @@ The season uses ten bytes. One byte each stores the number of completed rounds, 
 
 The presentation shares the cabinet’s fonts and screen switching in bank 3. The last picture stays visible while the game draws the result. At 50 frames per second the ceremony was visible for 101 frames on event wins and 105 on League titles, including this final redraw.
 
-### RAM budget for v38
+### RAM budget
 
 The tape builder measures free space in bytes. It excludes the stack, display buffers, interrupt vectors and holes inside lookup tables.
 
-| Region | Spare bytes in v38 |
+| Region | Spare bytes |
 | --- | ---: |
 | Bank 0 | 470 |
-| Bank 3 | 3,785 |
-| Bank 4 | 1,343 |
-| Fixed program | 263 |
+| Bank 3 | 3,774 |
+| Bank 4 | 1,303 |
+| Fixed program | 162 |
 | Opponents, match code and effects | 939 |
-| Events | 356 |
-| Setup and showdown | 227 |
+| Events | 326 |
+| Setup and showdown | 193 |
 | Space beside banked tables and pictures | 837 |
-| Smaller gaps and reserved format padding | 604 |
-| **Total spare** | **8,824** |
+| Smaller gaps and reserved format padding | 602 |
+| **Total spare** | **8,606** |
 
-The first eight rows account for 8,220 spare bytes. The Z80 maps one bank into the upper 16 KiB at a time. Bank 0 has 158 bytes free below the drawing resources and 312 bytes above. The loader moves the resume code above those resources before the first deal. It travels in the same block as the graph code so the tape needs no extra block or padding.
+The first eight rows account for 8,004 spare bytes. The Z80 maps one bank into the upper 16 KiB at a time. Bank 0 has 158 bytes free below the drawing resources and 312 bytes above. The loader moves the resume code above those resources before the first deal. It travels in the same block as the graph code so the tape needs no extra block or padding.
 
 The gold header is available in fixed RAM for menus and in the table template for play. The shared drawing area still ends at E263h, keeping the resume code in place. The last 36 bytes of that area stay reserved.
 

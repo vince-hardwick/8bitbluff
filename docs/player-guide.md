@@ -25,7 +25,8 @@ On touch devices and narrow tabs, tap the keys below the picture in portrait or 
 | G on the title or setup screen | Open game modes and see your event wins |
 | G at the table or on the event Results screen | Open Match Stats and the chip graph |
 | S during an event | See the current round, resume or quit |
-| T in Setup, Event pause or before the next event round | Return to the title. Y confirms and N cancels. |
+| Z wherever **Z Title** appears | Return to the title. Y confirms and N cancels. |
+| T in Setup, a paused match or before the next event round | Return to the title with the same confirmation. |
 | S in free play | Set your name, portraits, chip stacks, blind levels, doubling interval, difficulty, AY audio, tips and suit colours |
 | 0 in Setup | Preview a table with 1 to 5. Enter applies it and Space cancels. |
 | H | Open the hand rankings, tie-breaks and controls |
@@ -43,6 +44,16 @@ On touch devices and narrow tabs, tap the keys below the picture in portrait or 
 | D in Setup | Cycle the decision clock through Off, 10, 20, 30 and 60 seconds |
 | O on the flop or turn | See the cards that can improve your hand when Show Odds is on |
 | M at the table | Toggle music |
+
+### Getting back to the title
+
+At the table, press **Z** then **Y**, or tap **Title** then **Yes**. This works during your turn, between hands and after any match. It also works in Records, Achievements, the Trophy cabinet, Modes, event Results, League standings and Fixtures. **T** still opens Trophies in Records and Achievements.
+
+If you cannot see Title, use **Space** to go back one screen or **N** to decline a replacement or restart. For example, from Graph press **Space**, **Z**, **Y**. In Setup, a paused match or the next round preview, use **T** then **Y**. To reach Setup from a finished competition, press **Z**, **Y**, **S**.
+
+Confirming during a hand discards that unfinished hand and its bets. The last saved position remains available through Resume. Cancelling keeps your current hand and remaining decision time.
+
+### Betting
 
 A raise is the total amount you are committing for this betting round. The game works out the pot after you call, rounds the chosen fraction down to whole chips and adds it to the current high bet. If you face 20 with 10 already in and a pot of 30, three quarters of the pot raises to 50. The minimum legal raise and the shorter stack limit every preset. You can fine-tune the amount before confirming.
 
@@ -80,13 +91,13 @@ At showdown each row gives the hand category and best five ranks in comparison o
 
 Press H at the title, during your turn or after a hand. The guide opens on **1 Hands**, with the strongest hand at the top. Every row has an example in your suit colours. **2 Ties** explains kickers, split pots and the ace-low straight. **3 Keys** shows the controls and odds information. The same choices are on the touch keypad.
 
-Space returns to your hand or result. During play the cards, pot and current odds samples are preserved. When you open Help from the title, Space returns to the title if you have a saved game. Otherwise it deals the first hand.
+Space returns to your hand or result. During play the cards, pot and current odds samples are preserved. When you open Help from the title, Space always returns there without dealing.
 
 ### Timed poker
 
 Press **S** at the title, then **D** or tap **Timer** in Setup. The limit starts at **Off**. Choose 10, 20, 30 or 60 seconds per decision. Your choice is saved for free play, League and all eight events. Set it before entering an event. Changing it during free play takes effect on your next decision.
 
-The clock appears under **YOU** when you can act. It turns red for the final five seconds. It keeps running while you edit a bet, type an amount or change your mind. Toggling music or odds gives you no extra time. Opening Help, Graph, Outs, Records, Setup or the event pause screen suspends the clock. Returning restores the same time, including the fraction of a second.
+The clock appears under **YOU** when you can act. It turns red for the final five seconds. It keeps running while you edit a bet, type an amount or change your mind. Toggling music or odds gives you no extra time. Opening Help, Graph, Outs, Records, Setup, the event pause screen or the Title confirmation suspends the clock. Returning restores the same time, including the fraction of a second.
 
 At **TIME UP**, the game discards any unconfirmed bet. You automatically check if you owe nothing and fold if you face a bet. A key registered before the deadline takes priority. A new key on the expiry frame is too late. The computer's thinking time and dealing animations never use your allowance.
 
@@ -132,7 +143,7 @@ Expert considers draw quality, blockers, position and the effective stack left a
 
 Press **G** at the title or in setup, then pick **1–8** to preview the stacks, blind schedule and opponent. Enter starts the event. Space goes back. Starting an event during a live match requires confirmation. **S** pauses the event to show the rules or progress. Space resumes and X asks to quit to the modes menu.
 
-To return directly to the title screen, press **S** during a match or event, then **T**. Press **Y** to keep your place and return, or **N** to stay in the menu. On touch devices, use **Setup** or **Event**, then **Title**.
+You can leave a competition with **Z** then **Y** at the table. From a pause screen use **T** then **Y**. Both routes keep your saved position.
 
 | Key | Event | Target |
 | --- | --- | --- |
@@ -190,7 +201,7 @@ In the blinds, stacks and suits menus, select a preset with 1 to 4. Enter applie
 
 Numeric fields accept digits, D to erase and Enter to accept. Player names use up to six letters and 0 to erase. Blind increases double both blinds after the chosen number of completed hands. Set the interval to zero to keep the blinds fixed. A round gold D marks the dealer. The dealer posts the small blind and acts first preflop. Only the shorter stack can be put at risk. Uncalled amounts return to their owner.
 
-Press **L** to see your playing record, including hands played and matches won. **Space** returns to play during a match. If you came from the title, it returns there when you have a saved game or deals the first hand otherwise.
+Press **L** to see your playing record, including hands played and matches won. **Space** returns to play during a match. If you opened Records from the title, Space returns there without dealing.
 
 VPIP measures hands where the player voluntarily invested chips before the flop. PFR measures hands where they raised before the flop. Best hand is the strongest five-card hand reached, including a hand later folded. A lower Kev rank is stronger. Bad beats record the largest outright win chance above 50% that was lost, at the all-in decision or before the river for an ordinary showdown. Lucky wins reverse the two seats.
 
@@ -223,7 +234,7 @@ New hands, temporary screens and pauses keep the current music going. Muting pre
 
 The game keeps a place for one unfinished game, whether in free play, one of the eight events or a League fixture. It saves the opening position before the first deal and updates it after each payout. Returning to the title or reloading during a hand discards that hand and its bets. You get a fresh deal from the last paid balances. Use an emulator snapshot if you need the exact cards and bets mid-hand.
 
-1. Press **S**, then **T** and **Y** to return to the title. On a Spectrum, also save your data to tape before switching off.
+1. Press **Z** then **Y** at the table to return to the title. On a Spectrum, also save your data to tape before switching off.
 2. Choose **Space Resume** to see the opponent, difficulty, round, stacks, blinds and next hand number. Press **Enter** to play or **Space** to go back. Your match totals and progress towards awards carry over. The graph starts again at the restored balances.
 3. **N** offers a new free-play match. You must confirm before replacing the saved game, including when starting from Setup or Modes. Looking at Help or Records keeps your place.
 

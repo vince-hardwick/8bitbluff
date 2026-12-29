@@ -179,7 +179,7 @@ enum { FREE_PLAY, CHAMPIONSHIP, EXPERT_CUP, CHIP_CHAIR, SUDDEN_DEATH, COMEBACK, 
 #define CHAMPIONSHIP_LEVELS {0,1,2,2}
 // Match presets live outside the saved settings. Only ordinary play
 // uses the user's stack sizes, blind schedule, CPU and skill.
-extern u8 eventId,roundIndex;
+extern u8 eventId,roundIndex,titlePending;
 extern __at(0x5b60) Config eventCfg;
 #define cfg lib.cfg
 #define rules (*(eventId?&eventCfg:&cfg))
@@ -265,6 +265,7 @@ u8 eventMenu(void);
 void eventResult(void);
 void pauseEvent(void);
 u8 confirmTitle(void);
+u8 bankTitle(u8 bank);
 u8 replaceGame(void);
 void eventSeat(void);
 u8 allInPanel(u8 previous);
