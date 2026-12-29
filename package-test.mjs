@@ -21,6 +21,10 @@ const verify=copy=>{
  assert(download?.includes('download="8BitBluff-v'+version+'.tap"'),'missing or mislabelled emulator download')
  assert(download.includes('href="./8BitBluff.tap?v='+version+'"'),'download must match the playable game tape')
  assert(html.includes('href="https://github.com/vince-hardwick/8bitbluff"'),'missing public GitHub repository link')
+ const footer=html.match(/<footer>([\s\S]*?)<\/footer>/)?.[1]||''
+ for(const topic of ['Privacy','browser','clear','site data','OpenAI','Cloudflare','security','visitors','page views']){
+  assert(footer.toLowerCase().includes(topic.toLowerCase()),'privacy notice missing '+topic)
+ }
  for(const asset of ['screen.css','licenses.txt'])assert(version&&html.includes(asset+'?v='+version+'"'),'asset version')
  assert.equal(credits.match(/^8-Bit Bluff .* v(\d+)$/m)?.[1],version,'credits version')
  assert.deepEqual([...js.matchAll(/fetch\(([^)]+)\)/g)].map(m=>m[1]),['"./8BitBluff.tap?v='+version+'"'])
