@@ -22,7 +22,8 @@ const verify=copy=>{
  assert(download.includes('href="./8BitBluff.tap?v='+version+'"'),'download must match the playable game tape')
  assert(html.includes('href="https://github.com/vince-hardwick/8bitbluff"'),'missing public GitHub repository link')
  const footer=html.match(/<footer>([\s\S]*?)<\/footer>/)?.[1]||''
- for(const topic of ['Privacy','browser','clear','site data','OpenAI','Cloudflare','security','visitors','page views']){
+ for(const topic of ['Privacy','saves your player name','progress in this browser','never uploads your record',
+  'clear site data','OpenAI','Cloudflare','security checks','visitors','page views']){
   assert(footer.toLowerCase().includes(topic.toLowerCase()),'privacy notice missing '+topic)
  }
  for(const asset of ['screen.css','licenses.txt'])assert(version&&html.includes(asset+'?v='+version+'"'),'asset version')
@@ -43,6 +44,7 @@ const verify=copy=>{
 }
 verify(files)
 for(const [name,from,to,reason] of [
+ ['index.html',/The game saves[^.]*\. It never uploads your record\./,'',/privacy notice missing/],
  ['emulator.js','z80-base 2.0.1','',/missing MIT notice/],
  ['licenses.txt','z80-emulator 2.3.0','',/missing MIT notice/],
  ['licenses.txt','=== lib/src/z80/mul.s ===','',/missing SDCC file/],
@@ -53,4 +55,4 @@ for(const [name,from,to,reason] of [
  copy.set(name,(copy.get(name)||'').replace(from,to))
  assert.throws(()=>verify(copy),reason)
 }
-console.log('Distribution, runtime requests, licences, linked sources and five controlled failures passed')
+console.log('Distribution, runtime requests, licences, linked sources and six controlled failures passed')
