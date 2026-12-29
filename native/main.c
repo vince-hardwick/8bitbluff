@@ -645,7 +645,7 @@ u16 potPreset(u8 k){
 }
 u16 betMenu(void){
  u16 v=minimum;
- u8 k;
+ u8 k,running=timing;
  for(;;){
   for(u8 row=17;row<24;row++)bar(row,BLACK);
   put(13,136,GOLD,high?"RAISE TO  ":"BET  ");number(v);
@@ -656,12 +656,12 @@ u16 betMenu(void){
   put(17,176,96," ENTER  CONFIRM ");right(239,176,WHITE,"SPACE  CANCEL");
   centred(177,"Z TITLE",SMALL|CYAN);
   swap();
+  // After a cancelled exit the player only spends time once the keys return.
+  timing=running;
   k=get(SIZE);
   if(k=='Z'){
-   u8 running=timing;
    timing=0;
    if(confirmTitle())return 0;
-   timing=running;
    continue;
   }
   if(k==TIME_UP)return BET_EXPIRED;

@@ -25,7 +25,7 @@ On touch devices and narrow tabs, tap the keys below the picture in portrait or 
 | G on the title or setup screen | Open game modes and see your event wins |
 | G at the table or on the event Results screen | Open Match Stats and the chip graph |
 | S during an event | See the current round, resume or quit |
-| Z wherever **Z Title** appears | Return to the title. Y confirms and N cancels. |
+| Z at the table or on menus with the **Z Title** shortcut | Return to the title. Y confirms and N cancels. |
 | T in Setup, a paused match or before the next event round | Return to the title with the same confirmation. |
 | S in free play | Set your name, portraits, chip stacks, blind levels, doubling interval, difficulty, AY audio, tips and suit colours |
 | 0 in Setup | Preview a table with 1 to 5. Enter applies it and Space cancels. |
@@ -91,7 +91,7 @@ At showdown each row gives the hand category and best five ranks in comparison o
 
 Press H at the title, during your turn or after a hand. The guide opens on **1 Hands**, with the strongest hand at the top. Every row has an example in your suit colours. **2 Ties** explains kickers, split pots and the ace-low straight. **3 Keys** shows the controls and odds information. The same choices are on the touch keypad.
 
-Space returns to your hand or result. During play the cards, pot and current odds samples are preserved. When you open Help from the title, Space always returns there without dealing.
+The keys listed on the How to play page describe table controls. Press **Space** to leave Help before using them. Space returns to your hand or result. During play the cards, pot and current odds samples are preserved. When you open Help from the title, Space always returns there without dealing.
 
 ### Timed poker
 

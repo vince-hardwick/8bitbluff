@@ -217,6 +217,18 @@ for(let id=1;id<=8;id++){
    hit('G',39)
    assert.equal(presentation(m,()=>hit(' ',24)).length,0,'Graph must not repeat the ceremony')
    assert.deepEqual(m.screen,result)
+   // Replay a victory, then retry a loss in the same event. Both should
+   // start at round one without awarding another win or trophy.
+   for(const action of ['Replay','Retry']){
+    hit(enter,play)
+    assert.equal(read(s.eventId),id,action+' '+titles[id-1])
+    assert.equal(read(s.roundIndex),0)
+    verify(id,0)
+    assert.equal(award(id),1)
+    finishMatch(false)
+    assert.equal(presentation(m,()=>hit(' ',24)).length,0)
+    assert.equal(award(id),1)
+   }
    hit(' ',21)
   }else{
    assert.equal(ceremony.length,0,'intermediate round')

@@ -196,15 +196,15 @@ The tape builder measures free space in bytes. It excludes the stack, display bu
 | Bank 0 | 470 |
 | Bank 3 | 3,774 |
 | Bank 4 | 1,303 |
-| Fixed program | 162 |
+| Fixed program | 158 |
 | Opponents, match code and effects | 939 |
 | Events | 326 |
 | Setup and showdown | 193 |
 | Space beside banked tables and pictures | 837 |
 | Smaller gaps and reserved format padding | 602 |
-| **Total spare** | **8,606** |
+| **Total spare** | **8,602** |
 
-The first eight rows account for 8,004 spare bytes. The Z80 maps one bank into the upper 16 KiB at a time. Bank 0 has 158 bytes free below the drawing resources and 312 bytes above. The loader moves the resume code above those resources before the first deal. It travels in the same block as the graph code so the tape needs no extra block or padding.
+The first eight rows account for 8,000 spare bytes. The Z80 maps one bank into the upper 16 KiB at a time. Bank 0 has 158 bytes free below the drawing resources and 312 bytes above. The loader moves the resume code above those resources before the first deal. It travels in the same block as the graph code so the tape needs no extra block or padding.
 
 The gold header is available in fixed RAM for menus and in the table template for play. The shared drawing area still ends at E263h, keeping the resume code in place. The last 36 bytes of that area stay reserved.
 

@@ -340,11 +340,12 @@ if(lobby!==0xc000||size('LOBBY')>lobbyLimit||menu<0xe6b0+4*5*9||
  throw Error('Menu or data outside its RAM allocation')
 console.log('Packed table and title (bytes)',frame.length,splash.length)
 gfx.fill(0,0,6912)
-sprite(footerStart,17,1,x=>[footer[6144+x],Array.from({length:8},(_,y)=>footer[addr(x,y)])])
+const footerCell=x=>[footer[6144+x],Array.from({length:8},(_,y)=>footer[addr(x,y)])]
+sprite(footerStart,17,1,footerCell)
 // Keep the trophy-to-results transition within its original frame budget.
 footer.fill(0)
 write(footer,2,1,69,'G GRAPH   Z TITLE',1)
-sprite(resultKeys,9,1,x=>[footer[6144+x],Array.from({length:8},(_,y)=>footer[addr(x,y)])])
+sprite(resultKeys,9,1,footerCell)
 // Only now can the portraits replace the unpacked table template.
 for(let id=0;id<8;id++)
  sprite(portraitStart+144*id,4,4,(x,y)=>portraitCell(id,0,x,y))
