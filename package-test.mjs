@@ -22,9 +22,11 @@ const verify=copy=>{
  assert(download.includes('href="./8BitBluff.tap?v='+version+'"'),'download must match the playable game tape')
  assert(html.includes('href="https://github.com/vince-hardwick/8bitbluff"'),'missing public GitHub repository link')
  const footer=html.match(/<footer>([\s\S]*?)<\/footer>/)?.[1]||''
- for(const topic of ['Privacy','saves your player name','progress in this browser','never uploads your record',
+ const notice=footer.match(/<details>\s*<summary>Privacy<\/summary>([\s\S]*?)<\/details>/)?.[1]
+ assert(notice,'missing collapsed Privacy disclosure')
+ for(const topic of ['saves your player name','progress in this browser','never uploads your record',
   'clear site data','OpenAI','Cloudflare','security checks','visitors','page views']){
-  assert(footer.toLowerCase().includes(topic.toLowerCase()),'privacy notice missing '+topic)
+  assert(notice.toLowerCase().includes(topic.toLowerCase()),'privacy notice missing '+topic)
  }
  for(const asset of ['screen.css','licenses.txt'])assert(version&&html.includes(asset+'?v='+version+'"'),'asset version')
  assert.equal(credits.match(/^8-Bit Bluff .* v(\d+)$/m)?.[1],version,'credits version')

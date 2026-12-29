@@ -4,8 +4,11 @@ body {margin:0;height:100vh;height:100dvh;overflow-x:hidden}
 main,#screen {height:100%;display:grid;place-items:center}
 main {height:calc(100% - 44px)}
 footer {text-align:center;color:#bec2cb;font:1rem/1.4 system-ui,sans-serif;padding:0 12px 16px}
-footer a {display:inline-block;padding:11px;font-size:14px;color:#ffe143;text-underline-offset:3px}
-footer a:focus-visible {outline:2px solid #fff;outline-offset:-2px}
+footer a,footer summary {padding:11px;font-size:14px;color:#ffe143}
+footer a {display:inline-block;text-underline-offset:3px}
+footer summary {width:fit-content;margin:auto;cursor:pointer}
+footer :is(a,summary):focus-visible {outline:2px solid #fff;outline-offset:-2px}
+footer details p {text-align:left}
 footer span {font-size:12px;color:#bec2cb}
 footer p {max-width:750px;margin:4px auto}
 #screen {width:100%;min-width:0;min-height:0}

@@ -2,6 +2,10 @@ import {Spectrum,FRAME,display,playerTapeSize} from './machine.js'
 import {keypad} from './keys.js'
 
 const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false})
+const privacy=document.querySelector('footer details')
+privacy?.addEventListener('toggle',()=>{
+ if(privacy.open)privacy.scrollIntoView({block:'nearest'})
+})
 // Return Enter to the game after a download or a visit to another tab.
 for(const link of document.querySelectorAll('footer a')){
  link.addEventListener('click',()=>canvas.focus({preventScroll:true}))
@@ -152,6 +156,7 @@ async function start(){
  let frame=0,then=performance.now(),elapsed=0
  function keyboard(e){
   if(e.target.closest?.('a')&&e.key==='Enter')return
+  if(e.target.closest?.('summary')&&(e.key==='Enter'||e.key===' '))return
   if(e.ctrlKey||e.metaKey||e.altKey)return
   const k=e.key==='Enter'?'\r':e.key==='Backspace'?'D':e.key.toUpperCase()
   if(!/^[A-Z0-9 \r]$/.test(k))return
